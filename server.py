@@ -18,7 +18,6 @@ import filter_controller
 import vision as screenpipe
 import ws
 import memory_api
-import dashboard
 from config import C2_PORT, IDLE_THRESHOLD_MINUTES
 from logs import filter_log_buffer, log, log_buffer, sp_log_buffer
 
@@ -46,7 +45,7 @@ async def _lifespan(app: FastAPI):
     log("spawning control loop thread")
     threading.Thread(target=control_loop.run, daemon=True).start()
     asyncio.create_task(ws.push_loop())
-    log(f"C2 dashboard live at http://localhost:{C2_PORT}")
+    log(f"C2 API live at http://localhost:{C2_PORT}")
     try:
         yield
     finally:
@@ -57,7 +56,6 @@ async def _lifespan(app: FastAPI):
 app = FastAPI(lifespan=_lifespan)
 app.include_router(ws.router)
 app.include_router(memory_api.router)
-app.include_router(dashboard.router)
 
 
 # ---------------------------------------------------------------------------

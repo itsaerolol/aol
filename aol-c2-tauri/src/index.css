@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: #080808;
+    color: #d1d5db;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 13px;
+    margin: 0;
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Allow text selection in log terminals and memory results */
+  .log-selectable,
+  .log-selectable * {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0c0c0c;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2a2a2a;
+    border-radius: 2px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3a3a3a;
+  }
+}
+
+@layer components {
+  .btn-c2 {
+    @apply font-mono text-[11px] px-2.5 py-1 border border-gray-800 text-gray-400
+           bg-transparent rounded-sm hover:border-gray-600 hover:text-gray-200
+           active:bg-gray-900 transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .input-c2 {
+    @apply font-mono text-[11px] px-2 py-1 bg-c2-panel border border-c2-border
+           text-gray-300 rounded-sm outline-none focus:border-gray-600
+           placeholder:text-gray-700;
+  }
+
+  /* Log entry color classes */
+  .entry-sp  { color: #86efac; }   /* green-300 */
+  .entry-fa  { color: #93c5fd; }   /* blue-300  */
+  .entry-c2  { color: #fde68a; }   /* amber-200 */
+}
