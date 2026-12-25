@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { homeDir, loadConfig, saveConfig } from './config.ts';
 import { ingest } from './ingest.ts';
 import { Ledger } from './ledger.ts';
-import { Supervisor, sweepScreenshots } from './recorder.ts';
+import { screenshotsLeft, Supervisor, sweepScreenshots } from './recorder.ts';
 import { type App, createApp } from './server.ts';
 import { MIN, SEC } from './time.ts';
 
@@ -58,8 +58,12 @@ async function serve() {
   };
   const tick = () => app.supervisor.tick().catch((e) => log(`tick failed: ${e.message}`));
   const sweep = () => {
+    app.screenshotsLeft = false;
     if (config.keepScreenshots) return;
-    try { sweepScreenshots(config.rawDir, Date.now()); } catch (e) { log(`sweep failed: ${(e as Error).message}`); }
+    try {
+      sweepScreenshots(config.rawDir, Date.now());
+      app.screenshotsLeft = screenshotsLeft(config.rawDir, Date.now());
+    } catch (e) { log(`sweep failed: ${(e as Error).message}`); }
   };
   app.onSettings = read;
 

@@ -37,9 +37,9 @@ export class RawDb {
     this.db.exec('PRAGMA journal_mode=WAL;');
     this.db.exec(RAW_SCHEMA);
   }
-  frame(t: number, app: string, title: string, url: string | null = null, trigger = 'click', focused: number | null = 1, path: string | null = null) {
-    this.db.prepare('INSERT INTO frames(timestamp,app_name,window_name,browser_url,capture_trigger,focused,document_path) VALUES(?,?,?,?,?,?,?)')
-      .run(stamp(t), app, title, url, trigger, focused, path);
+  frame(t: number, app: string, title: string, url: string | null = null, trigger = 'click', focused: number | null = 1, path: string | null = null, picture: string | null = null) {
+    this.db.prepare('INSERT INTO frames(timestamp,app_name,window_name,browser_url,capture_trigger,focused,document_path,snapshot_path) VALUES(?,?,?,?,?,?,?,?)')
+      .run(stamp(t), app, title, url, trigger, focused, path, picture);
   }
   every(from: number, to: number, app: string, title: string, url: string | null = null, trigger = 'click', step = 30_000) {
     this.db.exec('BEGIN');

@@ -1,6 +1,7 @@
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { DatabaseSync } from 'node:sqlite';
 import { basename, dirname, join } from 'node:path';
 import { uptime } from 'node:os';
 import { type Config, homeDir, writeJson } from './config.ts';
@@ -355,19 +356,35 @@ export class Supervisor {
  * so pictures go after a minute. Nothing in the day view needs them.
  */
 export function sweepScreenshots(rawDir: string, now: number, olderThan = MIN): number {
-  const root = join(rawDir, 'data');
   let gone = 0;
-  if (!existsSync(root)) return 0;
-  for (const day of readdirSync(root)) {
-    if (!/^\d{4}-\d\d-\d\d$/.test(day)) continue;
-    for (const f of readdirSync(join(root, day))) {
-      const m = /^(\d{12,14})_m\d+\.jpg$/.exec(f);
-      if (!m) continue;
-      const path = join(root, day, f);
-      try {
-        if (now - statSync(path).mtimeMs > olderThan) { rmSync(path); gone++; }
-      } catch { /* still being written, next time */ }
+  // The recorder nests its folder: raw/data/data/2026-12-25. Other builds may not.
+  for (const root of [join(rawDir, 'data', 'data'), join(rawDir, 'data')]) {
+    if (!existsSync(root)) continue;
+    for (const day of readdirSync(root)) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(day)) continue;
+      for (const f of readdirSync(join(root, day))) {
+        if (!/^\d{12,14}_m\d+\.jpg$/.test(f)) continue;
+        const path = join(root, day, f);
+        try {
+          if (now - statSync(path).mtimeMs > olderThan) { rmSync(path); gone++; }
+        } catch { /* still being written, next time */ }
+      }
     }
   }
   return gone;
+}
+
+/** Asks the recorder's own list where a recent picture went, so a changed folder layout cannot fail in silence. */
+export function screenshotsLeft(rawDir: string, now: number): boolean {
+  const file = join(rawDir, 'db.sqlite');
+  if (!existsSync(file)) return false;
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const at = (t: number) => new Date(t).toISOString().replace('Z', '');
+    const rows = db.prepare('SELECT snapshot_path AS p FROM frames WHERE timestamp > ? AND timestamp < ? AND snapshot_path IS NOT NULL ORDER BY timestamp DESC LIMIT 20')
+      .all(at(now - 60 * MIN), at(now - 3 * MIN)) as { p: string }[];
+    return rows.some((r) => /\.jpe?g$/i.test(r.p) && existsSync(r.p));
+  } finally {
+    db.close();
+  }
 }

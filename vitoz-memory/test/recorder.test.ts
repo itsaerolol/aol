@@ -4,9 +4,9 @@ import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Ledger } from '../src/ledger.ts';
-import { type Machine, recorderArgs, Supervisor, sweepScreenshots } from '../src/recorder.ts';
+import { type Machine, recorderArgs, screenshotsLeft, Supervisor, sweepScreenshots } from '../src/recorder.ts';
 import { HOUR, MIN, SEC } from '../src/time.ts';
-import { temp, testConfig } from './helpers.ts';
+import { RawDb, temp, testConfig } from './helpers.ts';
 
 const NOON = new Date(2026, 11, 28, 12).getTime();
 
@@ -241,15 +241,28 @@ test('the recorder gets the block list, the time limit, and nothing that phones 
   for (const site of ['chase.com', 'usaa.com', 'navyfederal.org', 'paypal.com']) assert.ok(sites.includes(site));
 });
 
-test('screenshots go after a minute, sound and other files stay', () => {
+for (const nest of [['data', 'data'], ['data']]) {
+  test(`screenshots in ${nest.join('/')} go after a minute, sound and other files stay`, () => {
+    const dir = temp();
+    const day = join(dir, ...nest, '2026-12-28');
+    mkdirSync(day, { recursive: true });
+    const [old, fresh, sound] = ['1798480000000_m1.jpg', '1798480000001_m65539.jpg', 'Mic (input)_2026-12-28_12-00-00.mp4'].map((f) => join(day, f));
+    for (const f of [old, fresh, sound]) writeFileSync(f, 'x');
+    const past = Date.now() / 1000 - 90;
+    utimesSync(old, past, past);
+    utimesSync(sound, past, past);
+    assert.equal(sweepScreenshots(dir, Date.now()), 1);
+    assert.deepEqual([old, fresh, sound].map((f) => existsSync(f)), [false, true, true]);
+  });
+}
+
+test('says so if screenshots stay behind somewhere unexpected', () => {
   const dir = temp();
-  const day = join(dir, 'data', '2026-12-28');
-  mkdirSync(day, { recursive: true });
-  const [old, fresh, sound] = ['1798480000000_m1.jpg', '1798480000001_m2.jpg', 'Mic (input)_2026-12-28_12-00-00.mp4'].map((f) => join(day, f));
-  for (const f of [old, fresh, sound]) writeFileSync(f, 'x');
-  const past = Date.now() / 1000 - 90;
-  utimesSync(old, past, past);
-  utimesSync(sound, past, past);
-  assert.equal(sweepScreenshots(dir, Date.now()), 1);
-  assert.deepEqual([old, fresh, sound].map((f) => existsSync(f)), [false, true, true]);
+  const raw = new RawDb(dir);
+  const picture = join(dir, 'somewhere-new.jpg');
+  writeFileSync(picture, 'x');
+  raw.frame(NOON - 10 * MIN, 'Code.exe', 'x', null, 'click', 1, null, join(dir, 'gone.jpg'));
+  assert.equal(screenshotsLeft(dir, NOON), false);
+  raw.frame(NOON - 9 * MIN, 'Code.exe', 'x', null, 'click', 1, null, picture);
+  assert.equal(screenshotsLeft(dir, NOON), true);
 });

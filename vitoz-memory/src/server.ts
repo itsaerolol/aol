@@ -24,12 +24,13 @@ const HEADERS = {
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; now: () => number; onSettings?: () => void; ingestError?: string | null };
+export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean };
 
 function status(app: App) {
   const { supervisor: s, config, ledger } = app;
   const warnings = s.warnings();
   if (app.ingestError) warnings.push('The day could not be read. Trying again.');
+  if (app.screenshotsLeft) warnings.push('Screenshots are not being deleted. Turn off recording until this is fixed.');
   let free: number | null = null;
   try {
     const f = statfsSync(config.rawDir);

@@ -19,10 +19,12 @@ let last = 0;
 const shot = () => {
   if (mode() !== 'ok') return;
   last = Date.now();
-  raw.frame(last, 'Code.exe', 'main.ts - my-app - Visual Studio Code');
-  const day = join(dir, 'data', new Date().toISOString().slice(0, 10));
+  // The real one nests data inside data.
+  const day = join(dir, 'data', 'data', new Date().toISOString().slice(0, 10));
+  const picture = join(day, `${last}_m1.jpg`);
   mkdirSync(day, { recursive: true });
-  writeFileSync(join(day, `${last}_m1.jpg`), 'x');
+  writeFileSync(picture, 'x');
+  raw.frame(last, 'Code.exe', 'main.ts - my-app - Visual Studio Code', null, 'click', 1, null, picture);
 };
 shot();
 setInterval(shot, 200);
