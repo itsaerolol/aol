@@ -56,8 +56,9 @@ function defaultRawDir() {
 }
 
 function defaultRoots() {
-  return ['developer', 'dev', 'code', 'projects', 'source\\repos', 'repos']
-    .map((n) => join(homedir(), n.replace('\\', '/')))
+  const names = ['developer', 'dev', 'code', 'projects', 'source/repos', 'repos'];
+  return ['', 'Documents', 'OneDrive/Documents']
+    .flatMap((base) => names.map((n) => join(homedir(), base, n)))
     .filter((p) => existsSync(p));
 }
 
