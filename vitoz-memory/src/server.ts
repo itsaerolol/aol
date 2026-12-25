@@ -1,0 +1,131 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { readFileSync, statfsSync } from 'node:fs';
+import { timingSafeEqual } from 'node:crypto';
+import { join } from 'node:path';
+import { applySettings, type Config, saveConfig } from './config.ts';
+import type { Ledger } from './ledger.ts';
+import type { Supervisor } from './recorder.ts';
+import { RECORDER_VERSION } from './recorder.ts';
+import { buildDay, buildDays } from './day.ts';
+import { dayKey, dayRange } from './time.ts';
+
+const WEB = join(import.meta.dirname, '..', 'web');
+const FILES: Record<string, [string, string]> = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/app.css': ['app.css', 'text/css; charset=utf-8'],
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+};
+const HEADERS = {
+  'cache-control': 'no-store',
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'same-origin',
+};
+
+const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; now: () => number; onSettings?: () => void; ingestError?: string | null };
+
+function status(app: App) {
+  const { supervisor: s, config, ledger } = app;
+  const warnings = s.warnings();
+  if (app.ingestError) warnings.push('The day could not be read. Trying again.');
+  let free: number | null = null;
+  try {
+    const f = statfsSync(config.rawDir);
+    free = f.bavail * f.bsize;
+    if (free < 10e9) warnings.push('Less than 10 GB is free on the raw data drive.');
+  } catch { /* the folder is made on first record */ }
+  return {
+    state: s.state, detail: s.detail, pause: s.pause, warnings, free, now: app.now(), ingested: Number(ledger.get('ingested')) || null,
+    recorder: RECORDER_VERSION, pid: process.pid, retention: s.retentionOk, audio: s.audioStatus,
+    settings: {
+      quiet: config.quiet, blockedSites: config.blockedSites, blockedWindows: config.blockedWindows,
+      projectRoots: config.projectRoots, projects: config.projects, keepScreenshots: config.keepScreenshots,
+      audio: config.audio, rawDir: config.rawDir, rawDays: config.rawDays,
+    },
+  };
+}
+
+async function body(req: IncomingMessage): Promise<any> {
+  let text = '';
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 200_000) throw new Error('Too much data.');
+  }
+  return text ? JSON.parse(text) : {};
+}
+
+/** Only this PC, only with the key, and never on behalf of another site. */
+export function createApp(app: App): Server {
+  return createServer(async (req, res) => {
+    const send = (code: number, data: unknown, type = 'application/json') => {
+      res.writeHead(code, { ...HEADERS, 'content-type': type });
+      res.end(type === 'application/json' ? JSON.stringify(data) : data as any);
+    };
+    try {
+      const { port } = app.config;
+      const hosts = [`127.0.0.1:${port}`, `localhost:${port}`, `vitoz.localhost:${port}`];
+      const host = (req.headers.host ?? '').toLowerCase();
+      if (!hosts.includes(host)) return send(403, { error: 'Wrong address.' });
+      const url = new URL(req.url ?? '/', `http://${host}`);
+      if (url.pathname === '/ping') return send(200, { app: 'vitoz-memory' });
+
+      const given = url.searchParams.get('k');
+      if (req.method === 'GET' && url.pathname === '/' && given && same(given, app.config.key)) {
+        res.writeHead(303, { ...HEADERS, location: '/', 'set-cookie': `vitoz=${app.config.key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
+        return res.end();
+      }
+      const cookie = /(?:^|;\s*)vitoz=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '';
+      const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
+      if (!same(cookie, app.config.key) && !same(bearer, app.config.key)) {
+        return send(401, 'Open Vitoz Memory from your Start menu.', 'text/plain; charset=utf-8');
+      }
+
+      if (req.method === 'GET') {
+        const file = FILES[url.pathname];
+        if (file) return send(200, readFileSync(join(WEB, file[0])), file[1]);
+        if (url.pathname === '/api/status') return send(200, status(app));
+        if (url.pathname === '/api/days') return send(200, buildDays(app.ledger, app.now()));
+        if (url.pathname === '/api/day') {
+          const day = url.searchParams.get('d') ?? dayKey(app.now());
+          try { dayRange(day); } catch { return send(400, { error: 'That is not a day.' }); }
+          const seen = Number(app.ledger.get('ingested')) || app.now();
+          return send(200, buildDay(app.ledger, day, Math.min(app.now(), seen)));
+        }
+        return send(404, { error: 'Not found.' });
+      }
+      if (req.method !== 'POST') return send(405, { error: 'Not allowed.' });
+      const own = req.headers.origin ? req.headers.origin === `http://${host}` : !!bearer || req.headers['sec-fetch-site'] === 'same-origin';
+      if (!own) return send(403, { error: 'Wrong site.' });
+      if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return send(415, { error: 'JSON only.' });
+      let input: any;
+      try { input = await body(req); } catch { return send(400, { error: 'That could not be read.' }); }
+
+      if (url.pathname === '/api/pause') {
+        const m = input.minutes ?? null;
+        if (m !== null && !(Number.isFinite(m) && m > 0 && m <= 7 * 24 * 60)) return send(400, { error: 'Pick a time to pause for.' });
+        await app.supervisor.setPause(m);
+        return send(200, status(app));
+      }
+      if (url.pathname === '/api/resume') {
+        await app.supervisor.resume();
+        return send(200, status(app));
+      }
+      if (url.pathname === '/api/settings') {
+        const watched = () => JSON.stringify([app.config.blockedSites, app.config.blockedWindows, app.config.audio]);
+        const before = watched();
+        const error = applySettings(app.config, input);
+        if (error) return send(400, { error });
+        saveConfig(app.config);
+        if (watched() !== before) app.supervisor.restart();
+        app.onSettings?.();
+        return send(200, status(app));
+      }
+      return send(404, { error: 'Not found.' });
+    } catch (e) {
+      if (!res.headersSent) send(500, { error: 'Something went wrong here.' });
+      console.error(e);
+    }
+  });
+}
