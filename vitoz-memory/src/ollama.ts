@@ -9,7 +9,9 @@ export const ollama = () => {
   return /^http:\/\/127\.0\.0\.1:\d+$/.test(other) ? other : 'http://127.0.0.1:11434';
 };
 
-export type Ask = { system: string; prompt: string; schema: object; maxTokens?: number };
+export type Ask = { system: string; prompt: string; schema: object; maxTokens?: number;
+  /** Pictures as PNG or JPEG, and sound as 16 kHz mono WAV, all in base64. Ollama takes both in the same list. */
+  media?: string[] };
 export type Model = { name: string; ask: (a: Ask) => Promise<any>; release: () => Promise<void> };
 export type Place = 'gpu' | 'cpu';
 
@@ -82,6 +84,20 @@ export async function installed(): Promise<Installed[] | null> {
     return null;
   }
 }
+/** What a model can take in, by its own word: "vision" for pictures, "audio" for sound. */
+export async function abilities(name: string): Promise<string[]> {
+  const r = await fetch(`${ollama()}/api/show`, { method: 'POST', body: JSON.stringify({ model: name }), signal: AbortSignal.timeout(8000) });
+  const { capabilities = [] } = await r.json() as any;
+  return capabilities.map(String);
+}
+
+/** How much of the loaded model sits on the graphics card, from 0 to 1. */
+export async function onCard(name: string): Promise<{ bytes: number; card: number } | null> {
+  const r = await fetch(`${ollama()}/api/ps`, { signal: AbortSignal.timeout(4000) }).then((x) => x.json(), () => ({})) as any;
+  const m = (r.models ?? []).find((x: any) => sameModel(x.name, name));
+  return m ? { bytes: m.size, card: m.size ? (m.size_vram ?? 0) / m.size : 0 } : null;
+}
+
 const isCloud = (m: any) => !!m.remote_host || !!m.remote_model || /[:-]cloud$/i.test(m.name ?? '');
 const sameModel = (a: string, b: string) => a === b || a === `${b}:latest`;
 
@@ -102,13 +118,14 @@ export async function openModel(name: string, where: Place, signal: AbortSignal)
   };
   return {
     name,
-    async ask({ system, prompt, schema, maxTokens = 1200 }) {
+    async ask({ system, prompt, schema, maxTokens = 1200, media }) {
+      const images = media?.length ? { images: media } : {};
       const base = { model: name, stream: false, think: false, format: schema, keep_alive: '3m', options: { ...options, num_predict: maxTokens } };
       // Some versions skip the answer format on one of these two doors, so a bad answer gets the other one.
-      const first = await post('/api/chat', { ...base, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }] });
+      const first = await post('/api/chat', { ...base, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt, ...images }] });
       const a = readJson(first.message?.content);
       if (a) return a;
-      const second = await post('/api/generate', { ...base, system, prompt });
+      const second = await post('/api/generate', { ...base, system, prompt, ...images });
       const b = readJson(second.response);
       if (b) return b;
       throw new Error('The AI model gave an answer that could not be read.');

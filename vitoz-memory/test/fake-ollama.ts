@@ -15,6 +15,8 @@ export async function fakeOllama(reply: Reply, o: { models?: object[]; badChat?:
     const send = (x: unknown) => res.end(JSON.stringify(x));
     if (path === '/api/version') return send({ version: '0' });
     if (path === '/api/tags') return send({ models });
+    if (path === '/api/show') return send({ capabilities: ['completion', 'vision', 'audio'] });
+    if (path === '/api/ps') return send({ models: models.map((m) => ({ name: m.name, size: 100, size_vram: 80 })) });
     if (path === '/api/pull') {
       for (const n of [10, 50, 100]) res.write(`${JSON.stringify({ status: 'pulling', digest: 'a', total: 100, completed: n })}\n`);
       models = [...models, { name: body.model, size: 6.6e9 }];

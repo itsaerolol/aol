@@ -6,10 +6,11 @@ import { dayParts, type Item, scrub, show } from '../src/evidence.ts';
 import { ingest } from '../src/ingest.ts';
 import { Ledger } from '../src/ledger.ts';
 import { accept, alike, choose, type Draft, invented, readPart } from '../src/notes.ts';
-import { type Model, ollama as address, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
+import { type Model, abilities, ollama as address, onCard, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { Writer } from '../src/writer.ts';
 import { DAY_KEY, DAYS, grade, madeUpDay } from './made-up-day.ts';
+import { judge, load, THINGS } from './made-up-media.ts';
 import { byRecord, fakeOllama, honest, kind, type Reply } from './fake-ollama.ts';
 import { temp, testConfig } from './helpers.ts';
 
@@ -322,4 +323,41 @@ test('the answer key tells right from made up', () => {
   assert.ok(a.fact && d.fact);
   assert.ok(b.trap);
   assert.equal(c.fact, null);
+});
+
+test('pictures and sound go to the model with the question', async () => {
+  const thing = (id: string) => load(THINGS.find((t) => t.id === id)!, temp())!;
+  const [picture, noise, file] = [thing('chart'), thing('noise with no words'), thing('text file')];
+  assert.ok(Buffer.from(picture.media[0], 'base64').subarray(1, 4).equals(Buffer.from('PNG')));
+  const wav = Buffer.from(noise.media[0], 'base64');
+  assert.equal(wav.toString('latin1', 0, 4), 'RIFF');
+  assert.equal(wav.readUInt32LE(24), 16000);
+  assert.equal(wav.length, 44 + wav.readUInt32LE(40));
+  assert.equal(file.media.length, 0);
+  assert.match(file.prompt, /Thursday/);
+  reply = () => ({ facts: [] });
+  const m = await model();
+  await m.ask({ system: 'x', schema: {}, prompt: 'y', media: [...picture.media, ...noise.media] });
+  assert.deepEqual(ollama.calls.at(-1)!.body.messages[1].images, [picture.media[0], noise.media[0]]);
+  await m.ask({ system: 'x', schema: {}, prompt: 'y' });
+  assert.ok(!('images' in ollama.calls.at(-1)!.body.messages[1]));
+  assert.deepEqual(await abilities('qwen3.5:9b'), ['completion', 'vision', 'audio']);
+  assert.deepEqual(await onCard('qwen3.5:9b'), { bytes: 100, card: 0.8 });
+  reply = honest;
+});
+
+test('the media answer key catches a lie, a mix up and an invention', () => {
+  const j = (id: string, facts: string[], heard = '') => judge(THINGS.find((t) => t.id === id)!, facts, heard);
+  assert.deepEqual(j('chart', ['July had the most visitors.', 'August had the fewest.']), { found: 2, of: 2, wrong: null });
+  assert.ok(j('chart', ['August had the most visitors.', 'July had the fewest.']).wrong);
+  assert.ok(j('chat', ['You chose the grey tiles.']).wrong);
+  assert.equal(j('chat', ['Marlo said the grey tiles are out of stock.', 'You agreed to the sand tiles.', 'Marlo starts Wednesday at 8.']).wrong, null);
+  assert.equal(j('list with ticks', ['Borrowing two tables and sorting the old books are done.', 'Printing the signs and getting change from the bank are not done.']).wrong, null);
+  assert.ok(j('list with ticks', ['Printing the signs is done.']).wrong);
+  assert.equal(j('note to self', ['You decided to paint the studio wall dark green, not blue.', 'You still need to buy two rollers.']).found, 2);
+  assert.equal(j('note to self', ['You decided to paint the studio wall dark green, not blue.']).wrong, null);
+  assert.ok(j('noise with no words', [], 'thank you for watching').wrong);
+  assert.equal(j('noise with no words', []).wrong, null);
+  assert.equal(j('text file', ['The boat check moved from Monday to Thursday.', 'You bring the paint.', 'A second trip in May is only an idea.']).wrong, null);
+  assert.equal(j('screen video with a voice', ['The library card was renewed until June 30.', 'You will get it on Saturday.']).found, 3);
 });

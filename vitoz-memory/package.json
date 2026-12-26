@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/main.ts guard",
     "test": "node --test test/*.test.ts",
-    "try-notes": "node --no-warnings test/try-notes.ts"
+    "try-notes": "node --no-warnings test/try-notes.ts",
+    "try-media": "node --no-warnings test/try-media.ts"
   }
 }
