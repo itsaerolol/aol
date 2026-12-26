@@ -1,6 +1,6 @@
 {
   "name": "vitoz-memory",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Private memory layer for Vitoz. Steps 1 and 2: a recorder you can trust, and your whole day with no AI.",
   "private": true,
   "type": "module",
