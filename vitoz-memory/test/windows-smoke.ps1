@@ -7,6 +7,8 @@ function Ours { @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine 
 
 Check 'recorder unpacked' (Get-ChildItem "$base\recorder" -Filter screenpipe.exe -Recurse)
 Check 'starts at sign in' (Test-Path (Get-StartupLink))
+$task = Get-ScheduledTask -TaskName $KeepAlive -ErrorAction SilentlyContinue
+Check 'looks every 5 minutes' ($task -and $task.Triggers[0].Repetition.Interval -eq 'PT5M')
 Check 'in the Start menu' ((Get-Content (Get-MenuLink) -Raw) -match 'http://vitoz\.localhost:3737/\?k=')
 
 $file = "$base\config.json"
@@ -28,6 +30,20 @@ Check "records after sign in ($state)" ($state -eq 'recording')
 $windows = @(Ours | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } | Where-Object { $_.MainWindowHandle -ne 0 })
 Check 'no window on screen' ($windows.Count -eq 0)
 
+# Something ends every one of our programs at once. The check brings it back, once.
+Ours | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep 2
+Start-ScheduledTask -TaskName $KeepAlive
+$state = ''
+for ($i = 0; $i -lt 80 -and $state -ne 'recording'; $i++) {
+  Start-Sleep -Milliseconds 500
+  try { $state = (Invoke-RestMethod "http://127.0.0.1:3737/api/status" -Headers $headers).state } catch { }
+}
+Check "comes back after being closed ($state)" ($state -eq 'recording')
+Start-ScheduledTask -TaskName $KeepAlive
+Start-Sleep 5
+Check 'a second look changes nothing' (@(Ours | Where-Object { $_.CommandLine.TrimEnd().EndsWith('guard') -and $_.Name -eq 'node.exe' }).Count -eq 1)
+
 Invoke-RestMethod 'http://127.0.0.1:3737/api/pause' -Method Post -Headers $headers -ContentType 'application/json' -Body '{"minutes":null}' | Out-Null
 Start-Sleep 3
 Check 'pause ends the recorder' (@(Ours | Where-Object { $_.CommandLine.Contains('fake-recorder') }).Count -eq 0)
@@ -38,5 +54,5 @@ Check 'update keeps the pause' ((Get-Content "$base\state.json" -Raw | ConvertFr
 Check 'update keeps the key' ((Get-Content $file -Raw | ConvertFrom-Json).key -eq $config.key)
 
 & "$base\app\windows\uninstall.ps1"
-Check 'app removed' (-not (Test-Path "$base\app") -and -not (Test-Path (Get-StartupLink)))
+Check 'app removed' (-not (Get-ScheduledTask -TaskName $KeepAlive -ErrorAction SilentlyContinue) -and -not (Test-Path "$base\app") -and -not (Test-Path (Get-StartupLink)))
 Check 'data kept' (Test-Path "$base\vitoz.sqlite")
