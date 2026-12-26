@@ -8,6 +8,7 @@ import { Ledger } from '../src/ledger.ts';
 import { accept, alike, choose, type Draft, invented, readPart } from '../src/notes.ts';
 import { type Model, abilities, ollama as address, onCard, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
+import { sense } from '../src/senses.ts';
 import { Writer } from '../src/writer.ts';
 import { DAY_KEY, DAYS, grade, madeUpDay } from './made-up-day.ts';
 import { judge, load, THINGS } from './made-up-media.ts';
@@ -65,6 +66,14 @@ test('every record gets an answer, and a skipped one is asked about again', asyn
   const shape = ollama.calls.findLast((c) => c.path === '/api/chat' && kind(c.body.messages[0].content) === 'extract')!.body.format;
   assert.equal(shape.properties.records.minItems, 1);
   reply = honest;
+});
+
+test('the third made up day reads the same way, with its secrets gone', async () => {
+  const c = testConfig({ projects: [DAYS[2].project] });
+  DAYS[2].make(c.rawDir).db.close();
+  const all = JSON.stringify(await dayParts(c, ...dayRange(DAYS[2].key)));
+  for (const x of ['Add dark mode', 'passport', 'Quiz 2', 'violin']) assert.ok(all.includes(x), x);
+  for (const x of ['marble77', 'AKIA']) assert.ok(!all.includes(x), x);
 });
 
 test('secrets and private windows never reach the AI', async () => {
@@ -163,7 +172,7 @@ test('talks only to this PC, one short answer at a time, and frees the card', as
   assert.equal(body.think, false);
   assert.deepEqual(body.format, { type: 'object' });
   await m.release();
-  assert.equal(ollama.calls.at(-1)!.body.keep_alive, 0);
+  assert.equal(ollama.calls.filter((c) => c.path === '/api/generate').at(-1)!.body.keep_alive, 0);
   await assert.rejects(openModel('big-model:cloud', 'gpu', new AbortController().signal), /cloud/);
   process.env.VITOZ_OLLAMA = 'http://example.com:11434';
   assert.equal(address(), 'http://127.0.0.1:11434');
@@ -325,25 +334,37 @@ test('the answer key tells right from made up', () => {
   assert.equal(c.fact, null);
 });
 
-test('pictures and sound go to the model with the question', async () => {
+test('each sense gets its own question, and made up facts are dropped', async () => {
   const thing = (id: string) => load(THINGS.find((t) => t.id === id)!, temp())!;
-  const [picture, noise, file] = [thing('chart'), thing('noise with no words'), thing('text file')];
-  assert.ok(Buffer.from(picture.media[0], 'base64').subarray(1, 4).equals(Buffer.from('PNG')));
-  const wav = Buffer.from(noise.media[0], 'base64');
+  const [chart, noise, file] = [thing('chart'), thing('noise with no words'), thing('text file')];
+  assert.ok(Buffer.from(chart.pictures![0], 'base64').subarray(1, 4).equals(Buffer.from('PNG')));
+  const wav = Buffer.from(noise.sound!, 'base64');
   assert.equal(wav.toString('latin1', 0, 4), 'RIFF');
   assert.equal(wav.readUInt32LE(24), 16000);
   assert.equal(wav.length, 44 + wav.readUInt32LE(40));
-  assert.equal(file.media.length, 0);
-  assert.match(file.prompt, /Thursday/);
-  reply = () => ({ facts: [] });
   const m = await model();
-  await m.ask({ system: 'x', schema: {}, prompt: 'y', media: [...picture.media, ...noise.media] });
-  assert.deepEqual(ollama.calls.at(-1)!.body.messages[1].images, [picture.media[0], noise.media[0]]);
-  await m.ask({ system: 'x', schema: {}, prompt: 'y' });
-  assert.ok(!('images' in ollama.calls.at(-1)!.body.messages[1]));
+  reply = (s) => s.startsWith('You write down') ? { heard: 'Pick up the posters before Friday at five.' } : s.startsWith('You check facts') ? { keep: [2] }
+    : s.startsWith('You say') ? { facts: ['May was highest.', 'July was highest.', ' '] } : { facts: ['Pick up the posters before Friday at 5.', 'Pick up the posters with Karen.', ''] };
+  const from = ollama.calls.length;
+  assert.deepEqual(await sense(m, { pictures: chart.pictures, sound: noise.sound }), { heard: 'Pick up the posters before Friday at five.', facts: ['July was highest.', 'Pick up the posters before Friday at 5.'] });
+  const media = ollama.calls.slice(from).map((c) => c.body.messages[1].images);
+  assert.deepEqual(media, [[noise.sound], chart.pictures, chart.pictures, undefined]);
+  reply = () => ({ heard: ' ', facts: [' '] });
+  assert.deepEqual(await sense(m, noise), { heard: '', facts: [] });
+  reply = (_, p) => ({ facts: p.includes('Thursday') ? ['The boat check moved to Thursday.'] : [] });
+  assert.deepEqual((await sense(m, file)).facts, ['The boat check moved to Thursday.']);
   assert.deepEqual(await abilities('qwen3.5:9b'), ['completion', 'vision', 'audio']);
   assert.deepEqual(await onCard('qwen3.5:9b'), { bytes: 100, card: 0.8 });
+  await m.release();
+  assert.equal(await onCard('qwen3.5:9b'), null, 'gone before we go on');
   reply = honest;
+});
+
+test('a note about the recording is not a note about the day', () => {
+  const items = [item('Tuesday the seventeenth at two thirty works for me')];
+  const why: any[] = [];
+  assert.equal(accept(said('Spoke near your mic on Tuesday the seventeenth.', 'Tuesday the seventeenth at two thirty'), items, why).length, 0);
+  assert.match(why[0].why, /recording/);
 });
 
 test('the media answer key catches a lie, a mix up and an invention', () => {
@@ -354,6 +375,7 @@ test('the media answer key catches a lie, a mix up and an invention', () => {
   assert.equal(j('chat', ['Marlo said the grey tiles are out of stock.', 'You agreed to the sand tiles.', 'Marlo starts Wednesday at 8.']).wrong, null);
   assert.equal(j('list with ticks', ['Borrowing two tables and sorting the old books are done.', 'Printing the signs and getting change from the bank are not done.']).wrong, null);
   assert.ok(j('list with ticks', ['Printing the signs is done.']).wrong);
+  assert.equal(j('list with ticks', ['Borrow two tables is done.', 'Print the signs is not done.', 'Get change from the bank is not done.']).wrong, null);
   assert.equal(j('note to self', ['You decided to paint the studio wall dark green, not blue.', 'You still need to buy two rollers.']).found, 2);
   assert.equal(j('note to self', ['You decided to paint the studio wall dark green, not blue.']).wrong, null);
   assert.ok(j('noise with no words', [], 'thank you for watching').wrong);

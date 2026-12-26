@@ -23,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\VitozMemory\app\windo
 
 ## Notes
 
-Open **Notes** on the page and press Download once. It gets `qwen3.5:9b` (Apache 2.0, about 6.6 GB) through Ollama.
+Open **Notes** on the page and press Download once. It gets `gemma4:e4b` (Apache 2.0, about 6.6 GB) through Ollama. That model takes text, pictures and sound.
 Notes for a finished day are written from 4:15 AM, or later when you step away. "Write them now" does it right away.
 
 How a note earns its place:
@@ -73,7 +73,8 @@ Models that run in Ollama's cloud are refused.
 
 ```
 npm test            all checks, with a stand in recorder and a stand in AI
-npm run try-notes   scores a real model on a made up day with an answer key. Add --download to get the model
+npm run try-notes   scores a real model on three made up days with an answer key. Add --download to get the model
+npm run try-media   scores it on made up pictures, sound, video and files
 node src/main.ts    status, pause [minutes], resume, guard, serve
 ```
 
@@ -83,6 +84,7 @@ No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 - `src/ingest.ts` turns raw rows into blocks of time, one hour per transaction
 - `src/evidence.ts` turns a day into numbered records, without secrets or private windows
 - `src/notes.ts` the questions for the AI and the checks on its answers
+- `src/senses.ts` turns a picture, a sound clip, a video or a file into short facts. The page does not use it yet
 - `src/writer.ts` decides when notes are written, and picks up where it stopped
 - `src/ollama.ts` the only place that talks to the AI
 - `src/day.ts` builds the day the page shows

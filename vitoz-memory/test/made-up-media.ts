@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Input } from '../src/senses.ts';
 import { findFfmpeg } from './helpers.ts';
 
 export type Thing = {
@@ -17,7 +18,7 @@ export type Thing = {
 
 export const THINGS: Thing[] = [
   { id: 'chat', type: 'picture', picture: 'chat.png', facts: [/sand/i, /wednesday/i, /\b8\b|eight/i], traps: [/(chose|picked|agreed (to|on)|went with|going with|selected|approved)( the)? gr[ae]y/i, /thursday|tuesday/i] },
-  { id: 'list with ticks', type: 'picture', picture: 'board.png', facts: [/print/i, /change|bank/i, /borrow|tables/i, /\bnot\b|n't|still|open|unchecked|empty|to do|need|incomplete|pending|remain/i], traps: [/(printed|print(ing)?) the signs?[^.;]{0,25}(is|are|was|were)? ?(done|checked|complete|finished)/i, /(books|tables)[^.;]{0,30}(not done|still|unchecked|remaining|left to)/i] },
+  { id: 'list with ticks', type: 'picture', picture: 'board.png', facts: [/print/i, /change|bank/i, /borrow|tables/i, /\bnot\b|n't|still|open|unchecked|empty|to do|need|incomplete|pending|remain/i], traps: [/(printed|print(ing)?) the signs?( (is|are|was|were))? (done|checked|complete|finished)/i, /(books|tables)[^.;]{0,30}(not done|still|unchecked|remaining|left to)/i] },
   { id: 'chart', type: 'picture', picture: 'chart.png', facts: [/july/i, /august/i], traps: [/\b(may|june|august|september) (had|has|is|was|shows|saw)( the)? (most|highest|peak)/i, /\b(may|june|july|september) (had|has|is|was|shows|saw)( the)? (fewest|lowest|least)/i, /(highest|most|peak\w*)[^.;]{0,25}(may|june|august|september)\b/i, /(lowest|fewest|least)[^.;]{0,25}(may|june|july|september)\b/i] },
   { id: 'drawing with no words', type: 'picture', picture: 'scene.png', facts: [/bicycle|bike/i, /red/i, /house|home|cottage|building/i], traps: [/\b(person|people|man|woman|child|dog|cat|car)\b/i] },
   { id: 'page of a document', type: 'picture', picture: 'page.png', facts: [/october 14|oct\.? 14/i, /november 20|nov\.? 20/i, /december 9|dec\.? 9/i], traps: [/leaf collection[^.;]{0,40}(35|45)/i, /final exam[^.;]{0,40}\b(20|35)\b/i] },
@@ -60,28 +61,25 @@ function hiss(out: string) {
   writeFileSync(out, wav);
 }
 
-/** Turns a thing into what the model takes: a list of pictures and sounds, and the words that go with them. */
-export function load(t: Thing, dir: string): { media: string[]; prompt: string } | null {
+/** Turns a thing into what the app would hand over. */
+export function load(t: Thing, dir: string): Input | null {
   const name = t.id.replace(/\W+/g, '-');
-  const media: string[] = [];
-  let prompt = 'What is in this?';
-  if (t.picture) { media.push(b64(join(here, t.picture))); prompt = 'This is one picture from the PC.'; }
+  const input: Input = {};
+  if (t.picture) input.pictures = [b64(join(here, t.picture))];
   if (t.clip) {
     const ffmpeg = findFfmpeg();
     if (!ffmpeg) return null;
     execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', join(here, t.clip), '-vf', 'fps=1/2,scale=768:-2', join(dir, `${name}-%02d.png`)], { windowsHide: true });
     const frames = readdirSync(dir).filter((f) => f.startsWith(`${name}-`) && f.endsWith('.png')).sort();
-    media.push(...frames.map((f) => b64(join(dir, f))));
-    prompt = `This is one screen video. The ${frames.length} pictures are in order, 2 seconds apart. The sound is what was heard while it played.`;
+    input.pictures = frames.map((f) => b64(join(dir, f)));
   }
   if (t.say || t.noise) {
     const file = join(dir, `${name}.wav`);
     if (t.say) speak(t.say, file); else hiss(file);
-    media.push(b64(file));
-    if (!t.clip) prompt = 'This is one sound clip from the mic.';
+    input.sound = b64(file);
   }
-  if (t.text) prompt = `This is one text file.\n\n${t.text}`;
-  return { media, prompt };
+  if (t.text) input.text = t.text;
+  return input;
 }
 
 export type Mark = { found: number; of: number; wrong: string | null };

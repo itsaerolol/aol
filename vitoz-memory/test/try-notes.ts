@@ -1,4 +1,4 @@
-// Scores a real local model on two made up days. Usage: node test/try-notes.ts [model] [--day=1|2] [--cpu] [--download]
+// Scores a real local model on three made up days. Usage: node test/try-notes.ts [model] [--day=1|2|3] [--cpu] [--download]
 import { DAYS, grade } from './made-up-day.ts';
 import { testConfig } from './helpers.ts';
 import { dayParts } from '../src/evidence.ts';

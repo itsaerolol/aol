@@ -19,6 +19,8 @@ Never write a note about:
 - ads, news, videos, posts, search results, or offers
 - what other people did, unless it changes what you have to do
 - something you only looked at
+- the record itself, like being near a mic, a page being open, or how long something took
+- you being kind about someone's news, like congratulating or comforting them
 - menus, file lists, code details, passwords, money amounts, or other people's health and private lives
 
 Things that show it is done: a commit or push, a sent message, an order confirmation, a "submitted" page, a finished export, a saved activity.
@@ -29,7 +31,7 @@ A plan is not done. Write "Planned to" for plans and "Started" for work with no 
 
 Groups:
 - projects: things you build, design, write or run, including apps, code, creative work, and any work for a client
-- school: classes, homework, exams, grades, professors, campus
+- school: classes, homework, group work for a class, exams, grades, professors, campus
 - life: everything else about you, like errands, plans with people, buying, food, exercise, travel, hobbies`;
 
 const EXTRACT = `${RULES}
@@ -51,7 +53,7 @@ Say ok only if all of this is true:
 - it does not say done when the record only shows a plan, a question, a try, or a search. Something that "will arrive" has not arrived
 - names, days and numbers match the record
 
-A note can be true with nothing finished. "Planned to" or "Decided" is true when you said, wrote or agreed to it, even once and even out loud. "Started" is true when there is work on it. "Learned that" is true when someone told you directly.
+A note can be true with nothing finished. "Planned to" or "Decided" is true when you said, wrote or agreed to it, even once and even out loud. Asking to be reminded of something, or saying you need to do it, is a plan. "Started" is true when there is work on it. "Learned that" is true when someone told you directly.
 These do count as done: a commit or push, a message sent by "You", an order confirmation, a "submitted" page, a finished export.
 Speech near the mic counts as the person talking, unless it is clearly someone else.
 
@@ -98,6 +100,8 @@ const SMALL = new Set(('i a an the and or but of to in on at for from with by as
   + 'pc mic ai app ok am pm today tomorrow yesterday tonight').split(' '));
 
 const COUNT = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+/** A note about the recording is not a note about the day. */
+const ABOUT_RECORD = /\b(near|into|at) (your|the) mic\b|\b(was|were) on (your )?screen\b/i;
 const DATES = ('january february march april may june july august september october november december '
   + 'monday tuesday wednesday thursday friday saturday sunday').split(' ');
 
@@ -160,6 +164,7 @@ export function accept(answer: any, items: Item[], dropped: Dropped[] = []): Dra
     if (!text || !GROUPS.includes(n?.group)) { drop('unreadable'); continue; }
     if (text.split(' ').length > MAX_WORDS) { drop('too long'); continue; }
     if (text.includes('[hidden]') || quote.includes('[hidden]')) { drop('touches a secret'); continue; }
+    if (ABOUT_RECORD.test(text)) { drop('about the recording, not the day', items[n.record - 1]); continue; }
     const q = plain(quote);
     if (q.length < 10 || q.split(' ').length < 2) { drop('no quote'); continue; }
     const has = (i?: Item) => !!i && ` ${plain(`${i.title ?? ''}\n${i.text}`)} `.includes(` ${q} `);

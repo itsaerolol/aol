@@ -27,8 +27,8 @@ export type Config = {
 };
 
 /** Fits an 8 GB card. The small one is for PCs with less. */
-export const DEFAULT_MODEL = 'qwen3.5:9b';
-export const SMALL_MODEL = 'qwen3.5:4b';
+export const DEFAULT_MODEL = 'gemma4:e4b';
+export const SMALL_MODEL = 'gemma4:e2b';
 
 /** Matched on the exact site or anything under it. */
 export const DEFAULT_BLOCKED_SITES = [

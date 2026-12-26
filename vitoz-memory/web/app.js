@@ -75,7 +75,7 @@ function offline() {
 /* Notes */
 const GROUPS = [['projects', 'Projects'], ['life', 'Daily life'], ['school', 'School']];
 const FROM = { screen: 'On your screen', mic: 'Spoken near your mic', pc: 'Played on the PC' };
-const SIZES = { 'qwen3.5:9b': 'about 6.6 GB', 'qwen3.5:4b': 'about 3.4 GB' };
+const SIZES = { 'gemma4:e4b': 'about 6.6 GB', 'gemma4:e2b': 'about 4.6 GB' };
 const button = (text, run, cls = 'btn') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', run); return b; };
 const meter = (part) => { const m = el('div', 'meter'); const i = el('i'); i.style.width = `${Math.round(part * 100)}%`; m.append(i); return m; };
 const act = (path, body = {}) => api(path, body).then(loadDay).catch((e) => { noteError = e.message; drawnNotes = ''; loadDay().catch(offline); });

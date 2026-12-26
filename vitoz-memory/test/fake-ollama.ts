@@ -6,6 +6,7 @@ export type Reply = (system: string, prompt: string) => unknown;
 export async function fakeOllama(reply: Reply, o: { models?: object[]; badChat?: boolean } = {}) {
   const calls: { path: string; body: any }[] = [];
   let models: any[] = o.models ?? [{ name: 'qwen3.5:9b', size: 6.6e9 }];
+  let loaded = true;
   const server = createServer(async (req, res) => {
     let text = '';
     for await (const c of req) text += c;
@@ -16,13 +17,14 @@ export async function fakeOllama(reply: Reply, o: { models?: object[]; badChat?:
     if (path === '/api/version') return send({ version: '0' });
     if (path === '/api/tags') return send({ models });
     if (path === '/api/show') return send({ capabilities: ['completion', 'vision', 'audio'] });
-    if (path === '/api/ps') return send({ models: models.map((m) => ({ name: m.name, size: 100, size_vram: 80 })) });
+    if (path === '/api/ps') return send({ models: loaded ? models.map((m) => ({ name: m.name, size: 100, size_vram: 80 })) : [] });
     if (path === '/api/pull') {
       for (const n of [10, 50, 100]) res.write(`${JSON.stringify({ status: 'pulling', digest: 'a', total: 100, completed: n })}\n`);
       models = [...models, { name: body.model, size: 6.6e9 }];
       return res.end(`${JSON.stringify({ status: 'success' })}\n`);
     }
-    if (body.keep_alive === 0) return send({ done: true });
+    if (body.keep_alive === 0) { loaded = false; return send({ done: true }); }
+    loaded = true;
     const [system, prompt] = body.messages ? [body.messages[0].content, body.messages[1].content] : [body.system, body.prompt];
     const answer = o.badChat && path === '/api/chat' ? 'Sure! Here are your notes.' : JSON.stringify(byRecord(system, prompt, reply(system, prompt)));
     send(path === '/api/chat' ? { message: { content: answer }, done: true } : { response: answer, done: true });

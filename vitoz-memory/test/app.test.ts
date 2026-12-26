@@ -79,7 +79,7 @@ test('gets a model, writes notes for today, and shows the proof', async () => {
   await until('the missing model is noticed', async () => (await notes()).ready === 'no-model');
   assert.equal((await post('/api/notes/model', {})).code, 200);
   await until('the model is here', async () => (await notes()).ready === 'yes');
-  assert.deepEqual((await call('/api/models', { headers: cookie })).json.models.map((m: any) => m.name), ['qwen3.5:9b']);
+  assert.deepEqual((await call('/api/models', { headers: cookie })).json.models.map((m: any) => m.name), ['gemma4:e4b']);
   await wait(15000); // a window has to be up for a while before it counts
   await post('/api/notes', {});
   const n = await until('notes', async () => { const x = await notes(); return x.made && x; });

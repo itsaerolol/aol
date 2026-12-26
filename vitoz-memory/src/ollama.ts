@@ -1,4 +1,4 @@
-import { type ChildProcess, execFile, spawn } from 'node:child_process';
+import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -61,8 +61,11 @@ export async function wake(find = findOllama): Promise<() => Promise<void>> {
   let gone = false;
   child.on('exit', () => { gone = true; });
   child.on('error', () => { gone = true; });
-  const closed = () => new Promise<void>((r) => { if (gone) r(); else { child.once('exit', () => r()); setTimeout(r, 5000).unref(); child.kill(); } });
-  process.once('exit', () => { if (!gone) child.kill(); });
+  // Ollama starts a second program that holds the model. On Windows that one stays behind, with 5 GB of the card, unless both are closed.
+  const end = () => { if (process.platform === 'win32' && child.pid) spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }); else child.kill(); };
+  const atExit = () => { if (!gone) end(); };
+  const closed = () => new Promise<void>((r) => { process.off('exit', atExit); if (gone) r(); else { child.once('exit', () => r()); setTimeout(r, 5000).unref(); end(); } });
+  process.once('exit', atExit);
   for (let i = 0; i < 60 && !gone; i++) {
     if (await up()) return closed;
     await new Promise((r) => setTimeout(r, 500));
@@ -90,6 +93,9 @@ export async function abilities(name: string): Promise<string[]> {
   const { capabilities = [] } = await r.json() as any;
   return capabilities.map(String);
 }
+
+/** Memory in use on the graphics card, in MB. Ollama's own figure can be far too low. */
+export const cardUse = () => run('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits']).then((s) => Number(s.trim().split('\n')[0]) || null, () => null);
 
 /** How much of the loaded model sits on the graphics card, from 0 to 1. */
 export async function onCard(name: string): Promise<{ bytes: number; card: number } | null> {
@@ -132,6 +138,8 @@ export async function openModel(name: string, where: Place, signal: AbortSignal)
     },
     async release() {
       await fetch(`${ollama()}/api/generate`, { method: 'POST', body: JSON.stringify({ model: name, keep_alive: 0 }), signal: AbortSignal.timeout(10_000) }).then((r) => r.text()).catch(() => {});
+      // The answer comes before the model is really gone.
+      for (let i = 0; i < 20 && await onCard(name); i++) await new Promise((r) => setTimeout(r, 500));
     },
   };
 }
