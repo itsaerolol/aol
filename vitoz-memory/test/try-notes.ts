@@ -3,13 +3,14 @@ import { DAY_KEY, FACTS, grade, madeUpDay } from './made-up-day.ts';
 import { temp, testConfig } from './helpers.ts';
 import { dayParts } from '../src/evidence.ts';
 import { choose, type Draft, type Dropped, readPart } from '../src/notes.ts';
-import { openModel, place, pull } from '../src/ollama.ts';
+import { openModel, place, pull, wake } from '../src/ollama.ts';
 import { DEFAULT_MODEL } from '../src/config.ts';
 import { dayRange } from '../src/time.ts';
 
 const args = process.argv.slice(2);
 const name = args.find((a) => !a.startsWith('-')) ?? DEFAULT_MODEL;
 const signal = new AbortController().signal;
+const close = await wake();
 if (args.includes('--download')) await pull(name, (x) => process.stdout.write(`\rDownloading ${name} ${Math.floor(x * 100)}% `), signal).then(() => console.log());
 
 const config = testConfig({ projects: [{ name: 'Orchard', words: ['orchard'] }] });
@@ -24,6 +25,7 @@ const drafts: Draft[] = [];
 for (const p of parts) drafts.push(...await readPart(model, p, dropped));
 const notes = await choose(model, drafts);
 await model.release();
+await close();
 
 const marks = grade(notes);
 for (const m of marks) console.log(`${m.trap ? 'MADE UP ' : m.fact ? 'right   ' : 'look    '} ${m.group.padEnd(9)} ${m.text}${m.trap ? `  (${m.trap})` : ''}`);

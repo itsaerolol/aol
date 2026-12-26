@@ -14,9 +14,11 @@ export type Item = {
   seen?: number[];
 };
 
-const ITEM_CHARS = 1800;
-export const PART_CHARS = 13_000;
-const MAX_PARTS = 40;
+const ITEM_CHARS = 1500;
+/** Small parts. A small model reading a long page notices only the first few things. */
+export const PART_CHARS = 4500;
+const PART_ITEMS = 8;
+const MAX_PARTS = 90;
 /** A window seen for less than this was only passed through. */
 const GLANCE = 15 * SEC;
 
@@ -158,7 +160,7 @@ export async function dayParts(config: Config, from: number, to: number): Promis
     let room = 0;
     for (const i of items) {
       const n = show(i, 99).length + 2;
-      if (!parts.length || n > room) { parts.push([]); room = PART_CHARS; }
+      if (!parts.length || n > room || parts[parts.length - 1].length >= PART_ITEMS) { parts.push([]); room = PART_CHARS; }
       parts[parts.length - 1].push(i);
       room -= n;
     }

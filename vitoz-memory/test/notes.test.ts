@@ -1,10 +1,12 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { dayParts, type Item, scrub, show } from '../src/evidence.ts';
 import { ingest } from '../src/ingest.ts';
 import { Ledger } from '../src/ledger.ts';
 import { accept, alike, choose, type Draft, invented, readPart } from '../src/notes.ts';
-import { type Model, ollama as address, openModel, place, pull, readJson } from '../src/ollama.ts';
+import { type Model, ollama as address, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { Writer } from '../src/writer.ts';
 import { DAY_KEY, grade, madeUpDay } from './made-up-day.ts';
@@ -76,6 +78,29 @@ test('names and numbers must be in the proof', () => {
   assert.equal(invented('Wrote an essay.', 'essay draft'), null);
 });
 
+test('dates can be shortened, counts cannot be made up', () => {
+  assert.equal(invented('Learned that the exam moved to Nov 19.', 'exam is moved to Thursday, November 19'), null);
+  assert.equal(invented('Learned that the exam moved to Thu, November 19th.', 'exam is moved to Thursday, November 19'), null);
+  assert.equal(invented('Learned that the exam moved to Dec 19.', 'exam is moved to Thursday, November 19'), 'Dec');
+  assert.equal(invented('Sent it to fourteen testers.', 'sent to 14 testers'), null);
+  assert.equal(invented('Sent it to fifteen testers.', 'sent to 14 testers'), 'fifteen');
+});
+
+test('a failed note gets one repair, and must pass every check again', async () => {
+  const part = { hash: 'x', items: [item('Submitted! Your file Lab 6 report was turned in at 1:39 PM.')] };
+  const run = async (fix: string) => {
+    reply = (s) => kind(s) === 'extract' ? said('Turned in the Lab 6 report for BIO 210.', 'Lab 6 report was turned in', 1, 'school')
+      : kind(s) === 'mend' ? said(fix, 'Lab 6 report was turned in', 1, 'life') : { why: '', ok: true };
+    const out = await readPart(await model(), part);
+    reply = honest;
+    return out;
+  };
+  const [good] = await run('Turned in the Lab 6 report.');
+  assert.equal(good.text, 'Turned in the Lab 6 report.');
+  assert.equal(good.group, 'school');
+  assert.equal((await run('Turned in the Lab 7 report.')).length, 0);
+});
+
 test('a second look can turn a note down', async () => {
   reply = (s, p) => (kind(s) === 'check' ? { why: 'only a plan', ok: false } : honest(s, p));
   const dropped: any[] = [];
@@ -133,13 +158,48 @@ test('reads answers from versions that skip the format', async () => {
   } finally { odd.close(); process.env.VITOZ_OLLAMA = ollama.url; }
 });
 
+test('opens a closed Ollama, closes it after, and leaves an open one alone', { skip: process.platform === 'win32' }, async () => {
+  const before = ollama.calls.length;
+  await (await wake(() => assert.fail('not needed')))();
+  assert.ok(ollama.calls.length > before);
+  const dir = temp();
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  writeFileSync(join(dir, 'ollama'), `#!${process.execPath}\nrequire('http').createServer((q, r) => r.end('{}')).listen(Number(process.env.OLLAMA_HOST.split(':')[1]), '127.0.0.1');`, { mode: 0o755 });
+  process.env.VITOZ_OLLAMA = `http://127.0.0.1:${port}`;
+  try {
+    const close = await wake(() => join(dir, 'ollama'));
+    assert.ok((await fetch(address())).ok);
+    await close();
+    await assert.rejects(fetch(address()));
+    await assert.rejects(wake(() => null), /not installed/);
+    await assert.rejects(wake(() => '/bin/false'), /did not start/);
+  } finally { process.env.VITOZ_OLLAMA = ollama.url; }
+});
+
+test('remembers the model while Ollama is closed', async () => {
+  let list: any = null;
+  let here = true;
+  const { w } = writer({ models: async () => list, found: () => here });
+  await w.look();
+  assert.equal(w.ready, 'no-model');
+  list = [{ name: 'm', size: 1 }];
+  await w.look();
+  assert.equal(w.ready, 'yes');
+  list = null;
+  await w.look();
+  assert.equal(w.ready, 'yes');
+  here = false;
+  await w.look();
+  assert.equal(w.ready, 'no-ollama');
+});
+
 const quiet: Model = { name: 'm', ask: async ({ system, prompt }) => honest(system, prompt), release: async () => {} };
 function writer(over = {}, now = to + 5 * HOUR) {
   const c = testConfig({ rawDir: config.rawDir, notes: { on: true, at: '04:15', model: 'm' } });
   const ledger = new Ledger(':memory:');
   const o = { now, free: true };
   const w = new Writer(c, ledger, () => o.free, () => {}, {
-    now: () => o.now, open: async () => quiet, place: async () => 'gpu', memory: () => true, models: async () => [{ name: 'm', size: 1 }], ...over,
+    now: () => o.now, open: async () => quiet, place: async () => 'gpu', memory: () => true, models: async () => [{ name: 'm', size: 1 }], wake: async () => async () => {}, found: () => true, ...over,
   });
   return { w, ledger, o, c };
 }

@@ -1,5 +1,7 @@
-import { execFile } from 'node:child_process';
+import { type ChildProcess, execFile, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { freemem } from 'node:os';
+import { delimiter, join } from 'node:path';
 
 /** Only this PC. Anything else would send your day somewhere. */
 export const ollama = () => {
@@ -35,6 +37,37 @@ export async function place(look = () => run('nvidia-smi', ['--query-gpu=memory.
 }
 
 export const enoughMemory = (where: Place, free = freemem()) => free > (where === 'gpu' ? 3 : 9) * GB;
+
+/** Where Ollama is installed, if it is. */
+export function findOllama(): string | null {
+  const file = process.platform === 'win32' ? 'ollama.exe' : 'ollama';
+  const dirs = (process.env.PATH ?? '').split(delimiter).filter(Boolean);
+  if (process.env.LOCALAPPDATA) dirs.unshift(join(process.env.LOCALAPPDATA, 'Programs', 'Ollama'));
+  return dirs.map((d) => join(d, file)).find((p) => existsSync(p)) ?? null;
+}
+
+const up = () => fetch(`${ollama()}/api/version`, { signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false);
+
+/** Opens Ollama if it is closed, and returns a way to close it again. One you opened yourself is left alone. */
+export async function wake(find = findOllama): Promise<() => Promise<void>> {
+  if (await up()) return async () => {};
+  const file = find();
+  if (!file) throw new NotReady('no-ollama', 'Ollama is not installed.');
+  const child: ChildProcess = spawn(file, ['serve'], {
+    windowsHide: true, stdio: 'ignore', env: { ...process.env, OLLAMA_HOST: ollama().replace('http://', '') },
+  });
+  let gone = false;
+  child.on('exit', () => { gone = true; });
+  child.on('error', () => { gone = true; });
+  const closed = () => new Promise<void>((r) => { if (gone) r(); else { child.once('exit', () => r()); setTimeout(r, 5000).unref(); child.kill(); } });
+  process.once('exit', () => { if (!gone) child.kill(); });
+  for (let i = 0; i < 60 && !gone; i++) {
+    if (await up()) return closed;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  await closed();
+  throw new NotReady('no-ollama', 'Ollama did not start.');
+}
 
 export type Installed = { name: string; size: number };
 

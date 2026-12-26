@@ -153,7 +153,7 @@ function showNotes(d) {
     p.append(el('span', '', `Getting the AI model, ${Math.floor(n.download * 100)}%`), meter(n.download));
     body.unshift(p);
   } else if (n.on && fresh) {
-    if (n.ready === 'no-ollama') body.push(line('Notes need Ollama, and it is not running. Open Ollama and they start by themselves.'));
+    if (n.ready === 'no-ollama') body.push(line('Notes need Ollama, a free app that runs AI on this PC. Install it from ollama.com and this changes by itself.'));
     else if (n.ready === 'no-model') {
       const p = el('div', 'ask');
       p.append(el('span', '', `Notes need an AI model that runs on this PC. ${SIZES[n.model] ? `The download is ${SIZES[n.model]}.` : ''}`), button('Download', () => act('/api/notes/model'), 'btn primary'));

@@ -13,6 +13,7 @@ export async function fakeOllama(reply: Reply, o: { models?: object[]; badChat?:
     const path = req.url!;
     calls.push({ path, body });
     const send = (x: unknown) => res.end(JSON.stringify(x));
+    if (path === '/api/version') return send({ version: '0' });
     if (path === '/api/tags') return send({ models });
     if (path === '/api/pull') {
       for (const n of [10, 50, 100]) res.write(`${JSON.stringify({ status: 'pulling', digest: 'a', total: 100, completed: n })}\n`);
@@ -28,11 +29,12 @@ export async function fakeOllama(reply: Reply, o: { models?: object[]; badChat?:
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, calls, close: () => server.close() };
 }
 
-export const kind = (system: string) => (system.startsWith('You check') ? 'check' : system.startsWith('You choose') ? 'pick' : 'extract');
+export const kind = (system: string) => (system.startsWith('You check') ? 'check' : system.startsWith('You choose') ? 'pick' : system.startsWith('You repair') ? 'mend' : 'extract');
 
 /** An honest stand in: every "Decided to" or "Planned to" it reads becomes a note. */
 export const honest: Reply = (system, prompt) => {
   if (kind(system) === 'check') return { why: 'it says so', ok: true };
+  if (kind(system) === 'mend') return { notes: [] };
   if (kind(system) === 'pick') return { keep: [1, 2, 3, 4, 5] };
   const notes: object[] = [];
   let record = 0;

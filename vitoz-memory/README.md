@@ -31,10 +31,12 @@ How a note earns its place:
 1. The AI must copy the exact words that prove it. Code looks for those words in the record.
 2. Code checks that every name and number in the note is in that record too.
 3. The AI looks a second time, with only the proof in view, and can turn the note down.
-4. It then picks the best ones by number. Nothing is rewritten after the checks.
+4. A note that fails gets one repair from its own record, then goes through every check again.
+5. The AI then picks the best ones by number. Nothing is rewritten after the checks.
 
 A group can have fewer than three notes, or none. It never fills up space with guesses.
 
+If Ollama is closed, it is opened for the work and closed again after.
 It shares the graphics card politely. When something else is using the card, like model training, it runs on the processor.
 It stops when you come back, works at most 45 minutes a night, and saves each finished part.
 Models that run in Ollama's cloud are refused.

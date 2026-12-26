@@ -2,7 +2,7 @@ import type { Config } from './config.ts';
 import type { Ledger } from './ledger.ts';
 import { dayParts, type Part } from './evidence.ts';
 import { choose, type Draft, type Dropped, readPart } from './notes.ts';
-import { enoughMemory, installed, type Model, NotReady, openModel, place, type Place, pull } from './ollama.ts';
+import { enoughMemory, findOllama, installed, type Model, NotReady, openModel, place, type Place, pull, wake } from './ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN, SEC } from './time.ts';
 
 /** Late speech text can land for a while after midnight. */
@@ -21,8 +21,10 @@ export type Deps = {
   parts: (config: Config, from: number, to: number) => Promise<Part[]>;
   models: typeof installed;
   pull: typeof pull;
+  wake: () => Promise<() => Promise<void>>;
+  found: () => boolean;
 };
-const real: Deps = { now: Date.now, open: openModel, place: () => place(), memory: enoughMemory, parts: dayParts, models: installed, pull };
+const real: Deps = { now: Date.now, open: openModel, place: () => place(), memory: enoughMemory, parts: dayParts, models: installed, pull, wake: () => wake(), found: () => !!findOllama() };
 
 type Job = { day: string; asked: boolean; done: number; of: number; stop: AbortController; began: number };
 
@@ -67,11 +69,13 @@ export class Writer {
     return this.ledger.blocks(from, to).reduce((n, b) => n + (b.kind === 'active' ? Math.min(b.end, to) - Math.max(b.start, from) : 0), 0);
   }
 
-  /** Looks for Ollama and the model, so the page can say what is missing before anything fails. */
+  /** Looks for Ollama and the model, so the page can say what is missing before anything fails. A closed Ollama is fine. */
   async look() {
     const list = await this.deps.models();
     const name = this.config.notes.model;
-    this.ready = !list ? 'no-ollama' : list.some((m) => m.name === name || m.name === `${name}:latest`) ? 'yes' : 'no-model';
+    const has = list?.some((m) => m.name === name || m.name === `${name}:latest`);
+    if (list && has !== (this.ledger.get('model') === name)) this.ledger.set('model', has ? name : '');
+    this.ready = list || this.deps.found() ? (has ?? this.ledger.get('model') === name) ? 'yes' : 'no-model' : 'no-ollama';
     if (this.ready === 'yes' && ['no-model', 'no-ollama'].includes(this.problem?.code ?? '')) { this.problem = null; this.retryAt = 0; }
   }
 
@@ -109,6 +113,7 @@ export class Writer {
     const job: Job = this.job = { day, asked, done: 0, of: 0, stop: new AbortController(), began: now };
     this.problem = null;
     let model: Model | null = null;
+    let close = async () => {};
     const dropped: Dropped[] = [];
     try {
       const [from, end] = dayRange(day);
@@ -116,6 +121,7 @@ export class Writer {
       const name = this.config.notes.model;
       const where = await this.deps.place();
       if (!this.deps.memory(where)) throw new NotReady('no-memory', 'Not enough free memory for the AI model right now.');
+      close = await this.deps.wake();
       model = await this.deps.open(name, where, job.stop.signal);
       const parts = await this.deps.parts(this.config, from, upto);
       job.of = parts.length;
@@ -151,6 +157,7 @@ export class Writer {
       }
     } finally {
       await model?.release();
+      await close();
       this.job = null;
     }
   }
@@ -160,7 +167,9 @@ export class Writer {
     const model = this.config.notes.model;
     const d = this.download = { model, done: 0 };
     this.problem = null;
+    let close = async () => {};
     try {
+      close = await this.deps.wake();
       this.log(`downloading ${model}`);
       await this.deps.pull(model, (x) => { d.done = x; }, AbortSignal.timeout(6 * HOUR));
       this.retryAt = 0;
@@ -169,8 +178,9 @@ export class Writer {
       this.problem = { code: e instanceof NotReady ? e.code : 'download', text: (e as Error).message };
       this.log(`download failed: ${(e as Error).message}`);
     } finally {
-      this.download = null;
       await this.look();
+      await close();
+      this.download = null;
     }
   }
 
