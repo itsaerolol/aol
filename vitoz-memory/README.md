@@ -13,7 +13,7 @@ Nothing leaves the PC. There is no account and no cloud. The AI runs in [Ollama]
 You need Node 24. Then double click `Setup.cmd`. It needs no admin rights.
 
 It downloads Screenpipe 0.4.15 (MIT), checks it against a locked fingerprint, starts it, and opens the page.
-It starts again each time you sign in. Open the page any time from **Vitoz Memory** in the Start menu.
+It starts again each time you sign in. To stop it for a while, use Pause on the page. Open the page any time from **Vitoz Memory** in the Start menu.
 
 Run `Setup.cmd` again to update. To remove it, run this. Add `-DeleteData` to erase the data too.
 
@@ -53,7 +53,7 @@ Models that run in Ollama's cloud are refused.
 
 ## What it does for you
 
-- **Restarts itself.** A frozen or crashed recorder comes back. After four failures in a row it slows down and says so.
+- **Restarts itself.** A frozen or crashed recorder comes back. If something closes Vitoz itself, a Windows task reopens it within 5 minutes. After four failures in a row it slows down and says so.
 - **Remembers a pause.** Only you, or the time you picked, can end it. A restart does not.
 - **Blocks private windows.** Banks, password managers and private tabs are never saved. Edit the list in Settings.
 - **Explains gaps.** Paused, quiet hours, locked, asleep, off, restarting, or a blocked window.

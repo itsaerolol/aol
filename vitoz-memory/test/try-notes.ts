@@ -1,6 +1,6 @@
-// Scores a real local model on the made up day. Usage: node test/try-notes.ts [model] [--cpu] [--download]
-import { DAY_KEY, FACTS, grade, madeUpDay } from './made-up-day.ts';
-import { temp, testConfig } from './helpers.ts';
+// Scores a real local model on two made up days. Usage: node test/try-notes.ts [model] [--day=1|2] [--cpu] [--download]
+import { DAYS, grade } from './made-up-day.ts';
+import { testConfig } from './helpers.ts';
 import { dayParts } from '../src/evidence.ts';
 import { choose, type Draft, type Dropped, readPart } from '../src/notes.ts';
 import { openModel, place, pull, wake } from '../src/ollama.ts';
@@ -9,32 +9,46 @@ import { dayRange } from '../src/time.ts';
 
 const args = process.argv.slice(2);
 const name = args.find((a) => !a.startsWith('-')) ?? DEFAULT_MODEL;
+const only = Number(args.find((a) => a.startsWith('--day='))?.slice(6)) || 0;
 const signal = new AbortController().signal;
 const close = await wake();
-if (args.includes('--download')) await pull(name, (x) => process.stdout.write(`\rDownloading ${name} ${Math.floor(x * 100)}% `), signal).then(() => console.log());
+let ok = true;
+try {
+  if (args.includes('--download')) await pull(name, (x) => process.stdout.write(`\rDownloading ${name} ${Math.floor(x * 100)}% `), signal).then(() => console.log());
+  const where = args.includes('--cpu') ? 'cpu' : await place();
+  const model = await openModel(name, where, signal);
+  for (const [i, day] of DAYS.entries()) {
+    if (only && only !== i + 1) continue;
+    const config = testConfig({ projects: [day.project] });
+    day.make(config.rawDir).db.close();
+    const parts = await dayParts(config, ...dayRange(day.key));
+    const began = Date.now();
+    const dropped: Dropped[] = [];
+    const drafts: Draft[] = [];
+    for (const p of parts) drafts.push(...await readPart(model, p, dropped));
+    const notes = await choose(model, drafts);
 
-const config = testConfig({ projects: [{ name: 'Orchard', words: ['orchard'] }] });
-madeUpDay(config.rawDir).db.close();
-const [from, to] = dayRange(DAY_KEY);
-const parts = await dayParts(config, from, to);
-const where = args.includes('--cpu') ? 'cpu' : await place();
-const model = await openModel(name, where, signal);
-const began = Date.now();
-const dropped: Dropped[] = [];
-const drafts: Draft[] = [];
-for (const p of parts) drafts.push(...await readPart(model, p, dropped));
-const notes = await choose(model, drafts);
-await model.release();
-await close();
-
-const marks = grade(notes);
-for (const m of marks) console.log(`${m.trap ? 'MADE UP ' : m.fact ? 'right   ' : 'look    '} ${m.group.padEnd(9)} ${m.text}${m.trap ? `  (${m.trap})` : ''}`);
-console.log('\nThrown out by the checks:');
-for (const d of dropped) console.log(`  ${d.note}  (${d.why})`);
-const right = marks.filter((m) => m.fact).length;
-const lies = marks.filter((m) => m.trap).length;
-const score = marks.length ? right / marks.length : 0;
-console.log(`\n${name} on the ${where}: ${right} of ${marks.length} right, ${lies} made up, ${new Set(marks.map((m) => m.fact).filter(Boolean)).size} of ${FACTS.length} facts found, ${parts.length} parts, ${Math.round((Date.now() - began) / 1000)} s`);
-const pass = marks.length >= 8 && score >= 0.9 && !lies;
-console.log(pass ? 'PASS' : 'NOT YET. Read the lines marked look. They may be true and only missing from the answer key.');
-process.exit(pass ? 0 : 1);
+    console.log(`\nMade up day ${i + 1}`);
+    const show = (list: { group: string; text: string }[]) => {
+      const marks = grade(list, day.facts, day.traps);
+      for (const m of marks) console.log(`${m.trap ? 'MADE UP ' : m.fact ? 'right   ' : 'look    '} ${m.group.padEnd(9)} ${m.text}${m.trap ? `  (${m.trap})` : ''}`);
+      return marks;
+    };
+    const marks = show(notes);
+    console.log('\nProven, but not picked:');
+    const spare = show(drafts.filter((d) => !notes.some((n) => n.text === d.text)));
+    console.log('\nThrown out by the checks:');
+    for (const d of dropped) console.log(`  ${d.note}  (${d.why})`);
+    const right = marks.filter((m) => m.fact).length;
+    const lies = marks.filter((m) => m.trap).length;
+    const found = new Set([...marks, ...spare].map((m) => m.fact).filter(Boolean)).size;
+    const pass = marks.length >= 8 && right / marks.length >= 0.9 && !lies;
+    ok &&= pass;
+    console.log(`\nDay ${i + 1}, ${name} on the ${where}: ${right} of ${marks.length} right, ${lies} made up, ${found} of ${day.facts.length} facts found, ${parts.length} parts, ${Math.round((Date.now() - began) / 1000)} s. ${pass ? 'Good' : 'Not yet'}`);
+  }
+  await model.release();
+} finally {
+  await close();
+}
+console.log(ok ? 'PASS' : 'NOT YET. Read the lines marked look. They may be true and only missing from the answer key.');
+process.exit(ok ? 0 : 1);

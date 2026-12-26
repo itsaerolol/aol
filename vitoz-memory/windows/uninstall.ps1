@@ -9,6 +9,7 @@ $raw = $null
 $config = Join-Path $base 'config.json'
 if (Test-Path $config) { $raw = (Get-Content $config -Raw | ConvertFrom-Json).rawDir }
 
+Remove-KeepAlive
 Stop-Vitoz $base
 foreach ($link in (Get-StartupLink), (Get-MenuLink)) { if (Test-Path $link) { Remove-Item $link } }
 foreach ($dir in 'app', 'recorder') { $p = Join-Path $base $dir; if (Test-Path $p) { Remove-Item $p -Recurse -Force } }

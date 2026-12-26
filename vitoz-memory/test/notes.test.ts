@@ -9,7 +9,7 @@ import { accept, alike, choose, type Draft, invented, readPart } from '../src/no
 import { type Model, ollama as address, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { Writer } from '../src/writer.ts';
-import { DAY_KEY, grade, madeUpDay } from './made-up-day.ts';
+import { DAY_KEY, DAYS, grade, madeUpDay } from './made-up-day.ts';
 import { fakeOllama, honest, kind, type Reply } from './fake-ollama.ts';
 import { temp, testConfig } from './helpers.ts';
 
@@ -38,6 +38,14 @@ test('the day is read in order, whole, with no menus and no repeats', async () =
   const sent = accept(said('Sent build 48 to testers.', 'Build 48 was sent to the group Friends', 0, 'projects'), items)[0].proofs[0];
   assert.equal(sent.start, from + 11 * HOUR + 40 * MIN, 'the proof knows when the words were first seen');
   assert.deepEqual((await dayParts(config, from, to)).map((p) => p.hash), parts.map((p) => p.hash));
+});
+
+test('the second made up day reads the same way, with its secrets gone', async () => {
+  const c = testConfig({ projects: [DAYS[1].project] });
+  DAYS[1].make(c.rawDir).db.close();
+  const all = JSON.stringify(await dayParts(c, ...dayRange(DAYS[1].key)));
+  for (const x of ['Cache thumbnails', 'interview section', 'lentil soup', 'canal paper is now due']) assert.ok(all.includes(x), x);
+  for (const x of ['swordfish', 'ghp_']) assert.ok(!all.includes(x), x);
 });
 
 test('secrets and private windows never reach the AI', async () => {

@@ -22,6 +22,9 @@ function log(line: string) {
   if (process.stdout.isTTY) console.log(line);
 }
 
+const isUp = (port: number) => fetch(`http://127.0.0.1:${port}/ping`, { signal: AbortSignal.timeout(4000) })
+  .then((r) => r.json()).then((r: any) => r.app === 'vitoz-memory').catch(() => false);
+
 async function serve() {
   const config = loadConfig();
   const app = { config, now: Date.now, ingestError: null } as unknown as App;
@@ -31,7 +34,7 @@ async function serve() {
   await new Promise<void>((resolve) => {
     server.once('error', async (e: NodeJS.ErrnoException) => {
       if (e.code !== 'EADDRINUSE') throw e;
-      const mine = await fetch(`http://127.0.0.1:${config.port}/ping`).then((r) => r.json()).then((r: any) => r.app === 'vitoz-memory').catch(() => false);
+      const mine = await isUp(config.port);
       log(mine ? 'already running' : `port ${config.port} is used by another program`);
       process.exit(mine ? ALREADY_RUNNING : 1);
     });
@@ -39,6 +42,8 @@ async function serve() {
   });
 
   app.ledger = new Ledger(join(homeDir(), 'vitoz.sqlite'));
+  const last = app.ledger.lastSpan();
+  if (last && Date.now() - last.end > 2 * MIN) log(`was closed for ${Math.round((Date.now() - last.end) / MIN)} min`);
   app.supervisor = new Supervisor(config, app.ledger, undefined, undefined, log);
   const away = () => {
     if (['locked', 'quiet', 'asleep'].includes(app.supervisor.state)) return true;
@@ -135,7 +140,7 @@ async function call(path: string, body: unknown) {
 
 const [command = 'guard', arg] = process.argv.slice(2);
 if (command === 'serve') await serve();
-else if (command === 'guard') guard();
+else if (command === 'guard') { if (!await isUp(loadConfig().port)) guard(); }
 else if (command === 'init') {
   const c = loadConfig();
   if (arg) { c.recorder = arg; saveConfig(c); }
