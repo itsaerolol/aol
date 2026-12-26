@@ -1,0 +1,187 @@
+import type { Config } from './config.ts';
+import type { Ledger } from './ledger.ts';
+import { dayParts, type Part } from './evidence.ts';
+import { choose, type Draft, type Dropped, readPart } from './notes.ts';
+import { enoughMemory, installed, type Model, NotReady, openModel, place, type Place, pull } from './ollama.ts';
+import { DAY, dayKey, dayRange, HOUR, MIN, SEC } from './time.ts';
+
+/** Late speech text can land for a while after midnight. */
+const SETTLE = 30 * MIN;
+/** One night's share. What is left waits for the next slot, with every finished part saved. */
+const SLOT = 45 * MIN;
+const RETRY = 30 * MIN;
+/** Less than this and there is no day to write about. */
+const TOO_LITTLE = 5 * MIN;
+
+export type Deps = {
+  now: () => number;
+  open: (name: string, where: Place, signal: AbortSignal) => Promise<Model>;
+  place: () => Promise<Place>;
+  memory: (where: Place) => boolean;
+  parts: (config: Config, from: number, to: number) => Promise<Part[]>;
+  models: typeof installed;
+  pull: typeof pull;
+};
+const real: Deps = { now: Date.now, open: openModel, place: () => place(), memory: enoughMemory, parts: dayParts, models: installed, pull };
+
+type Job = { day: string; asked: boolean; done: number; of: number; stop: AbortController; began: number };
+
+export class Writer {
+  config: Config;
+  ledger: Ledger;
+  /** True when nobody is using the PC. */
+  away: () => boolean;
+  log: (line: string) => void;
+  deps: Deps;
+  job: Job | null = null;
+  download: { model: string; done: number } | null = null;
+  problem: { code: string; text: string } | null = null;
+  ready: 'yes' | 'no-model' | 'no-ollama' | null = null;
+  retryAt = 0;
+  spent = { night: '', ms: 0 };
+
+  constructor(config: Config, ledger: Ledger, away: () => boolean, log: (line: string) => void = () => {}, deps: Partial<Deps> = {}) {
+    this.config = config;
+    this.ledger = ledger;
+    this.away = away;
+    this.log = log;
+    this.deps = { ...real, ...deps };
+  }
+
+  /** The oldest finished day with no notes, as long as its raw data is still here. */
+  due(): string | null {
+    const now = this.deps.now();
+    const read = Number(this.ledger.get('cursor')) || 0;
+    for (let back = this.config.rawDays - 1; back >= 1; back--) {
+      const noon = new Date(now);
+      noon.setHours(12, 0, 0, 0);
+      const key = dayKey(noon.getTime() - back * DAY);
+      const [from, to] = dayRange(key);
+      if (now < to + SETTLE || read < to || this.ledger.noteDay(key)?.whole) continue;
+      if (this.used(from, to) >= TOO_LITTLE) return key;
+    }
+    return null;
+  }
+
+  private used(from: number, to: number) {
+    return this.ledger.blocks(from, to).reduce((n, b) => n + (b.kind === 'active' ? Math.min(b.end, to) - Math.max(b.start, from) : 0), 0);
+  }
+
+  /** Looks for Ollama and the model, so the page can say what is missing before anything fails. */
+  async look() {
+    const list = await this.deps.models();
+    const name = this.config.notes.model;
+    this.ready = !list ? 'no-ollama' : list.some((m) => m.name === name || m.name === `${name}:latest`) ? 'yes' : 'no-model';
+    if (this.ready === 'yes' && ['no-model', 'no-ollama'].includes(this.problem?.code ?? '')) { this.problem = null; this.retryAt = 0; }
+  }
+
+  /** Called every minute. Starts work at the chosen time, or later once you step away. Steps aside when you are back. */
+  tick() {
+    const now = this.deps.now();
+    const { on, at } = this.config.notes;
+    const d = new Date(now);
+    const [h, m] = at.split(':').map(Number);
+    const slot = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
+    const free = this.away();
+    if (this.job && !this.job.asked) {
+      this.spent.ms += MIN;
+      if (!on || !free) return this.stop('you are back');
+      if (this.spent.ms > SLOT) return this.stop('the slot is used up');
+      return;
+    }
+    if (!on || this.job || this.download || !free || this.ready !== 'yes' || now < slot || now < this.retryAt) return;
+    const night = dayKey(now);
+    if (this.spent.night !== night) this.spent = { night, ms: 0 };
+    if (this.spent.ms > SLOT) return;
+    const day = this.due();
+    if (day) void this.write(day, false);
+  }
+
+  stop(why = 'stopped by you') {
+    if (this.job) this.log(`notes for ${this.job.day} paused, ${why}`);
+    this.job?.stop.abort();
+  }
+
+  /** Writes the notes for one day. Resolves when it is saved, stopped or failed. It never throws. */
+  async write(day: string, asked: boolean): Promise<void> {
+    if (this.job) return;
+    const now = this.deps.now();
+    const job: Job = this.job = { day, asked, done: 0, of: 0, stop: new AbortController(), began: now };
+    this.problem = null;
+    let model: Model | null = null;
+    const dropped: Dropped[] = [];
+    try {
+      const [from, end] = dayRange(day);
+      const upto = Math.min(end, now);
+      const name = this.config.notes.model;
+      const where = await this.deps.place();
+      if (!this.deps.memory(where)) throw new NotReady('no-memory', 'Not enough free memory for the AI model right now.');
+      model = await this.deps.open(name, where, job.stop.signal);
+      const parts = await this.deps.parts(this.config, from, upto);
+      job.of = parts.length;
+      const drafts: Draft[] = [];
+      let missed = 0;
+      for (const p of parts) {
+        job.stop.signal.throwIfAborted();
+        let got = this.ledger.part(day, p.hash, name);
+        for (let n = 1; !got && n <= 2; n++) {
+          try {
+            this.ledger.savePart(day, p.hash, name, got = await readPart(model, p, dropped));
+          } catch (e) {
+            if (job.stop.signal.aborted) throw e;
+            this.log(`part ${job.done + 1} of ${parts.length} failed: ${(e as Error).message}`);
+          }
+        }
+        // One stubborn part must not hold up the whole day, or every day after it.
+        if (!got && ++missed * 2 > parts.length) throw new Error('too many parts could not be read');
+        drafts.push(...(got ?? []));
+        job.done++;
+      }
+      const notes = await choose(model, drafts);
+      job.stop.signal.throwIfAborted();
+      this.ledger.saveNotes({ day, whole: upto === end && now >= end + SETTLE, upto, model: name, made: this.deps.now(), missed }, notes);
+      // Counts only. What you did stays out of the log.
+      this.log(`notes for ${day}: ${notes.length} kept, ${drafts.length} proven, ${dropped.length} thrown out, ${parts.length} parts, ${missed} missed, on the ${where}, ${Math.round((this.deps.now() - job.began) / SEC)} s`);
+    } catch (e) {
+      if (!job.stop.signal.aborted) {
+        this.retryAt = this.deps.now() + RETRY;
+        const known = e instanceof NotReady;
+        this.problem = { code: known ? e.code : 'failed', text: known ? e.message : 'The notes could not be written. Trying again later.' };
+        this.log(`notes for ${day} failed: ${(e as Error).message}`);
+      }
+    } finally {
+      await model?.release();
+      this.job = null;
+    }
+  }
+
+  async getModel(): Promise<void> {
+    if (this.download || this.job) return;
+    const model = this.config.notes.model;
+    const d = this.download = { model, done: 0 };
+    this.problem = null;
+    try {
+      this.log(`downloading ${model}`);
+      await this.deps.pull(model, (x) => { d.done = x; }, AbortSignal.timeout(6 * HOUR));
+      this.retryAt = 0;
+      this.log(`${model} is ready`);
+    } catch (e) {
+      this.problem = { code: e instanceof NotReady ? e.code : 'download', text: (e as Error).message };
+      this.log(`download failed: ${(e as Error).message}`);
+    } finally {
+      this.download = null;
+      await this.look();
+    }
+  }
+
+  /** What the page shows for one day. */
+  view(day: string) {
+    const { on, at, model } = this.config.notes;
+    const d = this.ledger.noteDay(day);
+    const job = this.job && this.job.day === day ? { done: this.job.done, of: this.job.of } : null;
+    return {
+      on, at, model, list: this.ledger.notes(day), made: d?.made ?? null, upto: d?.upto ?? null, whole: d?.whole ?? false, by: d?.model ?? null, missed: d?.missed ?? 0,
+      job, ready: this.ready, busy: !!this.job, download: this.download?.done ?? null, problem: this.problem,
+    };
+  }
+}

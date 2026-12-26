@@ -1,0 +1,233 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dayParts, type Item, scrub, show } from '../src/evidence.ts';
+import { ingest } from '../src/ingest.ts';
+import { Ledger } from '../src/ledger.ts';
+import { accept, alike, choose, type Draft, invented, readPart } from '../src/notes.ts';
+import { type Model, ollama as address, openModel, place, pull, readJson } from '../src/ollama.ts';
+import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
+import { Writer } from '../src/writer.ts';
+import { DAY_KEY, grade, madeUpDay } from './made-up-day.ts';
+import { fakeOllama, honest, kind, type Reply } from './fake-ollama.ts';
+import { temp, testConfig } from './helpers.ts';
+
+let reply: Reply = honest;
+const ollama = await fakeOllama((s, p) => reply(s, p));
+process.env.VITOZ_OLLAMA = ollama.url;
+after(() => ollama.close());
+const model = () => openModel('qwen3.5:9b', 'gpu', new AbortController().signal);
+
+const [from, to] = dayRange(DAY_KEY);
+const config = testConfig({ projects: [{ name: 'Orchard', words: ['orchard'] }] });
+madeUpDay(config.rawDir).db.close();
+const item = (text: string, over: Partial<Item> = {}): Item =>
+  ({ start: from + HOUR, end: from + HOUR + MIN, ms: MIN, source: 'screen', app: 'Mail', site: null, project: null, title: null, text, ...over });
+const said = (note: string, quote: string, record = 1, group = 'life') => ({ notes: [{ record, quote, note, group }] });
+
+test('the day is read in order, whole, with no menus and no repeats', async () => {
+  const parts = await dayParts(config, from, to);
+  const items = parts.flatMap((p) => p.items);
+  const all = items.map((i, n) => show(i, n)).join('\n');
+  for (const s of ['Morning Run', 'Fix duplicate recipes after offline sync', 'dropping the weekly digest', 'reshoot the storefront on November 24', 'water the plants']) assert.ok(all.includes(s), s);
+  assert.ok(!/^(File|Settings)$/m.test(all));
+  assert.equal(all.split('A receipt was sent to your email.').length, 2);
+  assert.ok(items.every((i, n) => !n || i.start >= items[n - 1].start || parts.some((p) => p.items[0] === i)));
+  assert.equal(items.find((i) => i.app === 'VS Code')!.project, 'Orchard');
+  const sent = accept(said('Sent build 48 to testers.', 'Build 48 was sent to the group Friends', 0, 'projects'), items)[0].proofs[0];
+  assert.equal(sent.start, from + 11 * HOUR + 40 * MIN, 'the proof knows when the words were first seen');
+  assert.deepEqual((await dayParts(config, from, to)).map((p) => p.hash), parts.map((p) => p.hash));
+});
+
+test('secrets and private windows never reach the AI', async () => {
+  const all = JSON.stringify(await dayParts(config, from, to));
+  for (const s of ['hunter2', 'sk-test', '4111 1111']) assert.ok(!all.includes(s), s);
+  assert.equal(scrub('Your verification code is 482913 today'), 'Your verification code is [hidden] today');
+  assert.equal(scrub('Code review in December 2026, build 48213'), 'Code review in December 2026, build 48213');
+  const c = testConfig();
+  const raw = madeUpDay(c.rawDir);
+  raw.db.exec("UPDATE frames SET full_text = 'Bank of America says your balance is low this week', window_name = 'Notes about life' WHERE window_name LIKE 'Theo%'");
+  raw.db.exec("UPDATE frames SET browser_url = 'http://vitoz.localhost:3737/', full_text = 'You planned to eat the moon with a spoon' WHERE window_name LIKE 'Priya%'");
+  raw.db.close();
+  const mixed = JSON.stringify(await dayParts(c, from, to));
+  assert.ok(!mixed.includes('balance is low'));
+  assert.ok(!mixed.includes('eat the moon'));
+});
+
+test('a note without real proof is thrown out', () => {
+  const items = [item('You: yes, Saturday at 7 at Kumo works for me'), item('Fixed the login bug in Orchard today', { app: 'Terminal' })];
+  const ok = (a: unknown) => accept(a, items).length;
+  assert.equal(ok(said('Planned dinner at Kumo on Saturday.', 'Saturday at 7 at Kumo works for me')), 1);
+  assert.equal(ok(said('Planned dinner at Kumo on Saturday.', 'Saturday at 8 at Kumo works for me')), 0);
+  assert.equal(ok(said('Planned dinner with Maya on Saturday.', 'Saturday at 7 at Kumo works for me')), 0);
+  assert.equal(ok(said('Planned dinner for 9 at Kumo.', 'Saturday at 7 at Kumo works for me')), 0);
+  assert.equal(ok(said('Planned dinner at Kumo.', 'Kumo')), 0);
+  assert.equal(ok(said('Planned dinner at Kumo.', 'Saturday at 7 at Kumo works for me', 1, 'money')), 0);
+  assert.equal(ok({ notes: 'none' }), 0);
+  assert.equal(ok(null), 0);
+  // The words win over a miscounted record.
+  assert.equal(accept(said('Fixed the login bug in Orchard', 'Fixed the login bug in Orchard', 1, 'projects'), items)[0].proofs[0].app, 'Terminal');
+});
+
+test('names and numbers must be in the proof', () => {
+  assert.equal(invented('Sent build 48 to testers.', 'Build 48 was sent to 14 testers'), null);
+  assert.equal(invented('Sent build 49 to testers.', 'Build 48 was sent to 14 testers'), '49');
+  assert.equal(invented("Planned dinner at Theo's place.", 'Theo: come over'), null);
+  assert.equal(invented('Orchard got a fix.', 'fixed a recipe'), 'Orchard');
+  assert.equal(invented('Wrote an essay.', 'essay draft'), null);
+});
+
+test('a second look can turn a note down', async () => {
+  reply = (s, p) => (kind(s) === 'check' ? { why: 'only a plan', ok: false } : honest(s, p));
+  const dropped: any[] = [];
+  const part = { hash: 'x', items: [item('Decided to drop the weekly digest for good.')] };
+  assert.equal((await readPart(await model(), part, dropped)).length, 0);
+  assert.match(dropped[0].why, /only a plan/);
+  reply = honest;
+  assert.equal((await readPart(await model(), part)).length, 1);
+});
+
+test('repeats join up, and choosing never rewrites', async () => {
+  const d = (text: string, ms = MIN): Draft => ({ group: 'life', text, ms, proofs: [{ start: from, end: to, source: 'mic', app: null, site: null, project: null, quote: text }] });
+  assert.ok(alike('Planned dinner with Theo on Saturday.', 'Planned Saturday dinner with Theo.'));
+  assert.ok(!alike('Fixed the sync bug in Orchard.', 'Fixed the search page in Orchard.'));
+  reply = (s) => (kind(s) === 'pick' ? { keep: [99, 2, 2, 'x', 1] } : {});
+  const out = await choose(await model(), [d('Planned dinner with Theo on Saturday.', 5 * MIN), d('Planned Saturday dinner with Theo.'), d('Ordered hiking boots.')]);
+  assert.deepEqual(out.map((x) => x.text).sort(), ['Ordered hiking boots.', 'Planned dinner with Theo on Saturday.']);
+  assert.equal(out.find((x) => /Theo/.test(x.text))!.proofs.length, 2);
+  reply = honest;
+});
+
+test('talks only to this PC, one short answer at a time, and frees the card', async () => {
+  const m = await openModel('qwen3.5:9b', 'cpu', new AbortController().signal);
+  await m.ask({ system: 'You check', prompt: 'x', schema: { type: 'object' } });
+  const { body } = ollama.calls.filter((c) => c.path === '/api/chat').at(-1)!;
+  assert.equal(body.options.num_gpu, 0);
+  assert.equal(body.think, false);
+  assert.deepEqual(body.format, { type: 'object' });
+  await m.release();
+  assert.equal(ollama.calls.at(-1)!.body.keep_alive, 0);
+  await assert.rejects(openModel('big-model:cloud', 'gpu', new AbortController().signal), /cloud/);
+  process.env.VITOZ_OLLAMA = 'http://example.com:11434';
+  assert.equal(address(), 'http://127.0.0.1:11434');
+  process.env.VITOZ_OLLAMA = ollama.url;
+  await assert.rejects(openModel('other:1b', 'gpu', new AbortController().signal), /not on this PC/);
+});
+
+test('steps aside for other work on the card', async () => {
+  assert.equal(await place(async () => '900, 8188, 3\n'), 'gpu');
+  assert.equal(await place(async () => '6900, 8188, 3\n'), 'cpu');
+  assert.equal(await place(async () => '900, 8188, 97\n'), 'cpu');
+  assert.equal(await place(async () => { throw new Error('no nvidia-smi'); }), 'cpu');
+});
+
+test('reads answers from versions that skip the format', async () => {
+  const odd = await fakeOllama(honest, { badChat: true });
+  process.env.VITOZ_OLLAMA = odd.url;
+  try {
+    assert.ok((await readPart(await model(), { hash: 'x', items: [item('Decided to drop the weekly digest for good.')] })).length);
+    assert.deepEqual(readJson('<think>{"a":1}</think>```json\n{"b":2}\n```'), { b: 2 });
+    assert.equal(readJson('no'), null);
+    const seen: number[] = [];
+    await pull('qwen3.5:4b', (x) => seen.push(x), new AbortController().signal);
+    assert.equal(seen.at(-1), 1);
+  } finally { odd.close(); process.env.VITOZ_OLLAMA = ollama.url; }
+});
+
+const quiet: Model = { name: 'm', ask: async ({ system, prompt }) => honest(system, prompt), release: async () => {} };
+function writer(over = {}, now = to + 5 * HOUR) {
+  const c = testConfig({ rawDir: config.rawDir, notes: { on: true, at: '04:15', model: 'm' } });
+  const ledger = new Ledger(':memory:');
+  const o = { now, free: true };
+  const w = new Writer(c, ledger, () => o.free, () => {}, {
+    now: () => o.now, open: async () => quiet, place: async () => 'gpu', memory: () => true, models: async () => [{ name: 'm', size: 1 }], ...over,
+  });
+  return { w, ledger, o, c };
+}
+const done = async (w: Writer) => { while (w.job) await new Promise((r) => setTimeout(r, 5)); };
+
+test('writes yesterday at night, once, and only while you are away', async () => {
+  const { w, ledger, o, c } = writer();
+  await ingest(ledger, c, o.now);
+  await w.look();
+  o.free = false; w.tick();
+  assert.equal(w.job, null);
+  o.free = true; o.now = to + 2 * HOUR; w.tick();
+  assert.equal(w.job, null, 'too early');
+  o.now = to + 5 * HOUR; w.tick();
+  assert.equal(w.job!.day, DAY_KEY);
+  await done(w);
+  const v = w.view(DAY_KEY);
+  assert.equal(v.whole, true);
+  assert.ok(v.list.length >= 1);
+  assert.ok(v.list[0].proofs[0].quote.length > 5);
+  w.tick();
+  assert.equal(w.job, null, 'already written');
+});
+
+test('catches up on a missed night, and gives up once the raw data is gone', async () => {
+  const { w, ledger, o, c } = writer({}, to + 3 * DAY + 20 * HOUR);
+  await ingest(ledger, c, o.now, 200);
+  await w.look();
+  assert.equal(w.due(), DAY_KEY);
+  o.now = to + 9 * DAY;
+  assert.equal(w.due(), null);
+});
+
+test('stops when you come back, and picks up where it was', async () => {
+  let asked = 0;
+  let gate: () => void = () => {};
+  const slow: Model = { ...quiet, ask: async (a) => { asked++; if (asked === 2) { await new Promise<void>((r) => { gate = r; }); throw new Error('cut off'); } return quiet.ask(a); } };
+  const two = async () => [0, 1].map((n) => ({ hash: `h${n}`, items: [item('Reading along with nothing to say here.', { start: from + n * HOUR })] }));
+  const { w, ledger, o, c } = writer({ open: async () => slow, parts: two });
+  await ingest(ledger, c, o.now);
+  await w.look();
+  w.tick();
+  while (asked < 2) await new Promise((r) => setTimeout(r, 5));
+  o.free = false; w.tick(); gate();
+  await done(w);
+  assert.equal(ledger.noteDay(DAY_KEY), null);
+  assert.ok(ledger.part(DAY_KEY, 'h0', 'm'));
+  o.free = true; w.tick();
+  await done(w);
+  assert.ok(ledger.noteDay(DAY_KEY)!.whole);
+  assert.equal(asked, 3, 'the finished part is not read twice');
+  assert.equal(ledger.part(DAY_KEY, 'h0', 'm'), null, 'scraps are cleared');
+});
+
+test('a failed night is not marked done, and one bad part does not block the day', async () => {
+  let bad = true;
+  const { w, ledger, o, c } = writer({ open: async () => { if (bad) throw new Error('boom'); return quiet; } });
+  await ingest(ledger, c, o.now);
+  await w.write(DAY_KEY, true);
+  assert.equal(ledger.noteDay(DAY_KEY), null);
+  assert.equal(w.view(DAY_KEY).problem!.code, 'failed');
+  bad = false;
+  await w.write(DAY_KEY, true);
+  assert.ok(ledger.noteDay(DAY_KEY)!.whole);
+
+  const three = async () => [0, 1, 2].map((n) => ({ hash: `h${n}`, items: [item(n === 1 ? 'POISON in this one, sadly' : 'Decided to keep part number words here.')] }));
+  const s = writer({ parts: three, open: async () => ({ ...quiet, ask: async (a: any) => { if (a.prompt.includes('POISON')) throw new Error('no'); return quiet.ask(a); } }) });
+  await s.w.write(DAY_KEY, true);
+  assert.equal(s.w.view(DAY_KEY).missed, 1);
+  assert.equal(s.w.view(DAY_KEY).list.length, 1);
+});
+
+test('today can be written early, then once more when it is over', async () => {
+  const { w, ledger, o, c } = writer({}, from + 14 * HOUR);
+  await ingest(ledger, c, o.now);
+  await w.write(DAY_KEY, true);
+  assert.equal(ledger.noteDay(DAY_KEY)!.whole, false);
+  o.now = to + 5 * HOUR;
+  await ingest(ledger, c, o.now);
+  assert.equal(w.due(), DAY_KEY);
+  assert.equal(dayKey(from), DAY_KEY);
+});
+
+test('the answer key tells right from made up', () => {
+  const [a, b, c, d] = grade([
+    { group: 'projects', text: 'Fixed duplicate recipes after offline sync in Orchard.' }, { group: 'life', text: 'Bought a sailboat.' },
+    { group: 'school', text: 'Finished the wetlands essay.' }, { group: 'life', text: 'Planned dinner with Theo on Saturday.' }]);
+  assert.ok(a.fact && d.fact);
+  assert.ok(b.trap);
+  assert.equal(c.fact, null);
+});

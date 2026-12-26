@@ -1,0 +1,121 @@
+import { execFile } from 'node:child_process';
+import { freemem } from 'node:os';
+
+/** Only this PC. Anything else would send your day somewhere. */
+export const ollama = () => {
+  const other = process.env.VITOZ_OLLAMA ?? '';
+  return /^http:\/\/127\.0\.0\.1:\d+$/.test(other) ? other : 'http://127.0.0.1:11434';
+};
+
+export type Ask = { system: string; prompt: string; schema: object; maxTokens?: number };
+export type Model = { name: string; ask: (a: Ask) => Promise<any>; release: () => Promise<void> };
+export type Place = 'gpu' | 'cpu';
+
+export class NotReady extends Error {
+  code: 'no-ollama' | 'no-model' | 'no-memory' | 'cloud';
+  constructor(code: NotReady['code'], message: string) { super(message); this.code = code; }
+}
+
+const GB = 1024 ** 3;
+const run = (file: string, args: string[]) => new Promise<string>((resolve, reject) =>
+  execFile(file, args, { windowsHide: true, timeout: 8000 }, (e, out) => (e ? reject(e) : resolve(String(out)))));
+
+/** Another job on the card, like model training, keeps the card. The notes then use the processor. */
+export async function place(look = () => run('nvidia-smi', ['--query-gpu=memory.used,memory.total,utilization.gpu', '--format=csv,noheader,nounits'])): Promise<Place> {
+  try {
+    for (let i = 0; i < 3; i++) {
+      const [used, total, load] = (await look()).trim().split('\n')[0].split(',').map(Number);
+      if (!(total > 0) || used / total > 0.4 || load > 40) return 'cpu';
+      if (i < 2) await new Promise((r) => setTimeout(r, 700));
+    }
+    return 'gpu';
+  } catch {
+    return 'cpu';
+  }
+}
+
+export const enoughMemory = (where: Place, free = freemem()) => free > (where === 'gpu' ? 3 : 9) * GB;
+
+export type Installed = { name: string; size: number };
+
+/** Models that run in Ollama's cloud also show up in its list. They are never offered or used. */
+export async function installed(): Promise<Installed[] | null> {
+  try {
+    const r = await fetch(`${ollama()}/api/tags`, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) return null;
+    const { models = [] } = await r.json() as any;
+    return models.filter((m: any) => !isCloud(m)).map((m: any) => ({ name: String(m.name), size: Number(m.size) || 0 }));
+  } catch {
+    return null;
+  }
+}
+const isCloud = (m: any) => !!m.remote_host || !!m.remote_model || /[:-]cloud$/i.test(m.name ?? '');
+const sameModel = (a: string, b: string) => a === b || a === `${b}:latest`;
+
+export async function openModel(name: string, where: Place, signal: AbortSignal): Promise<Model> {
+  if (/[:-]cloud$/i.test(name)) throw new NotReady('cloud', 'That model runs in the cloud. Pick one that runs here.');
+  const list = await installed();
+  if (!list) throw new NotReady('no-ollama', 'Ollama is not running.');
+  if (!list.some((m) => sameModel(m.name, name))) throw new NotReady('no-model', `${name} is not on this PC yet.`);
+  const options = { temperature: 0, seed: 7, num_ctx: 8192, ...(where === 'cpu' ? { num_gpu: 0 } : {}) };
+  const post = async (path: string, body: object) => {
+    const r = await fetch(`${ollama()}${path}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(where === 'gpu' ? 180_000 : 280_000)]),
+    });
+    const data = await r.json().catch(() => ({})) as any;
+    if (!r.ok) throw new Error(`The AI model failed. ${String(data.error ?? r.status).slice(0, 200)}`);
+    return data;
+  };
+  return {
+    name,
+    async ask({ system, prompt, schema, maxTokens = 1200 }) {
+      const base = { model: name, stream: false, think: false, format: schema, keep_alive: '3m', options: { ...options, num_predict: maxTokens } };
+      // Some versions skip the answer format on one of these two doors, so a bad answer gets the other one.
+      const first = await post('/api/chat', { ...base, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }] });
+      const a = readJson(first.message?.content);
+      if (a) return a;
+      const second = await post('/api/generate', { ...base, system, prompt });
+      const b = readJson(second.response);
+      if (b) return b;
+      throw new Error('The AI model gave an answer that could not be read.');
+    },
+    async release() {
+      await fetch(`${ollama()}/api/generate`, { method: 'POST', body: JSON.stringify({ model: name, keep_alive: 0 }), signal: AbortSignal.timeout(10_000) }).then((r) => r.text()).catch(() => {});
+    },
+  };
+}
+
+export function readJson(text: unknown): any {
+  const s = String(text ?? '').replace(/<think>[\s\S]*?<\/think>/g, '');
+  const [a, b] = [s.indexOf('{'), s.lastIndexOf('}')];
+  if (a < 0 || b < a) return null;
+  try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; }
+}
+
+/** Downloads a model with progress from 0 to 1. */
+export async function pull(name: string, onProgress: (done: number) => void, signal: AbortSignal) {
+  if (/[:-]cloud$/i.test(name)) throw new NotReady('cloud', 'That model runs in the cloud. Pick one that runs here.');
+  const r = await fetch(`${ollama()}/api/pull`, { method: 'POST', body: JSON.stringify({ model: name }), signal }).catch(() => null);
+  if (!r) throw new NotReady('no-ollama', 'Ollama is not running.');
+  if (!r.ok || !r.body) throw new Error('The model could not be downloaded.');
+  let rest = '';
+  let ok = false;
+  const sizes = new Map<string, [number, number]>();
+  for await (const chunk of r.body.pipeThrough(new TextDecoderStream())) {
+    const lines = (rest + chunk).split('\n');
+    rest = lines.pop()!;
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const s = JSON.parse(line);
+      if (s.error) throw new Error(`The model could not be downloaded. ${String(s.error).slice(0, 160)}`);
+      if (s.status === 'success') ok = true;
+      if (s.digest && s.total) {
+        sizes.set(s.digest, [s.completed ?? 0, s.total]);
+        const [done, all] = [...sizes.values()].reduce(([x, y], [c, t]) => [x + c, y + t], [0, 0]);
+        onProgress(done / all);
+      }
+    }
+  }
+  if (!ok) throw new Error('The download stopped early. Try again.');
+}

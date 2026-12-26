@@ -72,10 +72,123 @@ function offline() {
   $('health').replaceChildren(icon('bad'), el('span', '', 'Vitoz is closed'));
 }
 
+/* Notes */
+const GROUPS = [['projects', 'Projects'], ['life', 'Daily life'], ['school', 'School']];
+const FROM = { screen: 'On your screen', mic: 'Spoken near your mic', pc: 'Played on the PC' };
+const SIZES = { 'qwen3.5:9b': 'about 6.6 GB', 'qwen3.5:4b': 'about 3.4 GB' };
+const button = (text, run, cls = 'btn') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', run); return b; };
+const meter = (part) => { const m = el('div', 'meter'); const i = el('i'); i.style.width = `${Math.round(part * 100)}%`; m.append(i); return m; };
+const act = (path, body = {}) => api(path, body).then(loadDay).catch((e) => { noteError = e.message; drawnNotes = ''; loadDay().catch(offline); });
+let drawnNotes = '';
+let noteError = '';
+const openProofs = new Set();
+
+function proofOf(note, p, i) {
+  const id = `proof-${note.id}-${i}`;
+  const where = p.source === 'screen' ? p.site ?? p.app : FROM[p.source];
+  const chip = button('', () => {
+    const now = !openProofs.has(id);
+    now ? openProofs.add(id) : openProofs.delete(id);
+    chip.setAttribute('aria-expanded', String(now));
+    box.classList.toggle('open', now);
+    box.inert = !now;
+  }, 'chip');
+  chip.append(el('span', '', clock(p.start)), el('span', 'soft', where));
+  chip.title = 'Show the proof';
+  chip.setAttribute('aria-expanded', String(openProofs.has(id)));
+  chip.setAttribute('aria-controls', id);
+  const box = el('div', `proof${openProofs.has(id) ? ' open' : ''}`);
+  box.id = id;
+  box.inert = !openProofs.has(id);
+  const inside = el('div');
+  const words = el('blockquote', '', p.quote);
+  const foot = el('div', 'proof-foot');
+  foot.append(el('span', '', FROM[p.source]), button('Find in timeline', () => reveal(p.start), 'more'));
+  inside.append(words, foot);
+  box.append(inside);
+  return [chip, box];
+}
+
+function showNotes(d) {
+  const n = d.notes;
+  const same = JSON.stringify([d.day, n, noteError]);
+  if (same === drawnNotes) return;
+  drawnNotes = same;
+  $('ai').hidden = !n.on && !n.list.length;
+  const [tools, body] = [[], []];
+  const today = d.day === todayKey();
+  const fresh = d.end > Date.now() - 7 * 86400000;
+  const write = (text, cls) => button(text, () => { noteError = ''; act('/api/notes', { day: d.day }); }, cls);
+  const line = (text) => el('p', 'empty', text);
+
+  if (n.list.length) {
+    const grid = el('div', 'groups');
+    for (const [key, name] of GROUPS) {
+      const list = n.list.filter((x) => x.group === key);
+      if (!list.length) continue;
+      const ul = el('ul', 'bullets');
+      ul.append(...list.map((x) => {
+        const li = el('li');
+        const pairs = x.proofs.map((p, i) => proofOf(x, p, i));
+        const chips = el('div', 'chips');
+        chips.append(...pairs.map(([c]) => c));
+        li.append(el('p', '', x.text), chips, ...pairs.map(([, b]) => b));
+        return li;
+      }));
+      const g = el('div');
+      g.append(el('h3', '', name), ul);
+      grid.append(g);
+    }
+    body.push(grid);
+  }
+  if (noteError) body.push(line(noteError));
+
+  if (n.job) {
+    const p = el('div', 'working');
+    p.append(el('span', '', n.job.of ? n.job.done < n.job.of ? `Reading part ${n.job.done + 1} of ${n.job.of}` : 'Picking the best ones' : 'Getting ready'), meter(n.job.of ? n.job.done / n.job.of : 0));
+    body.unshift(p);
+    tools.push(button('Stop', () => act('/api/notes/stop')));
+  } else if (n.download !== null) {
+    const p = el('div', 'working');
+    p.append(el('span', '', `Getting the AI model, ${Math.floor(n.download * 100)}%`), meter(n.download));
+    body.unshift(p);
+  } else if (n.on && fresh) {
+    if (n.ready === 'no-ollama') body.push(line('Notes need Ollama, and it is not running. Open Ollama and they start by themselves.'));
+    else if (n.ready === 'no-model') {
+      const p = el('div', 'ask');
+      p.append(el('span', '', `Notes need an AI model that runs on this PC. ${SIZES[n.model] ? `The download is ${SIZES[n.model]}.` : ''}`), button('Download', () => act('/api/notes/model'), 'btn primary'));
+      body.push(p);
+    } else if (n.made === null) {
+      const p = el('div', 'ask');
+      p.append(el('span', '', n.busy ? 'Another day is being written now.' : today ? 'Today gets its notes tonight, while you are away.' : 'This day gets its notes while you are away.'));
+      if (!n.busy) p.append(write('Write them now', 'btn primary'));
+      body.push(p);
+    } else {
+      if (!n.list.length) body.push(line('Nothing here was sure enough to keep.'));
+      if (!n.whole && !n.busy) tools.push(write('Update'));
+    }
+    if (n.problem && n.ready === 'yes') body.push(line(n.problem.text));
+  } else if (!n.list.length) body.push(line('No notes for this day.'));
+
+  if (n.list.length && !n.job) tools.unshift(el('span', 'soft', n.whole ? `By ${n.by}` : `Up to ${clock(n.upto)}`));
+  if (n.missed && !n.job) body.push(line(n.missed === 1 ? 'One part of the day could not be read.' : `${n.missed} parts of the day could not be read.`));
+  $('ai-tools').replaceChildren(...tools);
+  $('ai-body').replaceChildren(...body);
+}
+
+let rowsNow = [];
+function light(row) {
+  row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  row.classList.add('lit');
+  setTimeout(() => row.classList.remove('lit'), 1400);
+}
+const reveal = (t) => { const hit = rowsNow.find((r) => t < r.end) ?? rowsNow.at(-1); if (hit) light(hit.row); };
+
 /* Day */
 const look = (seg, slots) => (seg.kind === 'gap' ? 'gap' : seg.kind === 'away' ? 'away' : slots.get(seg.label) ?? 'other');
 
 function showDay(d) {
+  showNotes(d);
   const same = JSON.stringify([d.day, d.segments, d.totals]);
   if (same === drawn) return;
   drawn = same;
@@ -103,6 +216,7 @@ function showDay(d) {
 
   const span = d.end - d.start;
   const rows = [];
+  rowsNow = [];
   $('list').replaceChildren();
   $('strip').replaceChildren();
   d.segments.forEach((s) => {
@@ -115,6 +229,7 @@ function showDay(d) {
     const detail = s.detail ?? (others.length ? others.join(', ') : '');
     if (detail) { const small = el('small', '', detail); small.title = detail; row.append(small); }
     rows.push(row);
+    rowsNow.push({ end: s.end, row });
 
     const bar = el(s.kind === 'gap' ? 'div' : 'button', `seg ${cls}`);
     bar.style.left = `${((s.start - d.start) / span) * 100}%`;
@@ -127,11 +242,7 @@ function showDay(d) {
     bar.addEventListener('focus', () => { const r = bar.getBoundingClientRect(); show({ clientX: r.left + r.width / 2, clientY: r.bottom }); });
     bar.addEventListener('pointerleave', hideTip);
     bar.addEventListener('blur', hideTip);
-    if (s.kind !== 'gap') bar.addEventListener('click', () => {
-      row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      row.classList.add('lit');
-      setTimeout(() => row.classList.remove('lit'), 1400);
-    });
+    if (s.kind !== 'gap') bar.addEventListener('click', () => light(row));
     $('strip').append(bar);
   });
   $('list').append(...(rows.length ? rows : [el('li', 'quiet', '')]));
@@ -181,12 +292,16 @@ function tip(e, a, b, c) {
 }
 const hideTip = () => { $('tip').hidden = true; };
 
+let soon = 0;
 async function loadDay() {
   const wanted = day;
   const d = await api(`/api/day?d=${wanted}`);
-  if (wanted === day) showDay(d);
+  if (wanted !== day) return;
+  showDay(d);
+  clearTimeout(soon);
+  if (d.notes.job || d.notes.download !== null) soon = setTimeout(() => loadDay().catch(offline), 1500);
 }
-function go(key) { day = key; following = key === todayKey(); hideTip(); loadDay().catch(offline); }
+function go(key) { noteError = ''; day = key; following = key === todayKey(); hideTip(); loadDay().catch(offline); }
 
 async function refresh() {
   if (following && day !== todayKey()) day = todayKey(); // midnight passed
@@ -220,6 +335,10 @@ function fill(s) {
   form.elements.quietTo.value = s.quiet.to;
   for (const k of ['audio', 'keepScreenshots']) form.elements[k].checked = s[k];
   for (const k of ['projectRoots', 'blockedSites', 'blockedWindows']) form.elements[k].value = text(s[k]);
+  form.elements.notesOn.checked = s.notes.on;
+  form.elements.notesAt.value = s.notes.at;
+  fillModels(s.notes.model);
+  document.querySelectorAll('[data-notes]').forEach((r) => { r.hidden = !s.notes.on; });
   $('project-rows').replaceChildren();
   s.projects.forEach(projectRow);
   $('quiet-times').hidden = !s.quiet.on;
@@ -227,8 +346,21 @@ function fill(s) {
   $('save-bar').hidden = true;
 }
 
+async function fillModels(now) {
+  const box = form.elements.notesModel;
+  const set = (list) => { box.replaceChildren(...list.map((m) => { const o = el('option', '', m.label); o.value = m.name; return o; })); box.value = now; };
+  set([{ name: now, label: now }]);
+  const r = await api('/api/models').catch(() => null);
+  if (!r) return;
+  const have = (r.models ?? []).map((m) => m.name);
+  const pick = box.value;
+  set([...new Set([now, ...r.suggested, ...have])].map((name) => ({ name, label: have.includes(name) ? name : `${name} (download)` })));
+  box.value = pick;
+}
+
 function collect() {
   return {
+    notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
     audio: form.elements.audio.checked, keepScreenshots: form.elements.keepScreenshots.checked,
     projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'),
@@ -241,6 +373,7 @@ function collect() {
 
 function changed() {
   $('quiet-times').hidden = !form.elements.quietOn.checked;
+  document.querySelectorAll('[data-notes]').forEach((r) => { r.hidden = !form.elements.notesOn.checked; });
   $('save-note').className = '';
   $('save-note').textContent = 'You have changes to save.';
   $('save-bar').hidden = false;
@@ -264,6 +397,7 @@ $('add-project').addEventListener('click', () => { projectRow().querySelector('i
 
 /* Frame */
 function view(name) {
+  if ($(`view-${name}`).hidden) scrollTo(0, 0);
   for (const v of ['day', 'settings']) {
     $(`view-${v}`).hidden = v !== name;
     $(`tab-${v}`).setAttribute('aria-selected', String(v === name));

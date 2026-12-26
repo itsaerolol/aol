@@ -2,12 +2,13 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { readFileSync, statfsSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
-import { applySettings, type Config, saveConfig } from './config.ts';
+import { applySettings, type Config, DEFAULT_MODEL, saveConfig, SMALL_MODEL } from './config.ts';
 import type { Ledger } from './ledger.ts';
 import type { Supervisor } from './recorder.ts';
+import type { Writer } from './writer.ts';
 import { RECORDER_VERSION } from './recorder.ts';
 import { buildDay, buildDays } from './day.ts';
-import { dayKey, dayRange } from './time.ts';
+import { DAY, dayKey, dayRange } from './time.ts';
 
 const WEB = join(import.meta.dirname, '..', 'web');
 const FILES: Record<string, [string, string]> = {
@@ -24,7 +25,7 @@ const HEADERS = {
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean };
+export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean };
 
 function status(app: App) {
   const { supervisor: s, config, ledger } = app;
@@ -43,7 +44,7 @@ function status(app: App) {
     settings: {
       quiet: config.quiet, blockedSites: config.blockedSites, blockedWindows: config.blockedWindows,
       projectRoots: config.projectRoots, projects: config.projects, keepScreenshots: config.keepScreenshots,
-      audio: config.audio, rawDir: config.rawDir, rawDays: config.rawDays,
+      audio: config.audio, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
     },
   };
 }
@@ -92,8 +93,9 @@ export function createApp(app: App): Server {
           const day = url.searchParams.get('d') ?? dayKey(app.now());
           try { dayRange(day); } catch { return send(400, { error: 'That is not a day.' }); }
           const seen = Number(app.ledger.get('ingested')) || app.now();
-          return send(200, buildDay(app.ledger, day, Math.min(app.now(), seen)));
+          return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day) });
         }
+        if (url.pathname === '/api/models') return send(200, { models: await app.writer.deps.models(), suggested: [DEFAULT_MODEL, SMALL_MODEL] });
         return send(404, { error: 'Not found.' });
       }
       if (req.method !== 'POST') return send(405, { error: 'Not allowed.' });
@@ -112,6 +114,26 @@ export function createApp(app: App): Server {
       if (url.pathname === '/api/resume') {
         await app.supervisor.resume();
         return send(200, status(app));
+      }
+      if (url.pathname === '/api/notes') {
+        const day = String(input.day ?? dayKey(app.now()));
+        let range: [number, number];
+        try { range = dayRange(day); } catch { return send(400, { error: 'That is not a day.' }); }
+        if (range[0] > app.now()) return send(400, { error: 'That day has not happened yet.' });
+        if (range[1] < app.now() - app.config.rawDays * DAY) return send(400, { error: 'The raw data for that day is gone.' });
+        if (app.writer.job && !app.writer.job.asked) app.writer.stop('you asked for another day');
+        for (let i = 0; i < 40 && app.writer.job; i++) await new Promise((r) => setTimeout(r, 50));
+        if (app.writer.job) return send(409, { error: 'Notes are already being written.' });
+        void app.writer.write(day, true);
+        return send(200, app.writer.view(day));
+      }
+      if (url.pathname === '/api/notes/stop') {
+        app.writer.stop();
+        return send(200, {});
+      }
+      if (url.pathname === '/api/notes/model') {
+        void app.writer.getModel();
+        return send(200, {});
       }
       if (url.pathname === '/api/settings') {
         const watched = () => JSON.stringify([app.config.blockedSites, app.config.blockedWindows, app.config.audio]);

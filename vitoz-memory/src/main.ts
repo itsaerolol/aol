@@ -7,6 +7,7 @@ import { Ledger } from './ledger.ts';
 import { screenshotsLeft, Supervisor, sweepScreenshots } from './recorder.ts';
 import { type App, createApp } from './server.ts';
 import { MIN, SEC } from './time.ts';
+import { Writer } from './writer.ts';
 
 const ALREADY_RUNNING = 3;
 
@@ -39,6 +40,14 @@ async function serve() {
 
   app.ledger = new Ledger(join(homeDir(), 'vitoz.sqlite'));
   app.supervisor = new Supervisor(config, app.ledger, undefined, undefined, log);
+  const away = () => {
+    if (['locked', 'quiet', 'asleep'].includes(app.supervisor.state)) return true;
+    if (app.supervisor.state === 'paused') return false; // you may well be here
+    const now = Date.now();
+    const last = app.ledger.blocks(now - 30 * MIN, now).filter((b) => b.kind === 'active').at(-1);
+    return !last || now - last.end > 10 * MIN;
+  };
+  app.writer = new Writer(config, app.ledger, away, log);
   log(`started, page on port ${config.port}`);
 
   let reading = false;
@@ -65,7 +74,7 @@ async function serve() {
       app.screenshotsLeft = screenshotsLeft(config.rawDir, Date.now());
     } catch (e) { log(`sweep failed: ${(e as Error).message}`); }
   };
-  app.onSettings = read;
+  app.onSettings = () => { void read(); void app.writer.look(); };
 
   await tick();
   sweep();
@@ -73,8 +82,12 @@ async function serve() {
   setInterval(tick, 10 * SEC);
   setInterval(read, MIN);
   setInterval(sweep, 30 * SEC);
+  const write = () => app.writer.look().then(() => app.writer.tick()).catch((e) => log(`notes check failed: ${e.message}`));
+  void app.writer.look();
+  setInterval(write, MIN);
 
   const stop = () => {
+    app.writer.stop('Vitoz is closing');
     app.supervisor.shutdown();
     app.ledger.close();
     log('stopped');

@@ -1,12 +1,13 @@
 {
   "name": "vitoz-memory",
-  "version": "0.2.0",
-  "description": "Private memory layer for Vitoz. Steps 1 and 2: a recorder you can trust, and your whole day with no AI.",
+  "version": "0.3.0",
+  "description": "Private memory layer for Vitoz. A recorder you can trust, your whole day, and short notes from a local AI.",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {
     "start": "node src/main.ts guard",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "try-notes": "node --no-warnings test/try-notes.ts"
   }
 }

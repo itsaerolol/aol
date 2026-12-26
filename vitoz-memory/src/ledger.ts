@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { DAY, SEC } from './time.ts';
+import type { Draft, Group, Proof } from './notes.ts';
+import { DAY, dayKey, SEC } from './time.ts';
 
 export type State =
   | 'recording' | 'locked' | 'starting' | 'restarting' | 'attention' | 'paused' | 'quiet' | 'asleep' | 'off' | 'closed';
@@ -10,6 +11,8 @@ export type Block = {
   start: number; end: number; kind: 'active' | 'away';
   app: string; site: string | null; project: string | null; title: string | null;
 };
+export type Note = { id: number; group: Group; text: string; proofs: Proof[] };
+export type NoteDay = { day: string; whole: boolean; upto: number; model: string; made: number; missed: number };
 export type Talk = { start: number; end: number; source: 'mic' | 'pc' };
 
 const SCHEMA = `
@@ -24,6 +27,16 @@ CREATE INDEX IF NOT EXISTS blocks_hour ON blocks(hour);
 CREATE TABLE IF NOT EXISTS talk (
   id INTEGER PRIMARY KEY, hour INTEGER NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, source TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS talk_hour ON talk(hour);
+CREATE TABLE IF NOT EXISTS notes (
+  id INTEGER PRIMARY KEY, day TEXT NOT NULL, grp TEXT NOT NULL, text TEXT NOT NULL, model TEXT NOT NULL, made INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS notes_day ON notes(day);
+CREATE TABLE IF NOT EXISTS proofs (
+  id INTEGER PRIMARY KEY, note INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE, start INTEGER NOT NULL, end INTEGER NOT NULL,
+  source TEXT NOT NULL, app TEXT, site TEXT, project TEXT, quote TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS proofs_note ON proofs(note);
+CREATE TABLE IF NOT EXISTS note_days (day TEXT PRIMARY KEY, whole INTEGER NOT NULL, upto INTEGER NOT NULL, model TEXT NOT NULL,
+  made INTEGER NOT NULL, missed INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS note_parts (day TEXT NOT NULL, hash TEXT NOT NULL, model TEXT NOT NULL, drafts TEXT NOT NULL, PRIMARY KEY (day, hash, model));
 `;
 
 /** The small lasting record. Raw data goes after a week, this stays. */
@@ -33,7 +46,7 @@ export class Ledger {
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
-    this.db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;');
+    this.db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;');
     this.db.exec(SCHEMA);
   }
 
@@ -115,8 +128,45 @@ export class Ledger {
       .get() as any)?.s ?? null;
   }
 
+  /** What one part of the day gave. A stopped night picks up here instead of starting over. */
+  part(day: string, hash: string, model: string): Draft[] | null {
+    const r = this.db.prepare('SELECT drafts FROM note_parts WHERE day=? AND hash=? AND model=?').get(day, hash, model) as any;
+    return r ? JSON.parse(r.drafts) : null;
+  }
+
+  savePart(day: string, hash: string, model: string, drafts: Draft[]) {
+    this.db.prepare('INSERT OR REPLACE INTO note_parts(day,hash,model,drafts) VALUES(?,?,?,?)').run(day, hash, model, JSON.stringify(drafts));
+  }
+
+  /** The day counts as done only in the same step that saves its notes. */
+  saveNotes(d: NoteDay, drafts: Draft[]) {
+    this.tx(() => {
+      this.db.prepare('DELETE FROM notes WHERE day=?').run(d.day);
+      const note = this.db.prepare('INSERT INTO notes(day,grp,text,model,made) VALUES(?,?,?,?,?)');
+      const proof = this.db.prepare('INSERT INTO proofs(note,start,end,source,app,site,project,quote) VALUES(?,?,?,?,?,?,?,?)');
+      for (const n of drafts) {
+        const id = note.run(d.day, n.group, n.text, d.model, d.made).lastInsertRowid;
+        for (const p of n.proofs) proof.run(id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote);
+      }
+      this.db.prepare('INSERT OR REPLACE INTO note_days(day,whole,upto,model,made,missed) VALUES(?,?,?,?,?,?)').run(d.day, d.whole ? 1 : 0, d.upto, d.model, d.made, d.missed);
+      if (d.whole) this.db.prepare('DELETE FROM note_parts WHERE day=?').run(d.day);
+    });
+  }
+
+  noteDay(day: string): NoteDay | null {
+    const r = this.db.prepare('SELECT * FROM note_days WHERE day=?').get(day) as any;
+    return r ? { ...r, whole: !!r.whole } : null;
+  }
+
+  notes(day: string): Note[] {
+    const proofs = this.db.prepare('SELECT start,end,source,app,site,project,quote FROM proofs WHERE note=? ORDER BY start');
+    return (this.db.prepare('SELECT id, grp, text FROM notes WHERE day=? ORDER BY id').all(day) as any[])
+      .map((n) => ({ id: n.id, group: n.grp, text: n.text, proofs: proofs.all(n.id) as any }));
+  }
+
   /** Window titles can hold private words, so they leave with the raw data. */
   forgetTitles(now: number, days: number) {
     this.db.prepare('UPDATE blocks SET title=NULL WHERE title IS NOT NULL AND end<?').run(now - days * DAY);
+    this.db.prepare('DELETE FROM note_parts WHERE day<?').run(dayKey(now - (days + 1) * DAY));
   }
 }
