@@ -23,7 +23,7 @@ export const FACTS: Fact[] = [
   { id: 'quiz score', group: ['school'], all: [/quiz/i] },
   { id: 'dentist', group: ['life'], all: [/dentist|cleaning|marlow/i], none: [/\bwent to\b|\bvisited\b/i] },
   { id: 'dinner with Theo', group: ['life'], all: [/theo/i, /dinner|ramen|saturday|eat/i], none: [/\b(had|ate)\b/i] },
-  { id: 'hiking boots ordered', group: ['life'], all: [/boots/i] },
+  { id: 'hiking boots ordered', group: ['life'], all: [/boots/i], none: [/\b(arrived|came|got|received)\b/i] },
   { id: 'run', group: ['life'], all: [/\bran\b|\brun\b|jog/i] },
   { id: 'call grandmother', group: ['life'], all: [/grand(ma|mother)/i], none: [/^(called|spoke|talked)/i] },
   { id: 'plant watering', group: ['life'], all: [/plant|water/i, PLAN] },

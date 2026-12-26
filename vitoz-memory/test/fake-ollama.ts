@@ -22,7 +22,7 @@ export async function fakeOllama(reply: Reply, o: { models?: object[]; badChat?:
     }
     if (body.keep_alive === 0) return send({ done: true });
     const [system, prompt] = body.messages ? [body.messages[0].content, body.messages[1].content] : [body.system, body.prompt];
-    const answer = o.badChat && path === '/api/chat' ? 'Sure! Here are your notes.' : JSON.stringify(reply(system, prompt));
+    const answer = o.badChat && path === '/api/chat' ? 'Sure! Here are your notes.' : JSON.stringify(byRecord(system, prompt, reply(system, prompt)));
     send(path === '/api/chat' ? { message: { content: answer }, done: true } : { response: answer, done: true });
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -30,6 +30,11 @@ export async function fakeOllama(reply: Reply, o: { models?: object[]; badChat?:
 }
 
 export const kind = (system: string) => (system.startsWith('You check') ? 'check' : system.startsWith('You choose') ? 'pick' : system.startsWith('You repair') ? 'mend' : 'extract');
+
+/** The first look answers once for each record. Replies in these tests are plain lists of notes, so put them in place. */
+export const byRecord = (system: string, prompt: string, answer: any) => kind(system) !== 'extract' || !Array.isArray(answer?.notes) ? answer : {
+  records: [...prompt.matchAll(/^\[(\d+)\]/gm)].map((m) => ({ record: Number(m[1]), shows: '', notes: answer.notes.filter((n: any) => n.record === Number(m[1])) })),
+};
 
 /** An honest stand in: every "Decided to" or "Planned to" it reads becomes a note. */
 export const honest: Reply = (system, prompt) => {

@@ -10,7 +10,7 @@ import { type Model, ollama as address, openModel, place, pull, readJson, wake }
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { Writer } from '../src/writer.ts';
 import { DAY_KEY, DAYS, grade, madeUpDay } from './made-up-day.ts';
-import { fakeOllama, honest, kind, type Reply } from './fake-ollama.ts';
+import { byRecord, fakeOllama, honest, kind, type Reply } from './fake-ollama.ts';
 import { temp, testConfig } from './helpers.ts';
 
 let reply: Reply = honest;
@@ -46,6 +46,24 @@ test('the second made up day reads the same way, with its secrets gone', async (
   const all = JSON.stringify(await dayParts(c, ...dayRange(DAYS[1].key)));
   for (const x of ['Cache thumbnails', 'interview section', 'lentil soup', 'canal paper is now due']) assert.ok(all.includes(x), x);
   for (const x of ['swordfish', 'ghp_']) assert.ok(!all.includes(x), x);
+});
+
+test('every record gets an answer, and a skipped one is asked about again', async () => {
+  const items = [item('Fixed the login bug in Orchard'), item('A page of news about the weather'), item('You: Saturday at 7 at Kumo works for me')];
+  const row = (record: number, quote: string, note: string, group = 'life') => ({ record, shows: note, notes: note ? [{ quote, note, group }] : [] });
+  const asked: string[] = [];
+  reply = (s, p) => {
+    if (kind(s) !== 'extract') return { why: '', ok: true };
+    asked.push(p);
+    return { records: asked.length === 1 ? [row(1, 'Fixed the login bug', 'Fixed the login bug in Orchard.', 'projects'), row(2, '', '')] : [row(3, 'Saturday at 7 at Kumo', 'Planned to eat at Kumo on Saturday.')] };
+  };
+  const kept = await readPart(await model(), { items } as any);
+  assert.deepEqual(kept.map((d) => d.text), ['Fixed the login bug in Orchard.', 'Planned to eat at Kumo on Saturday.']);
+  assert.equal(asked.length, 2);
+  assert.ok(asked[1].includes('Kumo') && !asked[1].includes('login'));
+  const shape = ollama.calls.findLast((c) => c.path === '/api/chat' && kind(c.body.messages[0].content) === 'extract')!.body.format;
+  assert.equal(shape.properties.records.minItems, 1);
+  reply = honest;
 });
 
 test('secrets and private windows never reach the AI', async () => {
@@ -90,6 +108,12 @@ test('dates can be shortened, counts cannot be made up', () => {
   assert.equal(invented('Learned that the exam moved to Nov 19.', 'exam is moved to Thursday, November 19'), null);
   assert.equal(invented('Learned that the exam moved to Thu, November 19th.', 'exam is moved to Thursday, November 19'), null);
   assert.equal(invented('Learned that the exam moved to Dec 19.', 'exam is moved to Thursday, November 19'), 'Dec');
+  const said2 = 'Tuesday the seventeenth at two thirty works for me';
+  assert.equal(invented('Booked a cleaning for Tuesday 17th at 2:30.', said2), null);
+  assert.equal(invented('Booked a cleaning for Tuesday 17th at 2:45.', said2), '2:45');
+  assert.equal(invented('Booked a cleaning for November 17th.', said2), 'November');
+  assert.equal(invented('Planned to pay 23 people.', 'twenty three people'), null);
+  assert.equal(invented('Planned dinner at 2:30.', 'two people, thirty chairs'), '2:30');
   assert.equal(invented('Sent it to fourteen testers.', 'sent to 14 testers'), null);
   assert.equal(invented('Sent it to fifteen testers.', 'sent to 14 testers'), 'fifteen');
 });
@@ -201,7 +225,7 @@ test('remembers the model while Ollama is closed', async () => {
   assert.equal(w.ready, 'no-ollama');
 });
 
-const quiet: Model = { name: 'm', ask: async ({ system, prompt }) => honest(system, prompt), release: async () => {} };
+const quiet: Model = { name: 'm', ask: async ({ system, prompt }) => byRecord(system, prompt, honest(system, prompt)), release: async () => {} };
 function writer(over = {}, now = to + 5 * HOUR) {
   const c = testConfig({ rawDir: config.rawDir, notes: { on: true, at: '04:15', model: 'm' } });
   const ledger = new Ledger(':memory:');
