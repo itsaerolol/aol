@@ -1,0 +1,319 @@
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+const ICONS = {
+  good: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1m3.4 5.3-4 4.3a.8.8 0 0 1-1.1 0L4.6 8.8l1.1-1.1 1.2 1.2 3.4-3.7z',
+  bad: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1m-.8 3.5h1.6v4.7H7.200zM8 12.200a1 1 0 1 1 0-2 1 1 0 0 1 0 2',
+  warn: 'M8 1.500 15.300 14H.700zM7.200 6v4h1.600V6zm.8 6.900a.9.9 0 1 0 0-1.800.9.9 0 0 0 0 1.800',
+  rest: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1M5.500 5h1.700v6H5.500zm3.300 0h1.700v6H8.800z',
+};
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('width', '14'); s.setAttribute('height', '14'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', ICONS[name]); p.setAttribute('fill', 'currentColor'); p.setAttribute('fill-rule', 'evenodd');
+  s.append(p);
+  return s;
+}
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function long(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return ms >= 1000 ? 'under 1 min' : '0 min';
+  return m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
+}
+const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const shift = (key, n) => { const [y, m, d] = key.split('-').map(Number); return keyOf(new Date(y, m - 1, d + n)); };
+const todayKey = () => keyOf(new Date());
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({ error: 'Open Vitoz Memory from your Start menu.' }));
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+
+let day = todayKey();
+let following = true;
+let firstDay = day;
+let status = null;
+let drawn = '';
+
+const HEALTH = {
+  recording: ['good', 'Recording'], locked: ['rest', 'Screen locked'], starting: ['warn', 'Starting'], restarting: ['warn', 'Restarting'],
+  attention: ['bad', 'Not recording'], paused: ['rest', 'Paused'], quiet: ['rest', 'Quiet hours'],
+};
+
+function showStatus(s) {
+  status = s;
+  const [tone, text] = HEALTH[s.state] ?? ['warn', s.state];
+  $('health').className = `health ${tone}`;
+  $('health').replaceChildren(icon(tone), el('span', '', text));
+  $('health').title = s.detail ?? '';
+  $('pause').textContent = s.pause ? 'Resume' : 'Pause';
+  $('pause').classList.toggle('primary', !!s.pause);
+  if (s.pause) $('pause').removeAttribute('aria-haspopup'); else $('pause').setAttribute('aria-haspopup', 'menu');
+  const notes = [];
+  const add = (text, name) => { const n = el('div', `note ${name}`); n.append(icon(name), el('span', '', text)); notes.push(n); };
+  if (s.state === 'attention') add(`Recording stopped. ${s.detail ?? ''}`, 'bad');
+  if (s.pause) add(s.pause.until ? `Paused until ${clock(s.pause.until)}.` : 'Paused until you resume.', 'rest');
+  if (s.state === 'starting' && s.now - (firstStart ??= s.now) > 60000) add('Still starting. The first time can take a few minutes while speech files download.', 'rest');
+  if (s.state !== 'starting') firstStart = null;
+  s.warnings.forEach((w) => add(w, 'warn'));
+  $('notes').replaceChildren(...notes);
+}
+let firstStart = null;
+
+function offline() {
+  $('health').className = 'health bad';
+  $('health').replaceChildren(icon('bad'), el('span', '', 'Vitoz is closed'));
+}
+
+/* Day */
+const look = (seg, slots) => (seg.kind === 'gap' ? 'gap' : seg.kind === 'away' ? 'away' : slots.get(seg.label) ?? 'other');
+
+function showDay(d) {
+  const same = JSON.stringify([d.day, d.segments, d.totals]);
+  if (same === drawn) return;
+  drawn = same;
+  const [y, m, n] = d.day.split('-').map(Number);
+  $('day-title').textContent = new Date(y, m - 1, n).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  $('next').disabled = d.day >= todayKey();
+  $('prev').disabled = d.day <= firstDay;
+  $('today').hidden = d.day === todayKey();
+
+  const t = d.totals;
+  $('stats').replaceChildren(...[
+    ['Active', t.active], ['Away', t.away], ['Speech on your mic', t.mic], ['Speech on the PC', t.pc],
+  ].map(([name, ms]) => { const c = el('div', 'card stat'); c.append(el('b', '', long(ms)), el('span', '', name)); return c; }));
+
+  const by = new Map();
+  for (const s of d.segments) if (s.kind === 'active') by.set(s.label, (by.get(s.label) ?? 0) + s.end - s.start);
+  const top = [...by].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  const slots = new Map(top.slice(0, 3).map((k, i) => [k, `s${i + 1}`]));
+  const kinds = new Set(d.segments.map((s) => s.kind));
+  const legend = [...slots].map(([k, c]) => [k, c]);
+  if (top.length > 3) legend.push(['Everything else', 'other']);
+  if (kinds.has('away')) legend.push(['Away', 'away']);
+  if (kinds.has('gap')) legend.push(['Not recorded', 'gap']);
+  $('legend').replaceChildren(...legend.map(([k, c]) => { const s = el('span'); s.append(el('i', `dot ${c}`), k); return s; }));
+
+  const span = d.end - d.start;
+  const rows = [];
+  $('list').replaceChildren();
+  $('strip').replaceChildren();
+  d.segments.forEach((s) => {
+    const cls = look(s, slots);
+    const row = el('li', s.kind === 'active' ? '' : 'quiet');
+    const time = el('time', '', clock(s.start));
+    time.dateTime = new Date(s.start).toISOString();
+    row.append(time, el('i', `dot ${cls}`), el('b', '', s.label), el('span', 'long', long(s.end - s.start)));
+    const others = (s.apps ?? []).filter((a) => a.name !== s.label).map((a) => a.name);
+    const detail = s.detail ?? (others.length ? others.join(', ') : '');
+    if (detail) { const small = el('small', '', detail); small.title = detail; row.append(small); }
+    rows.push(row);
+
+    const bar = el(s.kind === 'gap' ? 'div' : 'button', `seg ${cls}`);
+    bar.style.left = `${((s.start - d.start) / span) * 100}%`;
+    bar.style.width = `max(2px, ${((s.end - s.start) / span) * 100}%)`;
+    const spoken = `${s.label}, ${clock(s.start)} to ${clock(s.end)}, ${long(s.end - s.start)}`;
+    bar.setAttribute('aria-label', spoken);
+    if (s.kind === 'gap') bar.setAttribute('role', 'img');
+    const show = (e) => tip(e, s.label, `${clock(s.start)} to ${clock(s.end)}`, long(s.end - s.start));
+    bar.addEventListener('pointermove', show);
+    bar.addEventListener('focus', () => { const r = bar.getBoundingClientRect(); show({ clientX: r.left + r.width / 2, clientY: r.bottom }); });
+    bar.addEventListener('pointerleave', hideTip);
+    bar.addEventListener('blur', hideTip);
+    if (s.kind !== 'gap') bar.addEventListener('click', () => {
+      row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      row.classList.add('lit');
+      setTimeout(() => row.classList.remove('lit'), 1400);
+    });
+    $('strip').append(bar);
+  });
+  $('list').append(...(rows.length ? rows : [el('li', 'quiet', '')]));
+  if (!rows.length) $('list').replaceChildren(el('p', 'empty', 'Nothing here yet. Your day fills in as you work.'));
+
+  const steps = innerWidth < 760 ? 4 : 8;
+  $('ticks').replaceChildren(...Array.from({ length: steps + 1 }, (_, i) => {
+    const at = i === steps ? d.end : new Date(y, m - 1, n, (24 / steps) * i).getTime();
+    const s = el('span', '', new Date(at).toLocaleTimeString([], { hour: 'numeric' }));
+    s.style.left = `${((at - d.start) / span) * 100}%`;
+    return s;
+  }));
+
+  bars('projects', t.projects, t.active, 'No project seen yet. Add folders or words in Settings.');
+  bars('apps', t.apps, t.active, 'No apps yet.');
+  bars('sites', t.sites, t.active, 'No sites yet.');
+}
+
+const open = new Set();
+function bars(id, list, whole, none) {
+  const box = $(id);
+  if (!list.length) return box.replaceChildren(el('p', 'empty', none));
+  const max = Math.max(list[0].ms, 1);
+  const shown = open.has(id) ? list : list.slice(0, 6);
+  box.replaceChildren(...shown.map((x) => {
+    const b = el('div', 'bar');
+    const name = el('span', '', x.name);
+    name.title = `${x.name}, ${Math.round((x.ms / Math.max(whole, 1)) * 100)}% of active time`;
+    const i = el('i');
+    i.style.width = `${(x.ms / max) * 100}%`;
+    b.append(name, el('span', '', long(x.ms)), i);
+    return b;
+  }));
+  if (list.length > 6) {
+    const more = el('button', 'more', open.has(id) ? 'Show less' : `Show all ${list.length}`);
+    more.addEventListener('click', () => { open.has(id) ? open.delete(id) : open.add(id); bars(id, list, whole, none); });
+    box.append(more);
+  }
+}
+
+function tip(e, a, b, c) {
+  const t = $('tip');
+  t.replaceChildren(el('b', '', a), el('span', '', b), el('span', '', c));
+  t.hidden = false;
+  t.style.left = `${Math.max(8, Math.min(e.clientX + 12, innerWidth - t.offsetWidth - 8))}px`;
+  t.style.top = `${Math.min(e.clientY + 16, innerHeight - t.offsetHeight - 8)}px`;
+}
+const hideTip = () => { $('tip').hidden = true; };
+
+async function loadDay() {
+  const wanted = day;
+  const d = await api(`/api/day?d=${wanted}`);
+  if (wanted === day) showDay(d);
+}
+function go(key) { day = key; following = key === todayKey(); hideTip(); loadDay().catch(offline); }
+
+async function refresh() {
+  if (following && day !== todayKey()) day = todayKey(); // midnight passed
+  try {
+    showStatus(await api('/api/status'));
+    const days = await api('/api/days');
+    firstDay = days.at(-1)?.day ?? todayKey();
+    await loadDay();
+  } catch { offline(); }
+}
+
+/* Settings */
+const form = $('form');
+const text = (list) => list.join('\n');
+const read = (name) => form.elements[name].value.split('\n').map((s) => s.trim()).filter(Boolean);
+
+function projectRow(p = { name: '', words: [] }) {
+  const row = el('div', 'project');
+  const input = (label, value, hint) => { const i = el('input'); i.type = 'text'; i.value = value; i.placeholder = hint; i.setAttribute('aria-label', label); return i; };
+  const remove = el('button', 'btn', 'Remove');
+  remove.type = 'button';
+  remove.addEventListener('click', () => { row.remove(); changed(); });
+  row.append(input('Project name', p.name, 'Name'), input('Words to look for', p.words.join(', '), 'Words, split by commas'), remove);
+  $('project-rows').append(row);
+  return row;
+}
+
+function fill(s) {
+  form.elements.quietOn.checked = s.quiet.on;
+  form.elements.quietFrom.value = s.quiet.from;
+  form.elements.quietTo.value = s.quiet.to;
+  for (const k of ['audio', 'keepScreenshots']) form.elements[k].checked = s[k];
+  for (const k of ['projectRoots', 'blockedSites', 'blockedWindows']) form.elements[k].value = text(s[k]);
+  $('project-rows').replaceChildren();
+  s.projects.forEach(projectRow);
+  $('quiet-times').hidden = !s.quiet.on;
+  $('where').textContent = `Raw data stays in ${s.rawDir} for ${s.rawDays} days. Time totals stay until you delete them.`;
+  $('save-bar').hidden = true;
+}
+
+function collect() {
+  return {
+    quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
+    audio: form.elements.audio.checked, keepScreenshots: form.elements.keepScreenshots.checked,
+    projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'),
+    projects: [...$('project-rows').children].map((r) => {
+      const [name, words] = r.querySelectorAll('input');
+      return { name: name.value.trim(), words: words.value.split(',').map((w) => w.trim()).filter(Boolean) };
+    }).filter((p) => p.name),
+  };
+}
+
+function changed() {
+  $('quiet-times').hidden = !form.elements.quietOn.checked;
+  $('save-note').className = '';
+  $('save-note').textContent = 'You have changes to save.';
+  $('save-bar').hidden = false;
+}
+
+form.addEventListener('input', changed);
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const s = await api('/api/settings', collect());
+    showStatus(s);
+    fill(s.settings);
+    drawn = '';
+  } catch (err) {
+    $('save-note').className = 'wrong';
+    $('save-note').textContent = err.message;
+  }
+});
+$('undo').addEventListener('click', () => fill(status.settings));
+$('add-project').addEventListener('click', () => { projectRow().querySelector('input').focus(); changed(); });
+
+/* Frame */
+function view(name) {
+  for (const v of ['day', 'settings']) {
+    $(`view-${v}`).hidden = v !== name;
+    $(`tab-${v}`).setAttribute('aria-selected', String(v === name));
+    $(`tab-${v}`).tabIndex = v === name ? 0 : -1;
+  }
+  if (name === 'settings' && status && $('save-bar').hidden) fill(status.settings);
+  if (name === 'day') loadDay().catch(offline);
+}
+$('tab-day').addEventListener('click', () => view('day'));
+$('tab-settings').addEventListener('click', () => view('settings'));
+document.querySelector('.pills').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const next = $('view-day').hidden ? 'day' : 'settings';
+  view(next);
+  $(`tab-${next}`).focus();
+});
+$('prev').addEventListener('click', () => go(shift(day, -1)));
+$('next').addEventListener('click', () => go(shift(day, 1)));
+$('today').addEventListener('click', () => go(todayKey()));
+
+const menu = $('pause-menu');
+const closeMenu = () => { menu.hidden = true; $('pause').setAttribute('aria-expanded', 'false'); };
+$('pause').addEventListener('click', async () => {
+  if (status?.pause) return api('/api/resume', {}).then(showStatus).catch(offline);
+  menu.hidden = !menu.hidden;
+  $('pause').setAttribute('aria-expanded', String(!menu.hidden));
+  if (!menu.hidden) menu.querySelector('button').focus();
+});
+menu.addEventListener('click', (e) => {
+  const v = e.target.dataset?.minutes;
+  if (v === undefined) return;
+  const [y, m, d] = shift(todayKey(), 1).split('-').map(Number);
+  const minutes = v === '' ? null : v === 'tomorrow' ? Math.max(1, (new Date(y, m - 1, d) - Date.now()) / 60000) : Number(v);
+  closeMenu();
+  $('pause').focus();
+  api('/api/pause', { minutes }).then(showStatus).catch(offline);
+});
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu-wrap')) closeMenu(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !menu.hidden) { closeMenu(); $('pause').focus(); }
+  if (menu.hidden || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  e.preventDefault();
+  const items = [...menu.children];
+  items.at((items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)) % items.length).focus();
+});
+
+const theme = (t) => { document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); };
+theme(localStorage.getItem('theme') ?? 'dark');
+$('theme').addEventListener('click', () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

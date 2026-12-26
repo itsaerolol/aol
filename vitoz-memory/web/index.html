@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitoz Memory</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <strong class="brand">Vitoz Memory</strong>
+  <nav class="pills" role="tablist" aria-label="Views">
+    <button role="tab" id="tab-day" aria-controls="view-day" aria-selected="true">Day</button>
+    <button role="tab" id="tab-settings" aria-controls="view-settings" aria-selected="false">Settings</button>
+    <span class="thumb" aria-hidden="true"></span>
+  </nav>
+  <div class="right">
+    <span id="health" class="health" role="status"></span>
+    <div class="menu-wrap">
+      <button id="pause" class="btn" aria-haspopup="menu" aria-expanded="false">Pause</button>
+      <div id="pause-menu" class="menu" role="menu" hidden>
+        <button role="menuitem" data-minutes="15">15 minutes</button>
+        <button role="menuitem" data-minutes="60">1 hour</button>
+        <button role="menuitem" data-minutes="tomorrow">Until tomorrow</button>
+        <button role="menuitem" data-minutes="">Until I resume</button>
+      </div>
+    </div>
+    <button id="theme" class="btn icon" aria-label="Switch light and dark"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13z" fill="currentColor"/><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <div id="notes" class="notes" aria-live="polite"></div>
+
+  <section id="view-day" role="tabpanel" aria-labelledby="tab-day">
+    <div class="day-head">
+      <button id="prev" class="btn icon" aria-label="Day before"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <h1 id="day-title"></h1>
+      <button id="next" class="btn icon" aria-label="Day after"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="today" class="btn" hidden>Today</button>
+    </div>
+    <div id="stats" class="stats"></div>
+    <section class="card">
+      <div class="card-head"><h2>Timeline</h2><div id="legend" class="legend"></div></div>
+      <div id="strip" class="strip"></div>
+      <div id="ticks" class="ticks" aria-hidden="true"></div>
+    </section>
+    <div class="cols">
+      <section class="card"><div class="card-head"><h2>Your day</h2></div><ol id="list" class="list"></ol></section>
+      <div class="side">
+        <section class="card"><div class="card-head"><h2>Projects</h2></div><div id="projects"></div></section>
+        <section class="card"><div class="card-head"><h2>Apps</h2></div><div id="apps"></div></section>
+        <section class="card"><div class="card-head"><h2>Sites</h2></div><div id="sites"></div></section>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <h1>Settings</h1>
+    <form id="form" autocomplete="off">
+      <section class="card rows">
+        <label class="row"><span><b>Quiet hours</b><small>Nothing is recorded between these times.</small></span><input type="checkbox" class="switch" name="quietOn"></label>
+        <div class="row" id="quiet-times"><span>From</span><span class="times"><input type="time" name="quietFrom" aria-label="Quiet hours start"><span>to</span><input type="time" name="quietTo" aria-label="Quiet hours end"></span></div>
+        <label class="row"><span><b>Record sound</b><small>Your mic and what plays on the PC, turned into text here.</small></span><input type="checkbox" class="switch" name="audio"></label>
+        <label class="row"><span><b>Keep screenshots</b><small>Off deletes each picture after a minute. A picture can catch a private window on another monitor.</small></span><input type="checkbox" class="switch" name="keepScreenshots"></label>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Projects</h2><button type="button" id="add-project" class="btn">Add project</button></div>
+        <p class="hint">Folder names are matched for you. Add a project to match your own words too.</p>
+        <div id="project-rows"></div>
+        <label class="field"><b>Project folders</b><small>One per line. Every folder inside counts as a project.</small><textarea name="projectRoots" rows="2" spellcheck="false"></textarea></label>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Never record</h2></div>
+        <label class="field"><b>Sites</b><small>One per line. Everything under a site is covered.</small><textarea name="blockedSites" rows="8" spellcheck="false"></textarea></label>
+        <label class="field"><b>Apps and window titles</b><small>One per line. Any window with these words is skipped.</small><textarea name="blockedWindows" rows="8" spellcheck="false"></textarea></label>
+      </section>
+      <p class="hint" id="where"></p>
+      <div class="save-bar" id="save-bar" hidden><span id="save-note" role="status"></span><button type="button" id="undo" class="btn">Undo</button><button class="btn primary">Save</button></div>
+    </form>
+  </section>
+</main>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
