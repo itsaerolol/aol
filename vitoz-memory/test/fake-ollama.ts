@@ -33,7 +33,7 @@ export async function fakeOllama(reply: Reply, o: { models?: object[]; badChat?:
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, calls, close: () => server.close() };
 }
 
-export const kind = (system: string) => (system.startsWith('You check') ? 'check' : system.startsWith('You choose') ? 'pick' : system.startsWith('You repair') ? 'mend' : 'extract');
+export const kind = (system: string) => (system.startsWith('You check') ? 'check' : system.startsWith('You choose') ? 'pick' : system.startsWith('You repair') ? 'mend' : system.startsWith('You find out') ? 'who' : 'extract');
 
 /** The first look answers once for each record. Replies in these tests are plain lists of notes, so put them in place. */
 export const byRecord = (system: string, prompt: string, answer: any) => kind(system) !== 'extract' || !Array.isArray(answer?.notes) ? answer : {
@@ -44,6 +44,7 @@ export const byRecord = (system: string, prompt: string, answer: any) => kind(sy
 export const honest: Reply = (system, prompt) => {
   if (kind(system) === 'check') return { why: 'it says so', ok: true };
   if (kind(system) === 'mend') return { notes: [] };
+  if (kind(system) === 'who') return { why: '', writer: 'person', speaker: 'other' };
   if (kind(system) === 'pick') return { keep: [1, 2, 3, 4, 5] };
   const notes: object[] = [];
   let record = 0;

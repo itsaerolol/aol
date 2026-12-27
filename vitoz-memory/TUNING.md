@@ -20,6 +20,7 @@ MiMo does everything: looking, listening, reading and writing.
 | Records | `src/evidence.ts` | The day as numbered records, private things left out |
 | Find notes | `src/notes.ts`: `RULES`, `EXTRACT`, `accept` | Notes with copied proof, checked by code |
 | Second look | `src/notes.ts`: `CHECK`, `MEND` | Each note against its own record, picture or sound |
+| Whose words | `src/notes.ts`: `WHO`, `TOLD`, `borrowed` | A plan or decision only counts when the person said it |
 | Choose | `src/notes.ts`: `PICK`, `choose` | The best few of each kind |
 | Sort | `src/parts.ts`: `SORT`, `dateOf` | Topic, people, place, things, date |
 | Send | `src/openrouter.ts` | Models, zero retention, limits |

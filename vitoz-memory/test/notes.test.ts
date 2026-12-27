@@ -137,6 +137,37 @@ test('work in an agents window is written down as the agents work', () => {
   assert.equal(accept({ notes: [{ record: 1, quote: 'Fixed the login bug', note: 'Your agents fixed the login bug.', group: 'projects' }] }, [item('Fixed the login bug in Orchard')]).length, 0);
 });
 
+test('a plan that an agent or a document wrote is not your plan', async () => {
+  const read = async (it: Item, quote: string, note: string, who: object = {}) => {
+    const asked: string[] = [];
+    reply = (s) => { const k = kind(s); asked.push(k); return k === 'extract' ? said(note, quote, 1, 'projects') : k === 'who' ? { why: '', ...who } : k === 'mend' ? { notes: [] } : { why: '', ok: true }; };
+    const dropped: any[] = [];
+    const kept = await readPart(await model(), { items: [it] } as any, dropped);
+    reply = honest;
+    return { kept: kept.map((d) => d.text), asked, why: dropped.map((d) => d.why).join(' ') };
+  };
+  const bot = item('I will measure the export again on Thursday\nYou: drop the paper map', { app: 'HelperBot', agent: true });
+  const plan = await read(bot, 'I will measure the export again on Thursday', 'Planned to measure the export again on Thursday.', { writer: 'ai' });
+  assert.deepEqual(plan.kept, []);
+  assert.match(plan.why, /an AI agent wrote this/);
+  const yours = await read(bot, 'drop the paper map', 'Decided to drop the paper map.', { writer: 'ai' });
+  assert.deepEqual([yours.kept, yours.asked.includes('who')], [['Decided to drop the paper map.'], false], 'your own line needs no question');
+  const typed = item('Please start on the summer trip list now', { app: 'Claude', agent: true });
+  assert.equal((await read(typed, 'start on the summer trip list', 'Decided to start on the summer trip list.', { writer: 'person' })).kept.length, 1);
+  const page = item('We print the pie contest in the spring issue', { app: 'Notion' });
+  assert.deepEqual((await read(page, 'We print the pie contest in the spring issue', 'Decided to print the pie contest in the spring issue.', { writer: 'page' })).kept, []);
+  const booked = item('Your visit is booked\nDentist, Thursday at 10:30 AM');
+  assert.equal((await read(booked, 'Dentist, Thursday at 10:30 AM', 'Scheduled a dentist visit on Thursday.', { writer: 'receipt' })).kept.length, 1);
+  const chat = item('Petra: climbing on Sunday?\nYou: yes, works for me', { app: 'WhatsApp' });
+  assert.deepEqual((await read(chat, 'climbing on Sunday', 'Planned to go climbing with Petra on Sunday.', { writer: 'other' })).kept.length, 1);
+  const order = item('You may deploy to the test database', { source: 'mic', app: null });
+  assert.deepEqual((await read(order, 'You may deploy to the test database', 'Learned that you may deploy to the test database.', { speaker: 'person' })).kept, []);
+  assert.equal((await read(order, 'You may deploy to the test database', 'Learned that you may deploy to the test database.', { speaker: 'other' })).kept.length, 1);
+  const beside = item('Quiet Harbor playlist', { app: 'Spotify', saw: [{ t: from + HOUR, id: 5, text: 'Export page built, measured on Friday', by: 'ai' }] });
+  assert.match(show(beside, 1), /measured on Friday \(from an AI agent\)/);
+  assert.equal(accept(said('Built the export page.', 'Export page built', 1, 'projects'), [beside])[0].text, 'Your agents built the export page.');
+});
+
 test('notes that name nothing are thrown out, and the time read in a record is cut off', () => {
   for (const t of ['Planned to change the plan.', 'Finished the work on something.', 'Decided to finish it anyway.']) assert.ok(vague(t), t);
   for (const t of ['Planned to call Grandma on Sunday.', 'Worked on my-app.', 'Agreed to dinner at 7.', 'Started the new essay.']) assert.ok(!vague(t), t);

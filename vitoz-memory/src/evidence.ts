@@ -19,9 +19,13 @@ export type Item = {
   /** The recorder's picture for each line, the pictures of this window, and the sound clips behind some speech. */
   frames?: number[]; shots?: Shot[]; clips?: { id: number; text: string }[];
   /** What a model saw in the pictures, with the picture that shows it. */
-  saw?: (Shot & { text: string })[];
+  saw?: (Shot & { text: string; by?: By })[];
 };
 export type Shot = { t: number; id: number };
+/** Whose words or work a picture shows. Another window on the same screen can be in it. */
+export const BY = ['person', 'ai', 'other', 'page'] as const;
+export type By = typeof BY[number];
+const WROTE = { ai: ' (from an AI agent)', other: ' (from someone else)', page: ' (from a page or document)' };
 /** One sound clip, with what the PC's own speech reader made of it. */
 export type Clip = { id: number; mic: boolean; text: string; during?: string };
 export type Heard = { kind: 'talk' | 'call' | 'video' | 'game' | 'music' | 'noise'; lines: { near: boolean; words: string }[] };
@@ -239,7 +243,7 @@ const HEARD = { mic: 'spoken near your mic', pc: 'said by someone else', screen:
 export function show(i: Item, id: number): string {
   const where = [i.app, i.site, i.project && `project ${i.project}`].filter(Boolean).join(', ');
   const head = `[${id}] ${clock(i.start)}, ${Math.max(1, Math.round(i.ms / MIN))} min, ${i.agent ? 'in a window where your AI agents write' : HEARD[i.source]}${where ? `, ${where}` : ''}${i.during ? `, while this was open: ${i.during}` : ''}`;
-  const saw = i.saw?.length ? ['In the pictures of it:', ...i.saw.map((s) => `- ${s.text}`)] : [];
+  const saw = i.saw?.length ? ['In the pictures of it:', ...i.saw.map((s) => `- ${s.text}${s.by && s.by !== 'person' ? WROTE[s.by] : ''}`)] : [];
   return [head, i.title && `Title: ${i.title}`, i.text, ...saw].filter(Boolean).join('\n');
 }
 
