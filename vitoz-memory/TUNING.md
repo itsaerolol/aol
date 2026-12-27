@@ -5,10 +5,12 @@ How to make the notes near perfect, one small change at a time.
 ## One round
 
 ```
-node --no-warnings test/loop.ts openrouter/meta/muse-ember-1.1 --note="what I changed"
+node --no-warnings test/loop.ts openrouter/xiaomi/mimo-v2.6-flash --note="what I changed"
 ```
 
 It runs the media test and all made up days, and prints every note, what was thrown out, what the model saw and heard, and a table. Everything it sends is made up. Results and the running total stay in the temp folder. It stops at 5 dollars for all runs together. `--only="day 6"` checks one day cheaply. `--rounds=2` runs it twice.
+
+`meta/muse-ember-1.1` can be tried for the reading and writing. Pictures and sound go to MiMo either way.
 
 ## The parts, and where to change them
 

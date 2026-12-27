@@ -98,7 +98,7 @@ test('pictures, video and sound all go out, and private ones never do', { skip: 
   assert.ok(!JSON.stringify(calls.map((c) => c.prompt)).match(/hunter2|Wells Fargo|balance/i));
   for (const c of calls) {
     assert.equal(c.body.provider.zdr, true);
-    assert.equal(c.body.models[0], 'meta/muse-ember-1.1');
+    assert.equal(c.body.models[0], c.media.length ? 'xiaomi/mimo-v2.6-flash' : 'meta/muse-ember-1.1');
     for (const m of c.media) {
       const data = m.input_audio?.data ?? (m.image_url ?? m.video_url).url.split(',')[1];
       assert.equal(typeOf(data)!.split('/')[0], m.type === 'input_audio' ? 'audio' : m.type === 'video_url' ? 'video' : 'image');
@@ -166,9 +166,10 @@ test('a failing sense falls back to the text, and a day still gets read', { skip
 });
 
 test('a model that only reads hands pictures and sound to one that sees and hears', () => {
-  assert.deepEqual(route('z-ai/glm-5.3', true), ['meta/muse-ember-1.1', 'xiaomi/mimo-v2.6-flash', 'xiaomi/mimo-v2.6-pro']);
+  assert.deepEqual(route('z-ai/glm-5.3', true), ['xiaomi/mimo-v2.6-flash', 'xiaomi/mimo-v2.6-pro']);
   assert.deepEqual(route('z-ai/glm-5.3', false)[0], 'z-ai/glm-5.3');
-  assert.deepEqual(route('xiaomi/mimo-v2.6-flash', true), ['xiaomi/mimo-v2.6-flash', 'meta/muse-ember-1.1', 'xiaomi/mimo-v2.6-pro']);
+  assert.deepEqual(route('meta/muse-ember-1.1', true)[0], 'xiaomi/mimo-v2.6-flash', 'Muse only sees and hears at Meta, which keeps prompts');
+  assert.deepEqual(route('xiaomi/mimo-v2.6-pro', true), ['xiaomi/mimo-v2.6-pro', 'xiaomi/mimo-v2.6-flash']);
   assert.deepEqual(spread([1, 2, 3, 4, 5, 6, 7, 8, 9], 3), [1, 5, 9]);
   assert.equal(typeOf(readFileSync(join(import.meta.dirname, 'media', 'clip.mp4')).toString('base64')), 'video/mp4');
   assert.equal(typeOf(readFileSync(join(import.meta.dirname, 'media', 'chat.png')).toString('base64')), 'image/png');

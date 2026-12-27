@@ -47,8 +47,11 @@ Pick an OpenRouter model in Settings, and save your key as a Windows user variab
 
 | Model | Text | Pictures | Sound | Video |
 | --- | --- | --- | --- | --- |
-| `meta/muse-ember-1.1` | yes | yes | yes | yes |
-| `xiaomi/mimo-v2.6-flash`, the backup | yes | yes | yes | yes |
+| `xiaomi/mimo-v2.6-flash` | yes | yes | yes | yes |
+| `xiaomi/mimo-v2.6-pro` | yes | yes | yes | yes |
+| `meta/muse-ember-1.1` | yes | no | no | no |
+
+Muse Ember can see and hear, but only at Meta, which keeps prompts. So its pictures and sound go to MiMo.
 
 - Each request asks for zero data retention and no training. The makers' own servers, Google and MiniMax are left out. A model with no such provider is not used at all.
 - Windows on your block list are never sent. A picture or clip whose text holds a password, a code or a card number stays on the PC.

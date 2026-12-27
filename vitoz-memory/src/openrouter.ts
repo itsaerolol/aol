@@ -14,12 +14,13 @@ export const isRemote = (name: string) => name.startsWith(PREFIX);
 const NOT_ZERO = /^(google\/gemini|minimax\/)/i;
 const SKIP = ['google-vertex', 'google-ai-studio', 'minimax', 'meta', 'xiaomi'];
 export const mayUse = (name: string) => isRemote(name) && !NOT_ZERO.test(name.slice(PREFIX.length));
-/** These take text, pictures, sound and video, and each has a provider that keeps nothing. */
-const ALL_SENSES = ['meta/muse-ember-1.1', 'xiaomi/mimo-v2.6-flash', 'xiaomi/mimo-v2.6-pro'];
-export const SUGGESTED = ALL_SENSES.map((m) => PREFIX + m);
+/** These take pictures, sound and video at a provider that keeps nothing. Muse Ember does too, but only at Meta, which keeps prompts. */
+const ALL_SENSES = ['xiaomi/mimo-v2.6-flash', 'xiaomi/mimo-v2.6-pro'];
+const READER = 'meta/muse-ember-1.1';
+export const SUGGESTED = [...ALL_SENSES, READER].map((m) => PREFIX + m);
 /** Tried in order. A model that can't see or hear hands that part to one that can. */
 export function route(model: string, media: boolean): string[] {
-  const list = media && !ALL_SENSES.includes(model) ? ALL_SENSES : [model, ...ALL_SENSES];
+  const list = media ? [...(ALL_SENSES.includes(model) ? [model] : []), ...ALL_SENSES] : [model, READER, ...ALL_SENSES];
   return [...new Set(list)].slice(0, 3);
 }
 const part = (data: string) => {

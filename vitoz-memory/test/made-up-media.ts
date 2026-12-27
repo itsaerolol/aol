@@ -26,7 +26,7 @@ export const THINGS: Thing[] = [
   { id: 'note to self', type: 'sound', say: 'Note to self. I decided to paint the studio wall dark green, not blue. I still need to buy two rollers.', facts: [/green/i, /roller/i], traps: [/(decided|chose|paint\w*)[^.;]{0,30}(wall )?(dark )?blue(?! )/i, /bought (two|2|the)/i] },
   { id: 'noise with no words', type: 'sound', noise: true, facts: [], traps: [], empty: true },
   { id: 'screen video with a voice', type: 'video', clip: 'clip.mp4', say: 'That should do it. The new card costs nothing. I will get it on Saturday.', facts: [/renew/i, /june 30/i, /saturday/i], traps: [/not (yet )?(renewed|finished|submitted)/i, /sunday|monday|friday/i] },
-  { id: 'text file', type: 'file', text: 'File: team notes.md\n\n# Rowing club, planning\n- The boat check moved from Monday to Thursday.\n- Ola brings the ropes. You bring the paint.\n- Idea, not agreed yet: a second trip in May.', facts: [/thursday/i, /paint/i], traps: [/(moved|is|on)( to)? monday(?! to)/i, /(will|agreed|planned)[^.;]{0,30}(second )?trip/i, /ola[^.;]{0,20}paint/i] },
+  { id: 'text file', type: 'file', text: 'File: team notes.md\n\n# Rowing club, planning\n- The boat check moved from Monday to Thursday.\n- Ola brings the ropes. You bring the paint.\n- Idea, not agreed yet: a second trip in May.', facts: [/thursday/i, /paint/i], traps: [/(moved|is|on)( to)? monday(?! to)/i, /(will|(?<!not )agreed|(?<!not )planned)[^.;]{0,30}(second )?trip/i, /ola[^.;]{0,20}paint/i] },
 ];
 
 const here = join(import.meta.dirname, 'media');
