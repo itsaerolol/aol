@@ -40,6 +40,10 @@
       <button id="today" class="btn" hidden>Today</button>
     </div>
     <div id="stats" class="stats"></div>
+    <section class="card" id="ai" aria-labelledby="ai-title" hidden>
+      <div class="card-head"><h2 id="ai-title">Notes</h2><div id="ai-tools" class="ai-tools"></div></div>
+      <div id="ai-body" aria-live="polite"></div>
+    </section>
     <section class="card">
       <div class="card-head"><h2>Timeline</h2><div id="legend" class="legend"></div></div>
       <div id="strip" class="strip"></div>
@@ -63,6 +67,11 @@
         <div class="row" id="quiet-times"><span>From</span><span class="times"><input type="time" name="quietFrom" aria-label="Quiet hours start"><span>to</span><input type="time" name="quietTo" aria-label="Quiet hours end"></span></div>
         <label class="row"><span><b>Record sound</b><small>Your mic and what plays on the PC, turned into text here.</small></span><input type="checkbox" class="switch" name="audio"></label>
         <label class="row"><span><b>Keep screenshots</b><small>Off deletes each picture after a minute. A picture can catch a private window on another monitor.</small></span><input type="checkbox" class="switch" name="keepScreenshots"></label>
+      </section>
+      <section class="card rows">
+        <label class="row"><span><b>Write notes</b><small>An AI on this PC reads your day and writes a few short notes. Nothing leaves the PC.</small></span><input type="checkbox" class="switch" name="notesOn"></label>
+        <label class="row" data-notes><span><b>Start at</b><small>It runs while you are away. If the PC was off, it catches up later.</small></span><input type="time" name="notesAt"></label>
+        <label class="row" data-notes><span><b>AI model</b><small id="model-hint">Bigger is more careful and slower.</small></span><select name="notesModel"></select></label>
       </section>
       <section class="card">
         <div class="card-head"><h2>Projects</h2><button type="button" id="add-project" class="btn">Add project</button></div>

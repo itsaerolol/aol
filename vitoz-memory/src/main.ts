@@ -7,6 +7,7 @@ import { Ledger } from './ledger.ts';
 import { screenshotsLeft, Supervisor, sweepScreenshots } from './recorder.ts';
 import { type App, createApp } from './server.ts';
 import { MIN, SEC } from './time.ts';
+import { Writer } from './writer.ts';
 
 const ALREADY_RUNNING = 3;
 
@@ -21,6 +22,9 @@ function log(line: string) {
   if (process.stdout.isTTY) console.log(line);
 }
 
+const isUp = (port: number) => fetch(`http://127.0.0.1:${port}/ping`, { signal: AbortSignal.timeout(4000) })
+  .then((r) => r.json()).then((r: any) => r.app === 'vitoz-memory').catch(() => false);
+
 async function serve() {
   const config = loadConfig();
   const app = { config, now: Date.now, ingestError: null } as unknown as App;
@@ -30,7 +34,7 @@ async function serve() {
   await new Promise<void>((resolve) => {
     server.once('error', async (e: NodeJS.ErrnoException) => {
       if (e.code !== 'EADDRINUSE') throw e;
-      const mine = await fetch(`http://127.0.0.1:${config.port}/ping`).then((r) => r.json()).then((r: any) => r.app === 'vitoz-memory').catch(() => false);
+      const mine = await isUp(config.port);
       log(mine ? 'already running' : `port ${config.port} is used by another program`);
       process.exit(mine ? ALREADY_RUNNING : 1);
     });
@@ -38,7 +42,17 @@ async function serve() {
   });
 
   app.ledger = new Ledger(join(homeDir(), 'vitoz.sqlite'));
+  const last = app.ledger.lastSpan();
+  if (last && Date.now() - last.end > 2 * MIN) log(`was closed for ${Math.round((Date.now() - last.end) / MIN)} min`);
   app.supervisor = new Supervisor(config, app.ledger, undefined, undefined, log);
+  const away = () => {
+    if (['locked', 'quiet', 'asleep'].includes(app.supervisor.state)) return true;
+    if (app.supervisor.state === 'paused') return false; // you may well be here
+    const now = Date.now();
+    const last = app.ledger.blocks(now - 30 * MIN, now).filter((b) => b.kind === 'active').at(-1);
+    return !last || now - last.end > 10 * MIN;
+  };
+  app.writer = new Writer(config, app.ledger, away, log);
   log(`started, page on port ${config.port}`);
 
   let reading = false;
@@ -65,7 +79,7 @@ async function serve() {
       app.screenshotsLeft = screenshotsLeft(config.rawDir, Date.now());
     } catch (e) { log(`sweep failed: ${(e as Error).message}`); }
   };
-  app.onSettings = read;
+  app.onSettings = () => { void read(); void app.writer.look(); };
 
   await tick();
   sweep();
@@ -73,8 +87,12 @@ async function serve() {
   setInterval(tick, 10 * SEC);
   setInterval(read, MIN);
   setInterval(sweep, 30 * SEC);
+  const write = () => app.writer.look().then(() => app.writer.tick()).catch((e) => log(`notes check failed: ${e.message}`));
+  void app.writer.look();
+  setInterval(write, MIN);
 
   const stop = () => {
+    app.writer.stop('Vitoz is closing');
     app.supervisor.shutdown();
     app.ledger.close();
     log('stopped');
@@ -122,7 +140,7 @@ async function call(path: string, body: unknown) {
 
 const [command = 'guard', arg] = process.argv.slice(2);
 if (command === 'serve') await serve();
-else if (command === 'guard') guard();
+else if (command === 'guard') { if (!await isUp(loadConfig().port)) guard(); }
 else if (command === 'init') {
   const c = loadConfig();
   if (arg) { c.recorder = arg; saveConfig(c); }

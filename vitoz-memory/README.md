@@ -1,24 +1,45 @@
 # Vitoz Memory
 
-A private record of your day on your own PC. This folder holds steps 1 and 2 of the plan.
+A private record of your day on your own PC. This folder holds steps 1 to 3 of the plan.
 
 1. **A recorder you can trust.** Screenpipe, locked to one version, kept alive by a small supervisor.
 2. **Your whole day, with no AI.** Time by project, app and site, with a reason for every gap.
+3. **Notes from a local AI.** Up to five short notes each for projects, daily life and school. Every note links to its proof.
 
-Nothing leaves the PC. There is no account, no cloud and no AI call.
+Nothing leaves the PC. There is no account and no cloud. The AI runs in [Ollama](https://ollama.com) on the same PC.
 
 ## Set up on Windows
 
 You need Node 24. Then double click `Setup.cmd`. It needs no admin rights.
 
 It downloads Screenpipe 0.4.15 (MIT), checks it against a locked fingerprint, starts it, and opens the page.
-It starts again each time you sign in. Open the page any time from **Vitoz Memory** in the Start menu.
+It starts again each time you sign in. To stop it for a while, use Pause on the page. Open the page any time from **Vitoz Memory** in the Start menu.
 
 Run `Setup.cmd` again to update. To remove it, run this. Add `-DeleteData` to erase the data too.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\VitozMemory\app\windows\uninstall.ps1"
 ```
+
+## Notes
+
+Open **Notes** on the page and press Download once. It gets `gemma4:e4b` (Apache 2.0, about 6.6 GB) through Ollama. That model takes text, pictures and sound.
+Notes for a finished day are written from 4:15 AM, or later when you step away. "Write them now" does it right away.
+
+How a note earns its place:
+
+1. The AI must copy the exact words that prove it. Code looks for those words in the record.
+2. Code checks that every name and number in the note is in that record too.
+3. The AI looks a second time, with only the proof in view, and can turn the note down.
+4. A note that fails gets one repair from its own record, then goes through every check again.
+5. The AI then picks the best ones by number. Nothing is rewritten after the checks.
+
+A group can have fewer than three notes, or none. It never fills up space with guesses.
+
+If Ollama is closed, it is opened for the work and closed again after.
+It shares the graphics card politely. When something else is using the card, like model training, it runs on the processor.
+It stops when you come back, works at most 45 minutes a night, and saves each finished part.
+Models that run in Ollama's cloud are refused.
 
 ## Where things live
 
@@ -28,10 +49,11 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\VitozMemory\app\windo
 | Screenshots | Same place | About a minute |
 | Window titles in the day view | `VitozMemory\vitoz.sqlite` | 7 days |
 | Time by app, site and project | Same file | Until you delete it |
+| Notes, each with a short quote as proof | Same file | Until you delete it |
 
 ## What it does for you
 
-- **Restarts itself.** A frozen or crashed recorder comes back. After four failures in a row it slows down and says so.
+- **Restarts itself.** A frozen or crashed recorder comes back. If something closes Vitoz itself, a Windows task reopens it within 5 minutes. After four failures in a row it slows down and says so.
 - **Remembers a pause.** Only you, or the time you picked, can end it. A restart does not.
 - **Blocks private windows.** Banks, password managers and private tabs are never saved. Edit the list in Settings.
 - **Explains gaps.** Paused, quiet hours, locked, asleep, off, restarting, or a blocked window.
@@ -41,13 +63,18 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\VitozMemory\app\windo
 
 - A blocked window is skipped while it is in front. If it only sits on another monitor, text from it can still be read
   from the picture in rare cases. That text stays in the raw data for up to 7 days and never reaches the day view.
+  A snapshot that names anything on your block list is not shown to the AI.
+- It cannot tell who is speaking near your mic. The proof says a note came from there, so you can judge.
+- A small model misses things. It is tuned to leave a note out rather than get it wrong.
 - "Away" means 10 minutes with no input and no movement on screen. A moving ad on another monitor can hide it.
 - The first start downloads speech models, and ffmpeg if it is missing.
 
 ## For developers
 
 ```
-npm test            all checks, with a stand in recorder
+npm test            all checks, with a stand in recorder and a stand in AI
+npm run try-notes   scores a real model on three made up days with an answer key. Add --download to get the model
+npm run try-media   scores it on made up pictures, sound, video and files
 node src/main.ts    status, pause [minutes], resume, guard, serve
 ```
 
@@ -55,5 +82,10 @@ No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 
 - `src/recorder.ts` decides when to record, watches health, writes down reasons
 - `src/ingest.ts` turns raw rows into blocks of time, one hour per transaction
+- `src/evidence.ts` turns a day into numbered records, without secrets or private windows
+- `src/notes.ts` the questions for the AI and the checks on its answers
+- `src/senses.ts` turns a picture, a sound clip, a video or a file into short facts. The page does not use it yet
+- `src/writer.ts` decides when notes are written, and picks up where it stopped
+- `src/ollama.ts` the only place that talks to the AI
 - `src/day.ts` builds the day the page shows
 - `src/server.ts` the page, open to this PC only and only with its key

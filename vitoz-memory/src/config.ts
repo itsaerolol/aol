@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 
 export type QuietHours = { on: boolean; from: string; to: string };
 export type ProjectRule = { name: string; words: string[] };
+export type NoteSettings = { on: boolean; at: string; model: string };
 
 export type Config = {
   key: string;
@@ -22,7 +23,12 @@ export type Config = {
   blockedWindows: string[];
   projectRoots: string[];
   projects: ProjectRule[];
+  notes: NoteSettings;
 };
+
+/** Fits an 8 GB card. The small one is for PCs with less. */
+export const DEFAULT_MODEL = 'gemma4:e4b';
+export const SMALL_MODEL = 'gemma4:e2b';
 
 /** Matched on the exact site or anything under it. */
 export const DEFAULT_BLOCKED_SITES = [
@@ -79,6 +85,7 @@ export function defaults(): Config {
     blockedWindows: [...DEFAULT_BLOCKED_WINDOWS],
     projectRoots: defaultRoots(),
     projects: [],
+    notes: { on: true, at: '04:15', model: DEFAULT_MODEL },
   };
 }
 
@@ -154,6 +161,13 @@ export function applySettings(config: Config, input: any): string | null {
       .filter((p: ProjectRule) => p.name);
     const weak = next.projects!.flatMap((p) => p.words).find((w) => w.length < 3);
     if (weak) return `"${weak}" is too short to find a project by.`;
+  }
+  if (input?.notes) {
+    const { on, at, model } = { ...config.notes, ...input.notes };
+    if (!TIME.test(at)) return 'Notes need a time to start.';
+    if (!/^[a-z0-9][\w./-]*(:[\w.-]+)?$/i.test(model) || model.length > 120) return 'That is not a model name.';
+    if (/[:-]cloud$/i.test(model)) return 'That model runs in the cloud. Pick one that runs on this PC.';
+    next.notes = { on: !!on, at, model };
   }
   for (const k of ['keepScreenshots', 'audio'] as const) {
     if (k in (input ?? {})) next[k] = !!input[k];

@@ -6,10 +6,12 @@ import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fakeOllama, honest } from './fake-ollama.ts';
 import { temp } from './helpers.ts';
 
 const home = temp();
 const raw = join(home, 'raw');
+const ollama = await fakeOllama((s, p) => (s.startsWith('You write') ? { notes: [{ record: 1, quote: 'main.ts my-app', note: 'Worked on my-app.', group: 'projects' }] } : honest(s, p)), { models: [] });
 const main = join(import.meta.dirname, '..', 'src', 'main.ts');
 let port = 0;
 let app: ChildProcess;
@@ -49,12 +51,13 @@ before(async () => {
     key, port, rawDir: raw, recorder: process.execPath, recorderArgs: [join(import.meta.dirname, 'fake-recorder.ts')],
     quiet: { on: false, from: '04:00', to: '10:00' }, projectRoots: [], projects: [{ name: 'My app', words: ['my-app'] }],
   }));
-  app = spawn(process.execPath, [main, 'guard'], { env: { ...process.env, VITOZ_HOME: home }, stdio: 'ignore' });
+  app = spawn(process.execPath, [main, 'guard'], { env: { ...process.env, VITOZ_HOME: home, VITOZ_OLLAMA: ollama.url }, stdio: 'ignore' });
   await until('recording', async () => (await status()).state === 'recording');
 });
 after(async () => {
   const pid = (await status().catch(() => null))?.pid;
   app.kill('SIGTERM');
+  ollama.close();
   if (pid) try { process.kill(pid, 'SIGKILL'); } catch { /* already closed */ }
 });
 
@@ -69,6 +72,25 @@ test('records, reads the day, and shows it', async () => {
   });
   assert.equal(day.totals.projects[0].name, 'My app');
   assert.equal(day.totals.apps[0].name, 'VS Code');
+});
+
+test('gets a model, writes notes for today, and shows the proof', async () => {
+  const notes = async () => (await call('/api/day', { headers: cookie })).json.notes;
+  await until('the missing model is noticed', async () => (await notes()).ready === 'no-model');
+  assert.equal((await post('/api/notes/model', {})).code, 200);
+  await until('the model is here', async () => (await notes()).ready === 'yes');
+  assert.deepEqual((await call('/api/models', { headers: cookie })).json.models.map((m: any) => m.name), ['gemma4:e4b']);
+  await wait(15000); // a window has to be up for a while before it counts
+  await post('/api/notes', {});
+  const n = await until('notes', async () => { const x = await notes(); return x.made && x; });
+  assert.equal(n.list[0].text, 'Worked on my-app.');
+  assert.equal(n.list[0].proofs[0].app, 'VS Code');
+  assert.equal((await post('/api/notes', { day: '2020-01-01' })).code, 400);
+  assert.equal((await post('/api/notes', { day: '2999-01-01' })).code, 400);
+  assert.equal((await post('/api/notes', { day: 'x' })).code, 400);
+  assert.match((await post('/api/settings', { notes: { model: 'big:cloud' } })).json.error, /cloud/);
+  assert.match((await post('/api/settings', { notes: { at: '9' } })).json.error, /time/);
+  assert.equal((await call('/api/notes', { method: 'POST', body: {} })).code, 401);
 });
 
 test('the page needs the key', async () => {

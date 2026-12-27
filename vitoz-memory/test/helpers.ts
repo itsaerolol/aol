@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { type Config, defaults } from '../src/config.ts';
 
 export const temp = () => mkdtempSync(join(tmpdir(), 'vitoz-'));
@@ -54,4 +54,20 @@ export class RawDb {
 
 export function testConfig(over: Partial<Config> = {}): Config {
   return { ...defaults(), rawDir: temp(), projectRoots: [], quiet: { on: false, from: '04:00', to: '10:00' }, ...over };
+}
+
+/** ffmpeg from PATH, or the one the recorder brought along. */
+export function findFfmpeg(): string | null {
+  const file = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+  const local = process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local');
+  const roots = [join(homedir(), 'VitozMemory', 'recorder'), join(homedir(), '.local'), join(homedir(), '.screenpipe'), join(local, 'screenpipe')];
+  const near = (dir: string, deep: number): string | null => {
+    let list;
+    try { list = readdirSync(dir, { withFileTypes: true }); } catch { return null; }
+    if (list.some((e) => e.isFile() && e.name === file)) return join(dir, file);
+    for (const e of deep ? list : []) { const hit = e.isDirectory() && near(join(dir, e.name), deep - 1); if (hit) return hit; }
+    return null;
+  };
+  const dirs = (process.env.PATH ?? '').split(delimiter).filter(Boolean);
+  return dirs.map((d) => join(d, file)).find((f) => existsSync(f)) ?? roots.map((r) => near(r, 4)).find(Boolean) ?? null;
 }
