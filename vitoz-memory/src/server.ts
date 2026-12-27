@@ -43,7 +43,7 @@ function status(app: App) {
     recorder: RECORDER_VERSION, pid: process.pid, retention: s.retentionOk, audio: s.audioStatus,
     settings: {
       quiet: config.quiet, blockedSites: config.blockedSites, blockedWindows: config.blockedWindows,
-      projectRoots: config.projectRoots, projects: config.projects, keepScreenshots: config.keepScreenshots,
+      projectRoots: config.projectRoots, projects: config.projects, agentApps: config.agentApps, keepScreenshots: config.keepScreenshots,
       audio: config.audio, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
     },
   };

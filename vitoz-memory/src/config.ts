@@ -23,6 +23,8 @@ export type Config = {
   blockedWindows: string[];
   projectRoots: string[];
   projects: ProjectRule[];
+  /** Words in an app name or window title that mark it as a place where your AI agents write. Common ones are known already. */
+  agentApps: string[];
   notes: NoteSettings;
 };
 
@@ -85,6 +87,7 @@ export function defaults(): Config {
     blockedWindows: [...DEFAULT_BLOCKED_WINDOWS],
     projectRoots: defaultRoots(),
     projects: [],
+    agentApps: [],
     notes: { on: true, at: '04:15', model: DEFAULT_MODEL },
   };
 }
@@ -146,6 +149,13 @@ export function applySettings(config: Config, input: any): string | null {
     const short = windows.find((w) => w.replace(/::/g, '').trim().length < 3);
     if (short) return `"${short}" is too short. It would hide almost everything.`;
     next.blockedWindows = windows;
+  }
+  if ('agentApps' in (input ?? {})) {
+    const words = lines(input.agentApps, 100);
+    if (!words) return 'The agent list could not be read.';
+    const short = words.find((w) => w.length < 3);
+    if (short) return `"${short}" is too short. It would match almost every window.`;
+    next.agentApps = words;
   }
   if ('projectRoots' in (input ?? {})) {
     const roots = lines(input.projectRoots, 20);

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import type { Config } from './config.ts';
-import { appName, isBlocked, Projects, siteOf } from './classify.ts';
+import { appName, isAgent, isBlocked, isCall, Projects, siteOf } from './classify.ts';
 import { MAX_FRAME, openRaw } from './ingest.ts';
 import { HOUR, MIN, parseStamp, SEC } from './time.ts';
 
@@ -12,6 +12,10 @@ export type Item = {
   project: string | null; title: string | null; text: string;
   /** When each line of the text was first seen. */
   seen?: number[];
+  /** Your AI agents write in this window, so what got done there is mostly their work. */
+  agent?: boolean;
+  /** What was open while this was said. Talk during a game is about the game. */
+  during?: string;
 };
 
 const ITEM_CHARS = 1500;
@@ -80,7 +84,7 @@ function screens(raw: DatabaseSync, from: number, to: number, config: Config, pr
     let v = visits.get(key);
     if (!v) {
       const project = projects.find({ app, title, url: r.browser_url, path: r.document_path });
-      v = { start: t, end: t, ms: 0, source: 'screen', app, site, project, title: scrub(title).slice(0, 160) || null, text: '', lines: [], seen: [], size: 0 };
+      v = { start: t, end: t, ms: 0, source: 'screen', app, site, project, title: scrub(title).slice(0, 160) || null, text: '', ...(isAgent(app, title, site, config.agentApps) ? { agent: true } : {}), lines: [], seen: [], size: 0 };
       visits.set(key, v);
     }
     v.end = Math.max(v.end, t + ms);
@@ -101,9 +105,29 @@ function screens(raw: DatabaseSync, from: number, to: number, config: Config, pr
     .map(({ lines, size, ...v }) => ({ ...v, text: lines.join('\n').slice(0, ITEM_CHARS) }));
 }
 
-function speech(raw: DatabaseSync, from: number, to: number): Item[] {
+/** Videos, music and games play on the speakers too. Their words are never yours, so they only count around a call. */
+const CALL_NEAR = 10 * MIN;
+const ECHO_NEAR = 45 * SEC;
+const pairs = (s: string) => { const w = plain(s).split(' '); return w.slice(1).map((x, i) => `${w[i]} ${x}`); };
+
+function calls(raw: DatabaseSync, from: number, to: number): number[] {
+  const rows = raw.prepare(`SELECT MIN(timestamp) AS t, app_name, browser_url FROM frames WHERE timestamp >= ? AND timestamp < ?
+    GROUP BY substr(timestamp, 1, 16), app_name, browser_url`).all(iso(from - CALL_NEAR), iso(to + CALL_NEAR)) as { t: string; app_name: string | null; browser_url: string | null }[];
+  return rows.filter((r) => isCall(appName(r.app_name), siteOf(r.browser_url))).map((r) => parseStamp(r.t));
+}
+
+function speech(raw: DatabaseSync, from: number, to: number, config: Config): Item[] {
   const rows = raw.prepare(`SELECT timestamp, transcription AS text, is_input_device AS mic, start_time AS s, end_time AS e
     FROM audio_transcriptions WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp, start_time, id`).all(iso(from), iso(to)) as any[];
+  const onCall = calls(raw, from, to);
+  const played = rows.filter((r) => !r.mic).map((r) => ({ at: parseStamp(r.timestamp) + (r.s ?? 0) * SEC, pairs: pairs(String(r.text ?? '')) }));
+  /** Without headphones the mic hears the speakers, and a video would sound like you. */
+  const echo = (text: string, at: number) => {
+    const mine = pairs(text);
+    if (mine.length < 3) return false;
+    const near = new Set(played.filter((p) => Math.abs(p.at - at) <= ECHO_NEAR).flatMap((p) => p.pairs));
+    return mine.filter((p) => near.has(p)).length / mine.length >= 0.5;
+  };
   const out: Item[] = [];
   const open: Partial<Record<Source, Item>> = {};
   for (const r of rows) {
@@ -112,6 +136,7 @@ function speech(raw: DatabaseSync, from: number, to: number): Item[] {
     if (!text || !Number.isFinite(start)) continue;
     const end = start + Math.max(SEC, Math.min(((r.e ?? r.s ?? 0) - (r.s ?? 0)) * SEC || (text.length / 15) * SEC, MIN));
     const source: Source = r.mic ? 'mic' : 'pc';
+    if (source === 'pc' ? !onCall.some((t) => Math.abs(t - start) <= CALL_NEAR) : echo(text, start)) continue;
     const last = open[source];
     if (last && start - last.end < MIN && last.text.length + text.length < ITEM_CHARS) {
       if (!last.text.endsWith(text)) last.text += ` ${text}`;
@@ -119,17 +144,24 @@ function speech(raw: DatabaseSync, from: number, to: number): Item[] {
       last.ms = last.end - last.start;
     } else out.push(open[source] = { start, end, ms: end - start, source, app: null, site: null, project: null, title: null, text: text.slice(0, ITEM_CHARS) });
   }
-  return out.filter((i) => i.text.split(' ').length >= 4);
+  const front = raw.prepare(`SELECT app_name, window_name, browser_url FROM frames
+    WHERE timestamp <= ? AND timestamp >= ? AND COALESCE(focused, 1) = 1 ORDER BY timestamp DESC LIMIT 1`);
+  return out.filter((i) => i.text.split(' ').length >= 4).map((i) => {
+    const f = front.get(iso(i.start), iso(i.start - 5 * MIN)) as { app_name: string | null; window_name: string | null; browser_url: string | null } | undefined;
+    if (!f) return i;
+    const [app, title] = [appName(f.app_name), (f.window_name ?? '').trim()];
+    return isBlocked(config, `${app} ${f.app_name ?? ''}`, title, siteOf(f.browser_url)) ? i : { ...i, during: scrub([app, title].filter(Boolean).join(', ')).slice(0, 100) };
+  });
 }
 
 export type Part = { hash: string; items: Item[] };
 const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-const HEARD = { mic: 'spoken near your mic', pc: 'played on the PC speakers', screen: 'on your screen' };
+const HEARD = { mic: 'spoken near your mic', pc: 'said by someone else on a call', screen: 'on your screen' };
 
 /** How a record looks to the AI. The checks later search this same text. */
 export function show(i: Item, id: number): string {
   const where = [i.app, i.site, i.project && `project ${i.project}`].filter(Boolean).join(', ');
-  const head = `[${id}] ${clock(i.start)}, ${Math.max(1, Math.round(i.ms / MIN))} min, ${HEARD[i.source]}${where ? `, ${where}` : ''}`;
+  const head = `[${id}] ${clock(i.start)}, ${Math.max(1, Math.round(i.ms / MIN))} min, ${i.agent ? 'in a window where your AI agents write' : HEARD[i.source]}${where ? `, ${where}` : ''}${i.during ? `, while this was open: ${i.during}` : ''}`;
   return [head, i.title && `Title: ${i.title}`, i.text].filter(Boolean).join('\n');
 }
 
@@ -143,7 +175,7 @@ export async function dayParts(config: Config, from: number, to: number): Promis
     let items: Item[] = [];
     for (let at = from; at < to; at += HOUR) {
       const end = Math.min(at + HOUR, to);
-      items.push(...screens(raw, at, end, config, projects, seen), ...speech(raw, at, end));
+      items.push(...screens(raw, at, end, config, projects, seen), ...speech(raw, at, end, config));
       await new Promise((r) => setImmediate(r));
     }
     // On a very full day, the shortest glances go first.

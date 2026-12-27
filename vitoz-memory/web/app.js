@@ -74,7 +74,7 @@ function offline() {
 
 /* Notes */
 const GROUPS = [['projects', 'Projects'], ['life', 'Daily life'], ['school', 'School']];
-const FROM = { screen: 'On your screen', mic: 'Spoken near your mic', pc: 'Played on the PC' };
+const FROM = { screen: 'On your screen', mic: 'Spoken near your mic', pc: 'Said by someone on a call' };
 const SIZES = { 'gemma4:e4b': 'about 6.6 GB', 'gemma4:e2b': 'about 4.6 GB' };
 const button = (text, run, cls = 'btn') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', run); return b; };
 const meter = (part) => { const m = el('div', 'meter'); const i = el('i'); i.style.width = `${Math.round(part * 100)}%`; m.append(i); return m; };
@@ -334,7 +334,7 @@ function fill(s) {
   form.elements.quietFrom.value = s.quiet.from;
   form.elements.quietTo.value = s.quiet.to;
   for (const k of ['audio', 'keepScreenshots']) form.elements[k].checked = s[k];
-  for (const k of ['projectRoots', 'blockedSites', 'blockedWindows']) form.elements[k].value = text(s[k]);
+  for (const k of ['projectRoots', 'blockedSites', 'blockedWindows', 'agentApps']) form.elements[k].value = text(s[k]);
   form.elements.notesOn.checked = s.notes.on;
   form.elements.notesAt.value = s.notes.at;
   fillModels(s.notes.model);
@@ -363,7 +363,7 @@ function collect() {
     notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
     audio: form.elements.audio.checked, keepScreenshots: form.elements.keepScreenshots.checked,
-    projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'),
+    projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'), agentApps: read('agentApps'),
     projects: [...$('project-rows').children].map((r) => {
       const [name, words] = r.querySelectorAll('input');
       return { name: name.value.trim(), words: words.value.split(',').map((w) => w.trim()).filter(Boolean) };

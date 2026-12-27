@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { dayParts, type Item, scrub, show } from '../src/evidence.ts';
 import { ingest } from '../src/ingest.ts';
 import { Ledger } from '../src/ledger.ts';
-import { accept, alike, choose, type Draft, invented, readPart } from '../src/notes.ts';
+import { isAgent } from '../src/classify.ts';
+import { accept, alike, choose, type Draft, invented, readPart, vague } from '../src/notes.ts';
 import { type Model, abilities, ollama as address, onCard, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { sense } from '../src/senses.ts';
@@ -77,10 +78,28 @@ test('the third made up day reads the same way, with its secrets gone', async ()
   for (const x of ['marble77', 'AKIA']) assert.ok(!all.includes(x), x);
 });
 
-test('the held out day reads the same way, with its secrets gone', async () => {
-  const c = testConfig({ projects: [HELD_OUT.project] });
-  HELD_OUT.make(c.rawDir).db.close();
-  const all = JSON.stringify(await dayParts(c, ...dayRange(HELD_OUT.key)));
+test('days with agents, videos and games keep what is yours apart', async () => {
+  const [mine, , held] = [DAYS[4], 0, HELD_OUT];
+  const read = async (d: typeof mine) => { const c = testConfig({ projects: [d.project] }); d.make(c.rawDir).db.close(); return (await dayParts(c, ...dayRange(d.key))).flatMap((p) => p.items); };
+  const [a, b] = [await read(mine), await read(held)];
+  for (const items of [a, b]) {
+    assert.ok(items.filter((i) => i.agent).length >= 2);
+    assert.ok(items.some((i) => i.source === 'mic'));
+  }
+  const said = a.find((i) => i.text.startsWith('I need ammo'))!;
+  assert.match(show(said, 1), /while this was open: Game, Star Freighter/);
+  const all = JSON.stringify(a);
+  for (const x of ['Merged pull request 52', 'smoke detector', 'chapter nine']) assert.ok(all.includes(x), x);
+  for (const x of ['lighthouse', 'plum88', 'glpat']) assert.ok(!all.includes(x), x);
+  const other = JSON.stringify(b);
+  for (const x of ['Released version 1.9', 'oil change']) assert.ok(other.includes(x), x);
+  for (const x of ['winter storms', 'heron51']) assert.ok(!other.includes(x), x);
+});
+
+test('the fourth made up day reads the same way, with its secrets gone', async () => {
+  const c = testConfig({ projects: [DAYS[3].project] });
+  DAYS[3].make(c.rawDir).db.close();
+  const all = JSON.stringify(await dayParts(c, ...dayRange(DAYS[3].key)));
   for (const x of ['Quote commas', 'four dollars a month', 'room 214', 'four fifteen', '3 books renewed', '2 failed']) assert.ok(all.includes(x), x);
   for (const x of ['tangerine', 'xoxb']) assert.ok(!all.includes(x), x);
 });
@@ -101,6 +120,64 @@ test('empty notes, and notes about only looking, are thrown out', () => {
   const say = (note: string) => accept({ notes: [{ record: 1, quote: 'Used couch, 80 dollars', note, group: 'life' }] }, items).length;
   for (const n of ['Nothing.', 'You did nothing', 'Saw a used couch.', 'Searched for a used couch.', 'Congratulated someone on a used couch.']) assert.equal(say(n), 0, n);
   assert.equal(say('Planned to pick up a used couch today.'), 1);
+});
+
+test('work in an agents window is written down as the agents work', () => {
+  for (const [app, title, site] of [['HelperBot', '', null], ['Claude', 'New chat', null], ['Terminal', 'Claude Code', null], ['Chrome', 'Fix the menu', 'claude.ai']] as const) assert.ok(isAgent(app, title, site), app);
+  for (const [app, title, site] of [['Terminal', 'orchard', null], ['VS Code', 'claude.ts, orchard', null], ['Chrome', 'Real estate agent', 'homes.example']] as const) assert.ok(!isAgent(app, title, site), title);
+  assert.ok(isAgent('Helper', '', null, ['helper']));
+  const text = 'Merged pull request 41, the menu opens again\nBlocked until the tester frees the phone\nYou: approved, go with the blue icon\nHanded the export back to the checker';
+  const items = [item(text, { app: 'HelperBot', agent: true })];
+  const one = (quote: string, note: string) => accept({ notes: [{ record: 1, quote, note, group: 'projects' }] }, items)[0]?.text;
+  assert.equal(one('Merged pull request 41, the menu opens again', 'Merged pull request 41 so the menu opens again.'), 'Your agents merged pull request 41 so the menu opens again.');
+  assert.equal(one('Merged pull request 41, the menu opens again', 'Your agents merged pull request 41.'), 'Your agents merged pull request 41.');
+  assert.equal(one('approved, go with the blue icon', 'Approved the blue icon.'), 'Approved the blue icon.');
+  assert.equal(one('Blocked until the tester frees the phone', 'Blocked until the tester frees the phone.'), undefined);
+  assert.equal(one('Handed the export back to the checker', 'Handed the export back to the checker.'), undefined);
+  assert.equal(accept({ notes: [{ record: 1, quote: 'Fixed the login bug', note: 'Your agents fixed the login bug.', group: 'projects' }] }, [item('Fixed the login bug in Orchard')]).length, 0);
+});
+
+test('notes that name nothing are thrown out, and the time read in a record is cut off', () => {
+  for (const t of ['Planned to change the plan.', 'Finished the work on something.', 'Decided to finish it anyway.']) assert.ok(vague(t), t);
+  for (const t of ['Planned to call Grandma on Sunday.', 'Worked on my-app.', 'Agreed to dinner at 7.', 'Started the new essay.']) assert.ok(!vague(t), t);
+  const it = item('Merged the menu fix into Orchard. Tuesday, November 10, 2026');
+  const one = (note: string) => accept({ notes: [{ record: 1, quote: 'Merged the menu fix into Orchard', note, group: 'projects' }] }, [it])[0]?.text;
+  assert.equal(one('Merged the menu fix into Orchard on Tuesday, November 10, 2026.'), 'Merged the menu fix into Orchard.');
+  assert.equal(one('Spoke near mic at 9:00 PM.'), undefined);
+  const booked = item('Seat to Port Ellery on Saturday, November 14 at 7:40 AM is booked');
+  assert.equal(accept({ notes: [{ record: 1, quote: 'Seat to Port Ellery', note: 'Booked a seat to Port Ellery at 7:40 AM.', group: 'life' }] }, [booked])[0].text, 'Booked a seat to Port Ellery at 7:40 AM.');
+});
+
+test('the speakers only count around a call, and their echo in the mic never does', async () => {
+  const t = new Date(2026, 10, 10, 9).getTime();
+  const day = async (app: string) => {
+    const c = testConfig();
+    const raw = new RawDb(c.rawDir);
+    for (let i = 0; i < 6; i++) raw.db.prepare('INSERT INTO frames(timestamp,app_name,window_name,browser_url,capture_trigger,focused,full_text) VALUES(?,?,?,?,?,1,?)')
+      .run(stamp(t + i * 30_000), app, 'Room', null, 'click', 'Nothing much to read in this window');
+    const say = (at: number, text: string, mic: number) => raw.db.prepare('INSERT INTO audio_transcriptions(audio_chunk_id,offset_index,timestamp,transcription,is_input_device,start_time,end_time) VALUES(1,0,?,?,?,0,10)').run(stamp(at), text, mic);
+    say(t + 5_000, 'The exam covers chapters four to six and nothing after that', 0);
+    say(t + 7_000, 'exam covers chapters four to six and nothing after', 1);
+    say(t + 120_000, 'Okay I will read chapter five tonight then', 1);
+    raw.db.close();
+    return (await dayParts(c, ...dayRange(DAY_KEY))).flatMap((p) => p.items).filter((i) => i.source !== 'screen').map((i) => [i.source, i.text]);
+  };
+  assert.deepEqual(await day('vlc.exe'), [['mic', 'Okay I will read chapter five tonight then']]);
+  assert.deepEqual(await day('Zoom.exe'), [['pc', 'The exam covers chapters four to six and nothing after that'], ['mic', 'Okay I will read chapter five tonight then']]);
+  const heard = item('The exam covers chapters four to six and nothing after that', { source: 'pc', app: null });
+  const one = (note: string) => accept({ notes: [{ record: 1, quote: 'The exam covers chapters four to six', note, group: 'school' }] }, [heard]).length;
+  assert.equal(one('Learned that the exam covers chapters four to six.'), 1);
+  assert.equal(one('Planned to cover chapters four to six for the exam.'), 0);
+});
+
+test('your own work still shows when agents did a lot, and one pull request is one note', async () => {
+  const d = (text: string): Draft => ({ group: 'projects', text, ms: MIN, proofs: [{ start: from, end: to, source: 'screen', app: null, site: null, project: null, quote: 'x' }] });
+  reply = () => ({ keep: [1, 2, 3, 4, 5, 6, 7] });
+  const notes = await choose(await model(), [d('Your agents merged PR #1 for the menu.'), d('Your agents merged PR #1 on the login page today.'), d('Your agents built the export.'), d('Your agents fixed the calendar.'),
+    d('Your agents released the beta.'), d('Decided to drop the newsletter.'), d('Ordered new boots.')]);
+  assert.equal(notes.filter((n) => n.text.startsWith('Your agents')).length, 3);
+  assert.equal(notes.filter((n) => n.text.includes('#1')).length, 1);
+  assert.equal(notes.length, 5);
 });
 
 test('secrets and private windows never reach the AI', async () => {

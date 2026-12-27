@@ -40,7 +40,7 @@ try {
   const lines = (list: Draft[], proof: boolean) => GROUPS.flatMap((g) => {
     const mine = list.filter((n) => n.group === g);
     return mine.length ? ['', g, ...mine.flatMap((n) => [
-      `- ${n.text}  (${n.proofs[0] ? clock(n.proofs[0].start) : 'no time'})`,
+      `- ${n.text}  (${n.proofs[0] ? [clock(n.proofs[0].start), n.proofs[0].source === 'screen' ? n.proofs[0].app : n.proofs[0].source].join(', ') : 'no time'})`,
       ...(proof ? n.proofs.map((p) => `    proof, ${p.source} ${p.app ?? ''} ${p.site ?? ''}: ${p.quote}`) : []),
     ])] : [];
   });

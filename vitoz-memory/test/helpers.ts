@@ -29,6 +29,25 @@ CREATE INDEX IF NOT EXISTS idx_audio_transcriptions_timestamp ON audio_transcrip
 /** Same text form the recorder writes: nine decimals and a UTC offset. */
 export const stamp = (t: number) => new Date(t).toISOString().replace('Z', '123456+00:00');
 
+type See = (h: number, m: number, minutes: number, app: string, title: string, url: string | null, text: string) => void;
+type Say = (h: number, m: number, who: 'me' | 'speakers' | 'both', ...lines: string[]) => void;
+/** Fills a made up day. "both" is a video that the mic hears too, a little worse. */
+export function makeDay(dir: string, key: string, fill: (see: See, say: Say) => void): RawDb {
+  const raw = new RawDb(dir);
+  const [y, mo, d] = key.split('-').map(Number);
+  const at = (h: number, m: number) => new Date(y, mo - 1, d, h, m).getTime();
+  const frame = raw.db.prepare('INSERT INTO frames(timestamp,app_name,window_name,browser_url,capture_trigger,focused,full_text) VALUES(?,?,?,?,?,1,?)');
+  const heard = raw.db.prepare('INSERT INTO audio_transcriptions(audio_chunk_id,offset_index,timestamp,transcription,is_input_device,start_time,end_time) VALUES(1,0,?,?,?,0,10)');
+  fill((h, m, minutes, app, title, url, text) => {
+    for (let t = at(h, m); t < at(h, m) + minutes * 60_000; t += 30_000) frame.run(stamp(t), app, title, url, 'click', `Home\nBack\nMenu\nHelp\n${text}`);
+  }, (h, m, who, ...lines) => lines.forEach((l, i) => {
+    const t = stamp(at(h, m) + i * 12_000);
+    if (who !== 'me') heard.run(t, l, 0);
+    if (who !== 'speakers') heard.run(t, who === 'both' ? l.replace(/^\S+ /, '').replace(/[.!?]$/, '') : l, 1);
+  }));
+  return raw;
+}
+
 export class RawDb {
   db: DatabaseSync;
   constructor(dir: string) {

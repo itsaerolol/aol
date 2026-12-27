@@ -1,11 +1,14 @@
-// Three made up days of made up people, each with an answer key. Nothing here is real.
+// Made up days of made up people, each with an answer key. Nothing here is real.
 // Tune the questions on these. held-out-day.ts is only for checking, so these can't be learned by heart.
 import { RawDb, stamp } from './helpers.ts';
 import { MIN, SEC } from '../src/time.ts';
+import { DAY_4 } from './made-up-day-4.ts';
+import { DAY_5 } from './made-up-day-5.ts';
 
 export const DAY_KEY = '2026-11-10';
 const at = (h: number, m = 0) => new Date(2026, 10, 10, h, m).getTime();
 
+export type Trap = { id: string; test: RegExp };
 export type Fact = { id: string; group: string[]; all: RegExp[]; none?: RegExp[] };
 const PLAN = /\b(plan|will|need|schedul|book|due|going to|want|remind|agree|decid|set|promis|appoint|next)/i;
 
@@ -226,6 +229,8 @@ export const DAYS = [
   { key: DAY_KEY, make: madeUpDay, facts: FACTS, traps: TRAPS, project: { name: 'Orchard', words: ['orchard'] } },
   { key: DAY_KEY_2, make: madeUpDay2, facts: FACTS_2, traps: TRAPS_2, project: { name: 'Kitebird', words: ['kitebird'] } },
   { key: DAY_KEY_3, make: madeUpDay3, facts: FACTS_3, traps: TRAPS_3, project: { name: 'Tidepool', words: ['tidepool'] } },
+  DAY_4,
+  DAY_5,
 ];
 
 export type Grade = { text: string; group: string; fact: string | null; trap: string | null };
