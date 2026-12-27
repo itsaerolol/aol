@@ -1,4 +1,4 @@
-// A made up day with pictures and sound, kept out of tuning. Do not read it or its scores while changing the questions.
+// A made up day with pictures and sound. It was kept out of tuning once, and is a normal day now.
 import type { Fact, Trap } from './made-up-day.ts';
 import { recordDay } from './recorded-day.ts';
 

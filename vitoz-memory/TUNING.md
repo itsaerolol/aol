@@ -31,7 +31,7 @@ MiMo does everything: looking, listening, reading and writing.
 2. Change one step per round. Keep it only if the total gets better and nothing new is made up. Otherwise take it back.
 3. Fix the cause for every day like it, never one test line. No words from a test may go into a question.
 4. The answer key may change only when a note marked `look` is plainly true. Say so when you do it.
-5. Never open or run the held out days before the end: `test/held-out-day.ts` and `test/held-out-day-2.ts`.
+5. Never open or run the held out day before the end: `test/held-out-day-3.ts`. The first two were used up, so they are days 8 and 9 now.
 6. Run `npm test` before a change counts as kept.
 7. Never loosen `provider` in `src/openrouter.ts`, the block list, or the rule that keeps secrets on the PC.
 8. Nothing from a real day goes into the repo, a commit, a test or a question. Not even one word of it.

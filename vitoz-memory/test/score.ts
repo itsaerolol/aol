@@ -13,12 +13,14 @@ import { testConfig, temp } from './helpers.ts';
 import { DAYS, type Fact, grade, type Trap } from './made-up-day.ts';
 import { DAY_6 } from './made-up-day-6.ts';
 import { DAY_7 } from './made-up-day-7.ts';
+import { HELD_OUT } from './held-out-day.ts';
+import { HELD_OUT_2 } from './held-out-day-2.ts';
 import { judge, load, THINGS } from './made-up-media.ts';
 
 export type Day = { key: string; make: (dir: string) => { db: { close: () => void } }; facts: Fact[]; traps: Trap[]; project: { name: string; words: string[] } };
 export type Score = { name: string; right: number; picked: number; wrong: number; found: number; facts: number; parts: number; ofParts: number; missing: string[]; lines: string[]; failed: number; seconds: number };
 
-export const NAMED: { name: string; day: Day }[] = [...DAYS, DAY_6, DAY_7].map((day, i) => ({ name: `day ${i + 1}`, day: day as Day }));
+export const NAMED: { name: string; day: Day }[] = [...DAYS, DAY_6, DAY_7, HELD_OUT, HELD_OUT_2].map((day, i) => ({ name: `day ${i + 1}`, day: day as Day }));
 
 /** One made up day, from its raw recording to the picked notes. */
 export async function scoreDay(model: Model, name: string, day: Day, atOnce = 1): Promise<Score> {

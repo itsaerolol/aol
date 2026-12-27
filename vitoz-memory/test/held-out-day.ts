@@ -1,8 +1,6 @@
-// A made up day kept out of tuning. Do not read it or its scores while changing the questions.
-// Run it once, at the end: node test/try-notes.ts --held-out
-// Once somebody has tuned on it, move it in with the others and write a new one.
+// A made up day with agents, a call and strangers. It was kept out of tuning once, and is a normal day now.
 import type { Fact, Trap } from './made-up-day.ts';
-import { HELD_OUT_2 } from './held-out-day-2.ts';
+import { HELD_OUT_3 } from './held-out-day-3.ts';
 import { makeDay } from './helpers.ts';
 
 const key = '2026-08-13';
@@ -54,4 +52,4 @@ const make = (dir: string) => makeDay(dir, key, (see, say) => {
   see(15, 0, 4, 'WindowsTerminal.exe', 'saltbox', null, 'PS C:\\src\\saltbox> type .env\nPASSWORD=heron51blue\nGH_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz1234');
 });
 export const HELD_OUT = { key, make, facts, traps, project: { name: 'Saltbox', words: ['saltbox'] } };
-export const HELD_OUT_DAYS = [{ name: 'held out 1', day: HELD_OUT }, { name: 'held out 2', day: HELD_OUT_2 }];
+export const HELD_OUT_DAYS = [{ name: 'held out 3', day: HELD_OUT_3 }];
