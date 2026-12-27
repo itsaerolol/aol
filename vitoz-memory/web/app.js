@@ -73,7 +73,8 @@ function offline() {
 }
 
 /* Notes */
-const GROUPS = [['projects', 'Projects'], ['life', 'Daily life'], ['school', 'School']];
+const KINDS = [['once', 'One-off'], ['ongoing', 'Ongoing'], ['about', 'About you']];
+const GROUPS = { projects: 'Project', life: 'Daily life', school: 'School' };
 const FROM = { screen: 'On your screen', mic: 'Spoken near your mic', pc: 'Said by someone on a call' };
 const SIZES = { 'gemma4:e4b': 'about 6.6 GB', 'gemma4:e2b': 'about 4.6 GB' };
 const button = (text, run, cls = 'btn') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', run); return b; };
@@ -123,15 +124,15 @@ function showNotes(d) {
 
   if (n.list.length) {
     const grid = el('div', 'groups');
-    for (const [key, name] of GROUPS) {
-      const list = n.list.filter((x) => x.group === key);
+    for (const [key, name] of KINDS) {
+      const list = n.list.filter((x) => x.kind === key);
       if (!list.length) continue;
       const ul = el('ul', 'bullets');
       ul.append(...list.map((x) => {
         const li = el('li');
         const pairs = x.proofs.map((p, i) => proofOf(x, p, i));
         const chips = el('div', 'chips');
-        chips.append(...pairs.map(([c]) => c));
+        chips.append(el('span', 'tag', GROUPS[x.group]), ...pairs.map(([c]) => c));
         li.append(el('p', '', x.text), chips, ...pairs.map(([, b]) => b));
         return li;
       }));
@@ -154,6 +155,7 @@ function showNotes(d) {
     body.unshift(p);
   } else if (n.on && fresh) {
     if (n.ready === 'no-ollama') body.push(line('Notes need Ollama, a free app that runs AI on this PC. Install it from ollama.com and this changes by itself.'));
+    else if (n.ready === 'no-key') body.push(line('This model needs your OpenRouter key. Save it in Windows as a user variable named OPENROUTER_API_KEY, and this changes by itself.'));
     else if (n.ready === 'no-model') {
       const p = el('div', 'ask');
       p.append(el('span', '', `Notes need an AI model that runs on this PC. ${SIZES[n.model] ? `The download is ${SIZES[n.model]}.` : ''}`), button('Download', () => act('/api/notes/model'), 'btn primary'));
@@ -170,7 +172,7 @@ function showNotes(d) {
     if (n.problem && n.ready === 'yes') body.push(line(n.problem.text));
   } else if (!n.list.length) body.push(line('No notes for this day.'));
 
-  if (n.list.length && !n.job) tools.unshift(el('span', 'soft', n.whole ? `By ${n.by}` : `Up to ${clock(n.upto)}`));
+  if (n.list.length && !n.job) tools.unshift(el('span', 'soft', n.whole ? `By ${n.by.replace('openrouter/', '')}` : `Up to ${clock(n.upto)}`));
   if (n.missed && !n.job) body.push(line(n.missed === 1 ? 'One part of the day could not be read.' : `${n.missed} parts of the day could not be read.`));
   $('ai-tools').replaceChildren(...tools);
   $('ai-body').replaceChildren(...body);
@@ -184,11 +186,90 @@ function light(row) {
 }
 const reveal = (t) => { const hit = rowsNow.find((r) => t < r.end) ?? rowsNow.at(-1); if (hit) light(hit.row); };
 
+/* Music of the day */
+let drawnSongs = '';
+let allSongs = false;
+function showSongs(list) {
+  const same = JSON.stringify([day, list, allSongs]);
+  if (same === drawnSongs) return;
+  drawnSongs = same;
+  $('songs-card').hidden = !list.length;
+  $('songs-sum').textContent = `${list.length} ${list.length === 1 ? 'song' : 'songs'}, ${long(list.reduce((n, s) => n + s.end - s.start, 0))}`;
+  $('songs').replaceChildren(...(allSongs ? list : list.slice(-6)).map((s) => {
+    const li = el('li');
+    li.append(el('time', '', clock(s.start)), el('b', '', s.song), el('span', 'soft', s.artist || s.app));
+    return li;
+  }));
+  $('songs-more').hidden = list.length <= 6;
+  $('songs-more').textContent = allSongs ? 'Show the latest' : `Show all ${list.length}`;
+}
+$('songs-more').addEventListener('click', () => { allSongs = !allSongs; loadDay().catch(offline); });
+
+/* You */
+const hourName = (h) => new Date(2026, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+/** One small bar for each hour of the day. */
+function clockBars(hours, say) {
+  const box = el('div', 'hours');
+  const max = Math.max(...hours, 1);
+  const best = hours.indexOf(Math.max(...hours));
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', `Most around ${hourName(best)}`);
+  hours.forEach((n, h) => {
+    const b = el('div', h === best ? 'best' : '');
+    const i = el('i');
+    i.style.height = `${n ? Math.max(6, (n / max) * 100) : 0}%`;
+    b.append(i);
+    b.addEventListener('pointermove', (e) => tip(e, hourName(h), say(n), ''));
+    b.addEventListener('pointerleave', hideTip);
+    box.append(b);
+  });
+  const ends = el('div', 'hour-names');
+  ends.append(...[0, 6, 12, 18].map((h) => el('span', '', hourName(h))));
+  const all = el('div');
+  all.append(box, ends);
+  return all;
+}
+function rank(list, name, more) {
+  const ol = el('ol', 'rank');
+  ol.append(...list.map((x) => { const li = el('li'); li.append(el('b', '', name(x)), el('span', 'soft', more(x))); return li; }));
+  return ol;
+}
+let drawnYou = '';
+async function loadYou() {
+  const a = await api('/api/about');
+  const same = JSON.stringify(a);
+  if (same === drawnYou) return;
+  drawnYou = same;
+  $('you-hint').textContent = a.days ? `Counted from the last ${a.days === 1 ? 'day' : `${a.days} days`}. Counts and names only.` : 'This fills in as days get their notes and music plays.';
+  const card = (title, ...inside) => { const c = el('section', 'card'); const h = el('div', 'card-head'); h.append(el('h2', '', title)); c.append(h, ...inside); return c; };
+  const sub = (t) => el('h3', '', t);
+  const none = (t) => el('p', 'empty', t);
+  const cards = [];
+  const m = a.music;
+  cards.push(card('Music', ...(m.songs.length ? [
+    sub('When you listen'), clockBars(m.hours, (n) => (n ? long(n) : 'nothing')),
+    ...(m.artists.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
+    sub('Songs'), rank(m.songs, (x) => x.name, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)),
+  ] : [none('No music seen yet.')])));
+  cards.push(card('Games', a.games.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
+  cards.push(card('How you talk', ...(a.talk.words ? [
+    el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours, (n) => (n === 1 ? '1 word' : `${n} words`)),
+    ...(a.talk.phrases.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
+  ] : [none('No speech counted yet.')])));
+  cards.push(card('When you type', a.typing.hours.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
+  if (a.facts.length) cards.push(card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => x.day)));
+  const by = new Map();
+  for (const x of a.ongoing) { const k = x.project ?? GROUPS[x.group]; by.set(k, [...(by.get(k) ?? []), x]); }
+  if (by.size) cards.unshift(card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => x.day)])));
+  $('you').replaceChildren(...cards);
+}
+
 /* Day */
 const look = (seg, slots) => (seg.kind === 'gap' ? 'gap' : seg.kind === 'away' ? 'away' : slots.get(seg.label) ?? 'other');
 
 function showDay(d) {
   showNotes(d);
+  showSongs(d.songs);
   const same = JSON.stringify([d.day, d.segments, d.totals]);
   if (same === drawn) return;
   drawn = same;
@@ -285,7 +366,7 @@ function bars(id, list, whole, none) {
 
 function tip(e, a, b, c) {
   const t = $('tip');
-  t.replaceChildren(el('b', '', a), el('span', '', b), el('span', '', c));
+  t.replaceChildren(el('b', '', a), el('span', '', b), ...(c ? [el('span', '', c)] : []));
   t.hidden = false;
   t.style.left = `${Math.max(8, Math.min(e.clientX + 12, innerWidth - t.offsetWidth - 8))}px`;
   t.style.top = `${Math.min(e.clientY + 16, innerHeight - t.offsetHeight - 8)}px`;
@@ -333,7 +414,7 @@ function fill(s) {
   form.elements.quietOn.checked = s.quiet.on;
   form.elements.quietFrom.value = s.quiet.from;
   form.elements.quietTo.value = s.quiet.to;
-  for (const k of ['audio', 'keepScreenshots']) form.elements[k].checked = s[k];
+  for (const k of ['audio', 'keepScreenshots', 'music']) form.elements[k].checked = s[k];
   for (const k of ['projectRoots', 'blockedSites', 'blockedWindows', 'agentApps']) form.elements[k].value = text(s[k]);
   form.elements.notesOn.checked = s.notes.on;
   form.elements.notesAt.value = s.notes.at;
@@ -346,15 +427,23 @@ function fill(s) {
   $('save-bar').hidden = true;
 }
 
+const REMOTE = 'openrouter/';
+function modelHint() {
+  $('model-hint').textContent = form.elements.notesModel.value.startsWith(REMOTE)
+    ? 'The text of your day goes to OpenRouter, including what others wrote to you. Secrets are taken out first, and only providers that keep nothing are asked. Pictures and sound stay here.'
+    : 'Runs on this PC. Nothing leaves it.';
+}
+
 async function fillModels(now) {
   const box = form.elements.notesModel;
   const set = (list) => { box.replaceChildren(...list.map((m) => { const o = el('option', '', m.label); o.value = m.name; return o; })); box.value = now; };
   set([{ name: now, label: now }]);
+  modelHint();
   const r = await api('/api/models').catch(() => null);
   if (!r) return;
   const have = (r.models ?? []).map((m) => m.name);
   const pick = box.value;
-  set([...new Set([now, ...r.suggested, ...have])].map((name) => ({ name, label: have.includes(name) ? name : `${name} (download)` })));
+  set([...new Set([now, ...r.suggested, ...have])].map((name) => ({ name, label: name.startsWith(REMOTE) ? `${name.slice(REMOTE.length)} (OpenRouter)` : have.includes(name) ? name : `${name} (download)` })));
   box.value = pick;
 }
 
@@ -362,7 +451,7 @@ function collect() {
   return {
     notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
-    audio: form.elements.audio.checked, keepScreenshots: form.elements.keepScreenshots.checked,
+    audio: form.elements.audio.checked, music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
     projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'), agentApps: read('agentApps'),
     projects: [...$('project-rows').children].map((r) => {
       const [name, words] = r.querySelectorAll('input');
@@ -372,6 +461,7 @@ function collect() {
 }
 
 function changed() {
+  modelHint();
   $('quiet-times').hidden = !form.elements.quietOn.checked;
   document.querySelectorAll('[data-notes]').forEach((r) => { r.hidden = !form.elements.notesOn.checked; });
   $('save-note').className = '';
@@ -396,21 +486,25 @@ $('undo').addEventListener('click', () => fill(status.settings));
 $('add-project').addEventListener('click', () => { projectRow().querySelector('input').focus(); changed(); });
 
 /* Frame */
+const VIEWS = ['day', 'you', 'settings'];
 function view(name) {
   if ($(`view-${name}`).hidden) scrollTo(0, 0);
-  for (const v of ['day', 'settings']) {
+  for (const v of VIEWS) {
     $(`view-${v}`).hidden = v !== name;
     $(`tab-${v}`).setAttribute('aria-selected', String(v === name));
     $(`tab-${v}`).tabIndex = v === name ? 0 : -1;
   }
   if (name === 'settings' && status && $('save-bar').hidden) fill(status.settings);
   if (name === 'day') loadDay().catch(offline);
+  if (name === 'you') loadYou().catch(offline);
 }
 $('tab-day').addEventListener('click', () => view('day'));
+$('tab-you').addEventListener('click', () => view('you'));
 $('tab-settings').addEventListener('click', () => view('settings'));
 document.querySelector('.pills').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  const next = $('view-day').hidden ? 'day' : 'settings';
+  const now = VIEWS.findIndex((v) => !$(`view-${v}`).hidden);
+  const next = VIEWS[(now + (e.key === 'ArrowRight' ? 1 : VIEWS.length - 1)) % VIEWS.length];
   view(next);
   $(`tab-${next}`).focus();
 });

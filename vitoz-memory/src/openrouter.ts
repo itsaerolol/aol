@@ -12,6 +12,7 @@ export const isRemote = (name: string) => name.startsWith(PREFIX);
 /** Google keeps flagged prompts for up to 90 days, even with the setting on. Prompts sent to MiniMax under it may have been read. */
 const NOT_ZERO = /^(google\/gemini|minimax\/)/i;
 const SKIP = ['google-vertex', 'google-ai-studio', 'minimax'];
+export const mayUse = (name: string) => isRemote(name) && !NOT_ZERO.test(name.slice(PREFIX.length));
 export const SUGGESTED = ['deepseek/deepseek-v4.1-flash-1017', 'z-ai/glm-5.3', 'qwen/qwen3.8-27b'].map((m) => PREFIX + m);
 
 /** From your Windows user variables. A program that was open before you saved it does not see it, so the saved copy is read too. */
@@ -38,7 +39,7 @@ export function strict(s: any): any {
 export type Remote = Model & { cost: () => number };
 export async function openRemote(name: string, signal: AbortSignal, key = findKey()): Promise<Remote> {
   const model = name.slice(PREFIX.length);
-  if (!isRemote(name) || NOT_ZERO.test(model)) throw new NotReady('cloud', 'That model may keep what it is sent. Pick another one.');
+  if (!mayUse(name)) throw new NotReady('cloud', 'That model may keep what it is sent. Pick another one.');
   if (!key) throw new NotReady('no-key', 'There is no OpenRouter key on this PC yet.');
   let spent = 0;
   const send = async (body: object) => {

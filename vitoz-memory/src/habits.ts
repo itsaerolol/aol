@@ -4,7 +4,7 @@ import { appName, isAgent, isBlocked, siteOf } from './classify.ts';
 import { plain, scrub, speechRows } from './evidence.ts';
 import { MAX_FRAME, openRaw } from './ingest.ts';
 import type { Model } from './ollama.ts';
-import { MIN, parseStamp, SEC } from './time.ts';
+import { dayKey, MIN, parseStamp, SEC } from './time.ts';
 
 /** What stays true about you: music, games, how you talk and when you type. Counted by code, so nothing here is guessed. */
 export type Play = { song: string; where: string; start: number; end: number };
@@ -54,6 +54,49 @@ export function phrasesOf(texts: string[]): { text: string; count: number }[] {
   const out: typeof list = [];
   for (const x of list) if (!out.some((y) => ` ${y.text} `.includes(` ${x.text} `) || ` ${x.text} `.includes(` ${y.text} `))) out.push(x);
   return out.slice(0, 12).map(({ text, count }) => ({ text, count }));
+}
+
+/** What is kept for good about one day. Counts and names, never what you said or typed. */
+export type DayHabits = { day: string; games: { name: string; ms: number; from: number; to: number }[]; words: number; ms: number; talk: number[]; phrases: { text: string; count: number }[];
+  typing: number[]; songs: Play[] };
+export const keep = (day: string, h: Habits, played: Span[]): DayHabits => ({ day, games: played.map(({ name, ms, from, to }) => ({ name, ms, from, to })),
+  words: h.talk.words, ms: h.talk.ms, talk: h.talk.hours, phrases: h.talk.phrases, typing: h.typing.hours, songs: h.plays });
+
+export type About = { days: number; music: { artists: { name: string; plays: number; ms: number }[]; songs: { name: string; plays: number }[]; hours: number[]; ms: number };
+  games: { name: string; ms: number; days: number; last: number }[]; talk: { pace: number; words: number; hours: number[]; phrases: { text: string; count: number }[] }; typing: { hours: number[] } };
+/** Adds up the last weeks. */
+export function about(days: DayHabits[], heard: { start: number; end: number; song: string; artist: string }[]): About {
+  // Windows' own list is better. Titles from the screen only fill the days it does not cover.
+  const covered = new Set(heard.map((p) => dayKey(p.start)));
+  const plays = [...heard, ...days.filter((d) => !covered.has(d.day)).flatMap((d) => d.songs.map((s) => { const m = /^(.+?) [-–] (.+)$/.exec(s.song); return { start: s.start, end: s.end, artist: m?.[1] ?? '', song: m?.[2] ?? s.song }; }))];
+  const add = <T extends object>(map: Map<string, T>, k: string, first: T, more: (x: T) => void) => { if (!map.has(k)) map.set(k, first); more(map.get(k)!); };
+  const artists = new Map<string, { name: string; plays: number; ms: number }>();
+  const songs = new Map<string, { name: string; plays: number }>();
+  const played = new Map<string, { name: string; ms: number; days: number; last: number }>();
+  const phrases = new Map<string, { text: string; count: number }>();
+  const none = () => Array(24).fill(0) as number[];
+  const hours = none();
+  for (const p of plays) {
+    const ms = p.end - p.start;
+    hours[new Date(p.start).getHours()] += ms;
+    if (p.artist) add(artists, p.artist.toLowerCase(), { name: p.artist, plays: 0, ms: 0 }, (x) => { x.plays++; x.ms += ms; });
+    const name = [p.song, p.artist && `by ${p.artist}`].filter(Boolean).join(' ');
+    add(songs, name.toLowerCase(), { name, plays: 0 }, (x) => { x.plays++; });
+  }
+  for (const d of days) {
+    for (const g of d.games) add(played, g.name, { name: g.name, ms: 0, days: 0, last: 0 }, (x) => { x.ms += g.ms; x.days++; x.last = Math.max(x.last, g.to); });
+    for (const p of d.phrases) add(phrases, p.text, { text: p.text, count: 0 }, (x) => { x.count += p.count; });
+  }
+  const sum = (lists: number[][]) => lists.reduce((a, l) => a.map((n, i) => n + (l[i] ?? 0)), none());
+  const words = days.reduce((n, d) => n + d.words, 0);
+  const ms = days.reduce((n, d) => n + d.ms, 0);
+  return {
+    days: new Set([...days.map((d) => d.day), ...covered]).size,
+    music: { artists: [...artists.values()].sort((a, b) => b.ms - a.ms).slice(0, 8), songs: [...songs.values()].sort((a, b) => b.plays - a.plays).slice(0, 8), hours, ms: plays.reduce((n, p) => n + p.end - p.start, 0) },
+    games: [...played.values()].sort((a, b) => b.ms - a.ms).slice(0, 8),
+    talk: { pace: ms ? Math.round(words / (ms / MIN)) : 0, words, hours: sum(days.map((d) => d.talk)), phrases: [...phrases.values()].sort((a, b) => b.count - a.count).slice(0, 8) },
+    typing: { hours: sum(days.map((d) => d.typing)) },
+  };
 }
 
 type Frame = { timestamp: string; app_name: string | null; window_name: string | null; browser_url: string | null; capture_trigger: string | null; focused: number | null };

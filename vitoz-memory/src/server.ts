@@ -1,3 +1,5 @@
+import { about } from './habits.ts';
+import { SUGGESTED } from './openrouter.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFileSync, statfsSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
@@ -44,7 +46,7 @@ function status(app: App) {
     settings: {
       quiet: config.quiet, blockedSites: config.blockedSites, blockedWindows: config.blockedWindows,
       projectRoots: config.projectRoots, projects: config.projects, agentApps: config.agentApps, keepScreenshots: config.keepScreenshots,
-      audio: config.audio, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
+      audio: config.audio, music: config.music, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
     },
   };
 }
@@ -93,9 +95,16 @@ export function createApp(app: App): Server {
           const day = url.searchParams.get('d') ?? dayKey(app.now());
           try { dayRange(day); } catch { return send(400, { error: 'That is not a day.' }); }
           const seen = Number(app.ledger.get('ingested')) || app.now();
-          return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day) });
+          return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day), songs: app.ledger.plays(...dayRange(day)) });
         }
-        if (url.pathname === '/api/models') return send(200, { models: await app.writer.deps.models(), suggested: [DEFAULT_MODEL, SMALL_MODEL] });
+        if (url.pathname === '/api/models') return send(200, { models: await app.writer.deps.models(), suggested: [DEFAULT_MODEL, SMALL_MODEL, ...SUGGESTED] });
+        if (url.pathname === '/api/about') {
+          const now = app.now();
+          return send(200, {
+            ...about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now)),
+            ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'),
+          });
+        }
         return send(404, { error: 'Not found.' });
       }
       if (req.method !== 'POST') return send(405, { error: 'Not allowed.' });

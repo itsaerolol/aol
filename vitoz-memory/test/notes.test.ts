@@ -396,7 +396,7 @@ test('stops when you come back, and picks up where it was', async () => {
   o.free = true; w.tick();
   await done(w);
   assert.ok(ledger.noteDay(DAY_KEY)!.whole);
-  assert.equal(asked, 3, 'the finished part is not read twice');
+  assert.equal(asked, 4, 'the finished part is not read twice, and one question is about games');
   assert.equal(ledger.part(DAY_KEY, 'h0', 'm'), null, 'scraps are cleared');
 });
 

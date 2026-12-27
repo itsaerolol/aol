@@ -5,6 +5,7 @@ import { homeDir, loadConfig, saveConfig } from './config.ts';
 import { ingest } from './ingest.ts';
 import { Ledger } from './ledger.ts';
 import { screenshotsLeft, Supervisor, sweepScreenshots } from './recorder.ts';
+import { NowPlaying } from './nowplaying.ts';
 import { type App, createApp } from './server.ts';
 import { MIN, SEC } from './time.ts';
 import { Writer } from './writer.ts';
@@ -53,6 +54,7 @@ async function serve() {
     return !last || now - last.end > 10 * MIN;
   };
   app.writer = new Writer(config, app.ledger, away, log);
+  const music = new NowPlaying(config, app.ledger, () => app.supervisor.state === 'recording', log);
   log(`started, page on port ${config.port}`);
 
   let reading = false;
@@ -79,12 +81,14 @@ async function serve() {
       app.screenshotsLeft = screenshotsLeft(config.rawDir, Date.now());
     } catch (e) { log(`sweep failed: ${(e as Error).message}`); }
   };
-  app.onSettings = () => { void read(); void app.writer.look(); };
+  app.onSettings = () => { music.tick(); void read(); void app.writer.look(); };
 
   await tick();
   sweep();
   void read();
   setInterval(tick, 10 * SEC);
+  music.tick();
+  setInterval(() => music.tick(), MIN);
   setInterval(read, MIN);
   setInterval(sweep, 30 * SEC);
   const write = () => app.writer.look().then(() => app.writer.tick()).catch((e) => log(`notes check failed: ${e.message}`));
@@ -93,6 +97,7 @@ async function serve() {
 
   const stop = () => {
     app.writer.stop('Vitoz is closing');
+    music.stop();
     app.supervisor.shutdown();
     app.ledger.close();
     log('stopped');

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { isRemote, mayUse } from './openrouter.ts';
 
 export type QuietHours = { on: boolean; from: string; to: string };
 export type ProjectRule = { name: string; words: string[] };
@@ -17,6 +18,8 @@ export type Config = {
   rawDays: number;
   keepScreenshots: boolean;
   audio: boolean;
+  /** Writes down which song plays and when, as Windows reports it. */
+  music: boolean;
   audioEngine: string;
   quiet: QuietHours;
   blockedSites: string[];
@@ -81,6 +84,7 @@ export function defaults(): Config {
     rawDays: 7,
     keepScreenshots: false,
     audio: true,
+    music: true,
     audioEngine: '',
     quiet: { on: true, from: '04:00', to: '10:00' },
     blockedSites: [...DEFAULT_BLOCKED_SITES],
@@ -177,9 +181,10 @@ export function applySettings(config: Config, input: any): string | null {
     if (!TIME.test(at)) return 'Notes need a time to start.';
     if (!/^[a-z0-9][\w./-]*(:[\w.-]+)?$/i.test(model) || model.length > 120) return 'That is not a model name.';
     if (/[:-]cloud$/i.test(model)) return 'That model runs in the cloud. Pick one that runs on this PC.';
+    if (isRemote(model) && !mayUse(model)) return 'That model may keep what it is sent. Pick another one.';
     next.notes = { on: !!on, at, model };
   }
-  for (const k of ['keepScreenshots', 'audio'] as const) {
+  for (const k of ['keepScreenshots', 'audio', 'music'] as const) {
     if (k in (input ?? {})) next[k] = !!input[k];
   }
   Object.assign(config, next);

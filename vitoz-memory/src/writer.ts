@@ -1,7 +1,9 @@
 import type { Config } from './config.ts';
 import type { Ledger } from './ledger.ts';
 import { dayParts, type Part } from './evidence.ts';
-import { choose, type Draft, type Dropped, readPart } from './notes.ts';
+import { games, habits, keep } from './habits.ts';
+import { choose, type Draft, type Dropped, inParallel, readPart } from './notes.ts';
+import { findKey, isRemote, openRemote } from './openrouter.ts';
 import { enoughMemory, findOllama, installed, type Model, NotReady, openModel, place, type Place, pull, wake } from './ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN, SEC } from './time.ts';
 
@@ -23,8 +25,12 @@ export type Deps = {
   pull: typeof pull;
   wake: () => Promise<() => Promise<void>>;
   found: () => boolean;
+  remote: (name: string, signal: AbortSignal) => Promise<Model>;
+  key: () => boolean;
 };
-const real: Deps = { now: Date.now, open: openModel, place: () => place(), memory: enoughMemory, parts: dayParts, models: installed, pull, wake: () => wake(), found: () => !!findOllama() };
+const real: Deps = { now: Date.now, open: openModel, place: () => place(), memory: enoughMemory, parts: dayParts, models: installed, pull, wake: () => wake(), found: () => !!findOllama(), remote: openRemote, key: () => !!findKey() };
+/** Parts read at the same time by a model on the internet. */
+const AT_ONCE = 6;
 
 type Job = { day: string; asked: boolean; done: number; of: number; stop: AbortController; began: number };
 
@@ -38,7 +44,7 @@ export class Writer {
   job: Job | null = null;
   download: { model: string; done: number } | null = null;
   problem: { code: string; text: string } | null = null;
-  ready: 'yes' | 'no-model' | 'no-ollama' | null = null;
+  ready: 'yes' | 'no-model' | 'no-ollama' | 'no-key' | null = null;
   retryAt = 0;
   spent = { night: '', ms: 0 };
 
@@ -71,6 +77,11 @@ export class Writer {
 
   /** Looks for Ollama and the model, so the page can say what is missing before anything fails. A closed Ollama is fine. */
   async look() {
+    if (isRemote(this.config.notes.model)) {
+      this.ready = this.deps.key() ? 'yes' : 'no-key';
+      if (this.ready === 'yes' && this.problem && this.problem.code !== 'failed' && this.problem.code !== 'no-credit') { this.problem = null; this.retryAt = 0; }
+      return;
+    }
     const list = await this.deps.models();
     const name = this.config.notes.model;
     const has = list?.some((m) => m.name === name || m.name === `${name}:latest`);
@@ -119,35 +130,41 @@ export class Writer {
       const [from, end] = dayRange(day);
       const upto = Math.min(end, now);
       const name = this.config.notes.model;
-      const where = await this.deps.place();
-      if (!this.deps.memory(where)) throw new NotReady('no-memory', 'Not enough free memory for the AI model right now.');
-      close = await this.deps.wake();
-      model = await this.deps.open(name, where, job.stop.signal);
+      const remote = isRemote(name);
+      const where = remote ? 'gpu' : await this.deps.place();
+      if (!remote) {
+        if (!this.deps.memory(where)) throw new NotReady('no-memory', 'Not enough free memory for the AI model right now.');
+        close = await this.deps.wake();
+      }
+      model = remote ? await this.deps.remote(name, job.stop.signal) : await this.deps.open(name, where, job.stop.signal);
       const parts = await this.deps.parts(this.config, from, upto);
       job.of = parts.length;
-      const drafts: Draft[] = [];
+      const reader = model;
       let missed = 0;
-      for (const p of parts) {
+      const drafts: Draft[] = (await inParallel(parts, remote ? AT_ONCE : 1, async (p, at) => {
         job.stop.signal.throwIfAborted();
         let got = this.ledger.part(day, p.hash, name);
         for (let n = 1; !got && n <= 2; n++) {
           try {
-            this.ledger.savePart(day, p.hash, name, got = await readPart(model, p, dropped));
+            this.ledger.savePart(day, p.hash, name, got = await readPart(reader, p, dropped));
           } catch (e) {
-            if (job.stop.signal.aborted) throw e;
-            this.log(`part ${job.done + 1} of ${parts.length} failed: ${(e as Error).message}`);
+            if (job.stop.signal.aborted || e instanceof NotReady) throw e;
+            this.log(`part ${at + 1} of ${parts.length} failed: ${(e as Error).message}`);
           }
         }
         // One stubborn part must not hold up the whole day, or every day after it.
         if (!got && ++missed * 2 > parts.length) throw new Error('too many parts could not be read');
-        drafts.push(...(got ?? []));
         job.done++;
-      }
+        return got ?? [];
+      })).flat();
       const notes = await choose(model, drafts);
+      const h = habits(this.config, from, upto);
+      const played = h ? await games(model, h.apps, h.titles) : [];
       job.stop.signal.throwIfAborted();
+      if (h) this.ledger.saveHabits(day, keep(day, h, played));
       this.ledger.saveNotes({ day, whole: upto === end && now >= end + SETTLE, upto, model: name, made: this.deps.now(), missed }, notes);
       // Counts only. What you did stays out of the log.
-      this.log(`notes for ${day}: ${notes.length} kept, ${drafts.length} proven, ${dropped.length} thrown out, ${parts.length} parts, ${missed} missed, on the ${where}, ${Math.round((this.deps.now() - job.began) / SEC)} s`);
+      this.log(`notes for ${day}: ${notes.length} kept, ${drafts.length} proven, ${dropped.length} thrown out, ${parts.length} parts, ${missed} missed, ${remote ? 'on OpenRouter' : `on the ${where}`}, ${Math.round((this.deps.now() - job.began) / SEC)} s`);
     } catch (e) {
       if (!job.stop.signal.aborted) {
         this.retryAt = this.deps.now() + RETRY;

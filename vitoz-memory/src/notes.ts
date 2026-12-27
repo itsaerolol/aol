@@ -305,7 +305,7 @@ export async function readPart(model: Model, part: Part, dropped: Dropped[] = []
 export async function inParallel<T, R>(list: T[], n: number, run: (x: T, i: number) => Promise<R>): Promise<R[]> {
   const out: R[] = [];
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (next < list.length) { const i = next++; out[i] = await run(list[i], i); } }));
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (next < list.length) { const i = next++; try { out[i] = await run(list[i], i); } catch (e) { next = list.length; throw e; } } }));
   return out;
 }
 

@@ -27,7 +27,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pills button { position: relative; z-index: 1; width: 84px; height: 26px; border: 0; border-radius: 99px; background: none; color: var(--soft); cursor: pointer; font-weight: 550; transition: color .2s; }
 .pills button[aria-selected=true] { color: var(--on-accent); }
 .thumb { position: absolute; top: 3px; left: 3px; width: 84px; height: 26px; border-radius: 99px; background: var(--accent); transition: transform .32s var(--ease); }
-.pills:has(#tab-settings[aria-selected=true]) .thumb { transform: translateX(84px); }
+.pills:has(#tab-you[aria-selected=true]) .thumb { transform: translateX(84px); }
+.pills:has(#tab-settings[aria-selected=true]) .thumb { transform: translateX(168px); }
 
 .btn { height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); cursor: pointer; font-weight: 550; white-space: nowrap; transition: transform .12s, filter .15s; }
 .btn:hover { filter: brightness(1.12); }
@@ -118,6 +119,26 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 90px; }
 .working + .groups { margin-top: 14px; }
 .meter { height: 5px; border-radius: 99px; background: var(--raised); overflow: hidden; }
 .meter i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .5s var(--ease); }
+
+.tag { align-self: center; color: var(--soft); font-size: 12px; }
+#songs-card { margin-bottom: 12px; }
+.songs, .rank { list-style: none; margin: 0; padding: 0; }
+.songs li { display: grid; grid-template-columns: 68px minmax(0, 1fr) minmax(0, auto); gap: 10px; padding: 5px 0; }
+.songs time { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.songs b, .songs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.songs span { font-weight: 400; }
+.you { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; margin-top: 12px; }
+.you h3 { margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: var(--soft); }
+.you .card-head + h3 { margin-top: 0; }
+.you p { margin: 0; }
+.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 5px 0; }
+.rank b { font-weight: 500; overflow-wrap: anywhere; }
+.rank span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; height: 56px; }
+.hours div { display: flex; align-items: flex-end; }
+.hours i { width: 100%; border-radius: 3px 3px 0 0; background: var(--other); transition: height .4s var(--ease); }
+.hours .best i { background: var(--accent); }
+.hour-names { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 4px; color: var(--soft); font-size: 12px; }
 
 #view-settings { max-width: 640px; margin: 0 auto; }
 #form { display: grid; gap: 12px; margin-top: 14px; }

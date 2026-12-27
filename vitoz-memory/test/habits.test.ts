@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { games, habits, phrasesOf, songOf } from '../src/habits.ts';
+import { about, games, habits, phrasesOf, songOf } from '../src/habits.ts';
+import { Ledger } from '../src/ledger.ts';
+import { EVERY, NowPlaying, readLine } from '../src/nowplaying.ts';
 import { kindOf } from '../src/notes.ts';
 import { makeDay, testConfig } from './helpers.ts';
 import { dayRange } from '../src/time.ts';
@@ -53,4 +55,47 @@ test('kinds stay apart', () => {
   assert.equal(d('Committed a fix.', 'once', 'projects', 'Orchard'), 'ongoing');
   assert.equal(d('Drew a logo.', undefined, 'projects'), 'ongoing');
   assert.deepEqual(phrasesOf(['one two', 'three four']), []);
+});
+
+test('keeps songs from Windows with their times, and leaves videos and private windows out', () => {
+  const ledger = new Ledger(':memory:');
+  const c = testConfig();
+  let on = true;
+  const n = new NowPlaying(c, ledger, () => on);
+  const song = { app: 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify', title: 'Slow Rain', artist: 'The Paper Owls', type: 'Music' };
+  const t = new Date(2026, 10, 10, 9).getTime();
+  for (let i = 0; i < 8; i++) n.take([song, { app: 'Chrome.exe', title: 'How to fix a bike', artist: 'Bike Time', type: 'Video' }], t + i * EVERY);
+  n.take([{ ...song, title: 'Tin Roof' }], t + 9 * EVERY);
+  n.take([song], t + 60 * EVERY);
+  n.take([{ ...song, title: 'Bank of America' }], t + 61 * EVERY);
+  on = false;
+  n.take([{ ...song, title: 'While paused' }], t + 62 * EVERY);
+  const got = ledger.plays(t - 1, t + 100 * EVERY);
+  assert.deepEqual(got.map((p) => p.song), ['Slow Rain', 'Tin Roof', 'Slow Rain']);
+  assert.equal(got[0].app, 'Spotify');
+  assert.equal(got[0].end - got[0].start, 7 * EVERY);
+  assert.deepEqual(readLine('[{"app":"a","title":"x","artist":"y","type":"Music"},{"title":""}]'), [{ app: 'a', title: 'x', artist: 'y', type: 'Music' }]);
+  assert.equal(readLine('not json'), null);
+  const a = about([], got);
+  assert.equal(a.music.songs[0].name, 'Slow Rain by The Paper Owls');
+  assert.equal(a.music.songs[0].plays, 2);
+  assert.equal(a.music.artists[0].name, 'The Paper Owls');
+  ledger.close();
+});
+
+test('habits of many days add up, and old notes get a kind', () => {
+  const ledger = new Ledger(':memory:');
+  const hours = (h: number, n: number) => Array.from({ length: 24 }, (_, i) => (i === h ? n : 0));
+  for (const [i, day] of ['2026-11-10', '2026-11-11'].entries()) ledger.saveHabits(day, { day, games: [{ name: 'Freighter', ms: 60_000, from: i, to: i + 1 }], words: 100, ms: 60_000, talk: hours(9, 100), phrases: [{ text: 'to be fair', count: 3 }], typing: hours(20, 5),
+    songs: [{ song: 'The Paper Owls - Slow Rain', where: 'Spotify', start: 0, end: 1000 }] });
+  const a = about(ledger.habits('2026-11-01', '2026-11-30'), []);
+  assert.deepEqual([a.days, a.games[0].days, a.talk.pace, a.talk.hours[9], a.typing.hours[20], a.talk.phrases[0].count], [2, 2, 100, 200, 10, 6]);
+  assert.equal(a.music.artists[0].name, 'The Paper Owls');
+  const proofs = [{ start: 1, end: 2, source: 'screen' as const, app: 'VS Code', site: null, project: 'Orchard', quote: 'x' }];
+  ledger.saveNotes({ day: '2026-11-10', whole: true, upto: 2, model: 'm', made: 1, missed: 0 }, [{ group: 'projects', text: 'Fixed the menu.', ms: 1, proofs, kind: 'once' }, { group: 'life', text: 'Ordered soup.', ms: 1, proofs: [], kind: 'once' }]);
+  assert.deepEqual(ledger.notes('2026-11-10').map((n) => n.kind), ['ongoing', 'once']);
+  assert.deepEqual(ledger.recent('ongoing', '2026-11-01').map((n) => [n.text, n.project]), [['Fixed the menu.', 'Orchard']]);
+  ledger.db.exec("UPDATE notes SET kind=''");
+  assert.deepEqual(ledger.notes('2026-11-10').map((n) => n.kind), ['ongoing', 'once']);
+  ledger.close();
 });

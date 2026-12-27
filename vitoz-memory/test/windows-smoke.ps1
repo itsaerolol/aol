@@ -30,6 +30,9 @@ Check "records after sign in ($state)" ($state -eq 'recording')
 $windows = @(Ours | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } | Where-Object { $_.MainWindowHandle -ne 0 })
 Check 'no window on screen' ($windows.Count -eq 0)
 
+$playing = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$base\app\windows\now-playing.ps1" -Once
+Check "Windows says what is playing ($playing)" ($LASTEXITCODE -eq 0 -and "$playing".StartsWith('['))
+
 # Something ends every one of our programs at once. The check brings it back, once.
 Ours | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep 2
