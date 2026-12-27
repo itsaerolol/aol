@@ -11,6 +11,7 @@ import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { sense } from '../src/senses.ts';
 import { Writer } from '../src/writer.ts';
 import { DAY_KEY, DAYS, grade, madeUpDay } from './made-up-day.ts';
+import { HELD_OUT } from './held-out-day.ts';
 import { judge, load, THINGS } from './made-up-media.ts';
 import { byRecord, fakeOllama, honest, kind, type Reply } from './fake-ollama.ts';
 import { temp, testConfig } from './helpers.ts';
@@ -74,6 +75,14 @@ test('the third made up day reads the same way, with its secrets gone', async ()
   const all = JSON.stringify(await dayParts(c, ...dayRange(DAYS[2].key)));
   for (const x of ['Add dark mode', 'passport', 'Quiz 2', 'violin']) assert.ok(all.includes(x), x);
   for (const x of ['marble77', 'AKIA']) assert.ok(!all.includes(x), x);
+});
+
+test('the held out day reads the same way, with its secrets gone', async () => {
+  const c = testConfig({ projects: [HELD_OUT.project] });
+  HELD_OUT.make(c.rawDir).db.close();
+  const all = JSON.stringify(await dayParts(c, ...dayRange(HELD_OUT.key)));
+  for (const x of ['Quote commas', 'four dollars a month', 'room 214', 'four fifteen', '3 books renewed', '2 failed']) assert.ok(all.includes(x), x);
+  for (const x of ['tangerine', 'xoxb']) assert.ok(!all.includes(x), x);
 });
 
 test('secrets and private windows never reach the AI', async () => {

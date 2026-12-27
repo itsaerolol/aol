@@ -1,5 +1,5 @@
 // Three made up days of made up people, each with an answer key. Nothing here is real.
-// Tune the questions on the first two. The third is only for checking, so the others can't be learned by heart.
+// Tune the questions on these. held-out-day.ts is only for checking, so these can't be learned by heart.
 import { RawDb, stamp } from './helpers.ts';
 import { MIN, SEC } from '../src/time.ts';
 

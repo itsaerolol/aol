@@ -1,5 +1,6 @@
-// Scores a real local model on three made up days. Usage: node test/try-notes.ts [model] [--day=1|2|3] [--cpu] [--download]
+// Scores a real local model on three made up days. Usage: node test/try-notes.ts [model] [--day=1|2|3] [--held-out] [--cpu] [--download]
 import { DAYS, grade } from './made-up-day.ts';
+import { HELD_OUT } from './held-out-day.ts';
 import { testConfig } from './helpers.ts';
 import { dayParts } from '../src/evidence.ts';
 import { choose, type Draft, type Dropped, readPart } from '../src/notes.ts';
@@ -17,8 +18,10 @@ try {
   if (args.includes('--download')) await pull(name, (x) => process.stdout.write(`\rDownloading ${name} ${Math.floor(x * 100)}% `), signal).then(() => console.log());
   const where = args.includes('--cpu') ? 'cpu' : await place();
   const model = await openModel(name, where, signal);
-  for (const [i, day] of DAYS.entries()) {
-    if (only && only !== i + 1) continue;
+  // The held out day stands alone, so its answers never show up while somebody is tuning.
+  const days = args.includes('--held-out') ? [{ n: 4, day: HELD_OUT }] : DAYS.map((day, i) => ({ n: i + 1, day }));
+  for (const { n, day } of days) {
+    if (only && only !== n) continue;
     const config = testConfig({ projects: [day.project] });
     day.make(config.rawDir).db.close();
     const parts = await dayParts(config, ...dayRange(day.key));
@@ -28,7 +31,7 @@ try {
     for (const p of parts) drafts.push(...await readPart(model, p, dropped));
     const notes = await choose(model, drafts);
 
-    console.log(`\nMade up day ${i + 1}`);
+    console.log(`\nMade up day ${n}`);
     const show = (list: { group: string; text: string }[]) => {
       const marks = grade(list, day.facts, day.traps);
       for (const m of marks) console.log(`${m.trap ? 'MADE UP ' : m.fact ? 'right   ' : 'look    '} ${m.group.padEnd(9)} ${m.text}${m.trap ? `  (${m.trap})` : ''}`);
@@ -44,7 +47,7 @@ try {
     const found = new Set([...marks, ...spare].map((m) => m.fact).filter(Boolean)).size;
     const pass = marks.length >= 8 && right / marks.length >= 0.9 && !lies;
     ok &&= pass;
-    console.log(`\nDay ${i + 1}, ${name} on the ${where}: ${right} of ${marks.length} right, ${lies} made up, ${found} of ${day.facts.length} facts found, ${parts.length} parts, ${Math.round((Date.now() - began) / 1000)} s. ${pass ? 'Good' : 'Not yet'}`);
+    console.log(`\nDay ${n}, ${name} on the ${where}: ${right} of ${marks.length} right, ${lies} made up, ${found} of ${day.facts.length} facts found, ${parts.length} parts, ${Math.round((Date.now() - began) / 1000)} s. ${pass ? 'Good' : 'Not yet'}`);
   }
   await model.release();
 } finally {
