@@ -229,6 +229,7 @@ function clockBars(hours, say) {
   all.append(box, ends);
   return all;
 }
+const dayName = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { month: 'short', day: 'numeric' }); };
 function rank(list, name, more) {
   const ol = el('ol', 'rank');
   ol.append(...list.map((x) => { const li = el('li'); li.append(el('b', '', name(x)), el('span', 'soft', more(x))); return li; }));
@@ -240,7 +241,7 @@ async function loadYou() {
   const same = JSON.stringify(a);
   if (same === drawnYou) return;
   drawnYou = same;
-  $('you-hint').textContent = a.days ? `Counted from the last ${a.days === 1 ? 'day' : `${a.days} days`}. Counts and names only.` : 'This fills in as days get their notes and music plays.';
+  $('you-hint').textContent = a.days ? `Counted from ${a.days === 1 ? '1 day' : `${a.days} days`}.` : 'This fills in as days get their notes and music plays.';
   const card = (title, ...inside) => { const c = el('section', 'card'); const h = el('div', 'card-head'); h.append(el('h2', '', title)); c.append(h, ...inside); return c; };
   const sub = (t) => el('h3', '', t);
   const none = (t) => el('p', 'empty', t);
@@ -257,10 +258,10 @@ async function loadYou() {
     ...(a.talk.phrases.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
   ] : [none('No speech counted yet.')])));
   cards.push(card('When you type', a.typing.hours.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
-  if (a.facts.length) cards.push(card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => x.day)));
+  if (a.facts.length) cards.push(card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))));
   const by = new Map();
-  for (const x of a.ongoing) { const k = x.project ?? GROUPS[x.group]; by.set(k, [...(by.get(k) ?? []), x]); }
-  if (by.size) cards.unshift(card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => x.day)])));
+  for (const x of [...a.ongoing].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
+  if (by.size) cards.splice(1, 0, card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])));
   $('you').replaceChildren(...cards);
 }
 
@@ -423,7 +424,7 @@ function fill(s) {
   $('project-rows').replaceChildren();
   s.projects.forEach(projectRow);
   $('quiet-times').hidden = !s.quiet.on;
-  $('where').textContent = `Raw data stays in ${s.rawDir} for ${s.rawDays} days. Time totals stay until you delete them.`;
+  $('where').textContent = `Raw data stays in ${s.rawDir} for ${s.rawDays} days. Notes, songs and time totals stay until you delete them.`;
   $('save-bar').hidden = true;
 }
 
