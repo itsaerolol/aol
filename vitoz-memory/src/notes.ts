@@ -16,7 +16,9 @@ export const KINDS = ['once', 'ongoing', 'about'] as const;
 export type Kind = typeof KINDS[number];
 export type Draft = { group: Group; text: string; proofs: Proof[]; ms: number; kind?: Kind; parts?: Parts };
 export const kindOf = (d: Pick<Draft, 'kind' | 'group' | 'text'> & { proofs: Pick<Proof, 'project'>[] }): Kind =>
-  isTheirs(d) || d.proofs.some((p) => p.project) ? 'ongoing' : d.kind ?? (d.group === 'projects' ? 'ongoing' : 'once');
+  isTheirs(d) || d.proofs.some((p) => p.project) ? 'ongoing'
+  // Something you were told is news, not something that stays true about you.
+  : d.kind === 'about' && /^(you )?(learned|was told|were told)\b/i.test(d.text) ? 'once' : d.kind ?? (d.group === 'projects' ? 'ongoing' : 'once');
 
 export const PER_GROUP = 5;
 const PER_RECORD = 3;

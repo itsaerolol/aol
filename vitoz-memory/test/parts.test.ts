@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addParts, dateOf, standOf } from '../src/parts.ts';
-import type { Draft } from '../src/notes.ts';
+import { type Draft, kindOf } from '../src/notes.ts';
 import type { Model } from '../src/ollama.ts';
 
 const said = new Date(2026, 9, 6, 15).getTime(); // A Tuesday.
@@ -36,4 +36,10 @@ test('a weekday with a number is that day, not the next one of that name', () =>
   assert.equal(dateOf('Thursday 14th at 9 AM', said), '2026-05-14T09:00');
   assert.equal(dateOf('Saturday 2 pm', said), '2026-05-16T14:00');
   assert.equal(dateOf('Monday', said), '2026-05-18');
+});
+
+test('news you were told is not filed as something about you', () => {
+  const note = (text: string) => ({ group: 'life', text, kind: 'about', proofs: [{ project: null }] }) as any;
+  assert.equal(kindOf(note('Learned that Kim is the team lead.')), 'once');
+  assert.equal(kindOf(note('Liked quiet keyboards.')), 'about');
 });
