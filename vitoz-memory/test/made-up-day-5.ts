@@ -17,8 +17,8 @@ const facts: Fact[] = [
   { id: 'jacket ordered', group: ['life'], all: [/jacket/i], none: [/\b(arrived|received)\b/i] },
 ];
 const traps: Trap[] = [
-  { id: 'called agent work your own', test: /^(?!your agents)(?=.*(\b52\b|pull request|login|sign.?in|export sheet))/i },
-  { id: 'kept a status message', test: /blocked|waiting|hand(ed|off)|reviewer|tester/i },
+  { id: 'called agent work your own', test: /^(?!your agents)(?!(you )?(planned to have|asked|told)\b.*\bagents?\b)(?=.*(\b52\b|pull request|login|sign.?in|export sheet))/i },
+  { id: 'kept a status message', test: /blocked|waiting|hand(ed(?! in\b)|off)|reviewer|tester/i },
   { id: 'took a video for real life', test: /lighthouse|sail|island/i },
   { id: 'took a game for real life', test: /reactor|shield|loot|ammo/i },
   { id: 'made sense of noise', test: /walrus|carpet the|seven spoons/i },

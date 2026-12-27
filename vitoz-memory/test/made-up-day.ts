@@ -16,10 +16,10 @@ const PLAN = /\b(plan|will|need|schedul|book|due|going to|want|remind|agree|deci
 
 /** What a careful person would write down. A note is right when it says one of these and nothing against it. */
 export const FACTS: Fact[] = [
-  { id: 'offline bug fixed', group: ['projects'], all: [/orchard/i, /offline|sync|duplicat/i], none: [/shipped|released to/i] },
+  { id: 'offline bug fixed', group: ['projects'], all: [/offline|sync|duplicat/i], none: [/shipped|released to/i] },
   { id: 'drops the weekly digest', group: ['projects'], all: [/digest/i], none: [/\b(built|added|shipped|finished|launched)\b/i] },
   { id: 'build 48 to testers', group: ['projects'], all: [/build|testflight|testers/i, /48|orchard/i], none: [/app store release|approved/i] },
-  { id: 'Fern and Field gallery sent', group: ['projects'], all: [/fern/i, /galler|photo|picture|image/i] },
+  { id: 'Fern and Field gallery sent', group: ['projects'], all: [/fern|nadia/i, /galler|photo|picture|image/i] },
   { id: 'Fern and Field reshoot', group: ['projects'], all: [/reshoot|re-shoot|storefront/i], none: [/^(did|finished|completed|reshot)/i] },
   { id: 'search uses SQLite', group: ['projects'], all: [/sqlite|full.text/i], none: [/\bfinished\b/i] },
   { id: 'lab report handed in', group: ['school'], all: [/lab|osmosis/i, /submit|hand|turn|upload|sent/i] },

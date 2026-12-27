@@ -281,7 +281,8 @@ async function extract(model: Model, items: Item[]): Promise<{ notes: any[] }> {
     });
     const rows: any[] = Array.isArray(answer?.records) ? answer.records : [];
     for (const row of rows) for (const n of Array.isArray(row?.notes) ? row.notes : []) notes.push({ ...n, record: row.record });
-    left = left.filter((n) => !rows.some((row) => row?.record === n));
+    // A model can say a record shows something you did and still give no note for it. That one is asked again too.
+    left = left.filter((n) => !rows.some((row) => row?.record === n && (row.notes?.length || /^\W*(nothing\b|$)/i.test(String(row.shows ?? '')))));
   }
   return { notes };
 }
