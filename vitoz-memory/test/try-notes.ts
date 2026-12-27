@@ -3,8 +3,9 @@ import { DAYS, grade } from './made-up-day.ts';
 import { HELD_OUT } from './held-out-day.ts';
 import { testConfig } from './helpers.ts';
 import { dayParts } from '../src/evidence.ts';
-import { choose, type Draft, type Dropped, readPart } from '../src/notes.ts';
+import { choose, type Draft, type Dropped, inParallel, readPart } from '../src/notes.ts';
 import { openModel, place, pull, wake } from '../src/ollama.ts';
+import { isRemote, openRemote } from '../src/openrouter.ts';
 import { DEFAULT_MODEL } from '../src/config.ts';
 import { dayRange } from '../src/time.ts';
 
@@ -12,12 +13,13 @@ const args = process.argv.slice(2);
 const name = args.find((a) => !a.startsWith('-')) ?? DEFAULT_MODEL;
 const only = Number(args.find((a) => a.startsWith('--day='))?.slice(6)) || 0;
 const signal = new AbortController().signal;
-const close = await wake();
+const remote = isRemote(name);
+const close = remote ? async () => {} : await wake();
 let ok = true;
 try {
   if (args.includes('--download')) await pull(name, (x) => process.stdout.write(`\rDownloading ${name} ${Math.floor(x * 100)}% `), signal).then(() => console.log());
-  const where = args.includes('--cpu') ? 'cpu' : await place();
-  const model = await openModel(name, where, signal);
+  const where = remote ? 'gpu' : args.includes('--cpu') ? 'cpu' : await place();
+  const model = remote ? await openRemote(name, signal) : await openModel(name, where, signal);
   // The held out day stands alone, so its answers never show up while somebody is tuning.
   const days = args.includes('--held-out') ? [{ n: 0, day: HELD_OUT }] : DAYS.map((day, i) => ({ n: i + 1, day }));
   for (const { n, day } of days) {
@@ -28,7 +30,7 @@ try {
     const began = Date.now();
     const dropped: Dropped[] = [];
     const drafts: Draft[] = [];
-    for (const p of parts) drafts.push(...await readPart(model, p, dropped));
+    drafts.push(...(await inParallel(parts, remote ? 6 : 1, (p) => readPart(model, p, dropped))).flat());
     const notes = await choose(model, drafts);
 
     console.log(`\nMade up day ${n || 'held out'}`);
@@ -47,9 +49,10 @@ try {
     const found = new Set([...marks, ...spare].map((m) => m.fact).filter(Boolean)).size;
     const pass = marks.length >= 8 && right / marks.length >= 0.9 && !lies;
     ok &&= pass;
-    console.log(`\nDay ${n || 'held out'}, ${name} on the ${where}: ${right} of ${marks.length} right, ${lies} made up, ${found} of ${day.facts.length} facts found, ${parts.length} parts, ${Math.round((Date.now() - began) / 1000)} s. ${pass ? 'Good' : 'Not yet'}`);
+    console.log(`\nDay ${n || 'held out'}, ${name} ${remote ? 'on OpenRouter' : `on the ${where}`}: ${right} of ${marks.length} right, ${lies} made up, ${found} of ${day.facts.length} facts found, ${parts.length} parts, ${Math.round((Date.now() - began) / 1000)} s. ${pass ? 'Good' : 'Not yet'}`);
   }
   await model.release();
+  if ('cost' in model) console.log(`\nCost: ${(model.cost() * 100).toFixed(2)} cents`);
 } finally {
   await close();
 }

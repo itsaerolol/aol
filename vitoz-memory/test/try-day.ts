@@ -1,5 +1,6 @@
 // Shows what the AI pulls out of your own recordings, before anything is installed.
-// Reads only. Nothing is saved in Vitoz Memory, and nothing leaves this PC.
+// Reads only. Nothing is saved in Vitoz Memory. With a model from Ollama, nothing leaves this PC.
+// With an openrouter/ model, the text of the day goes to OpenRouter, so it also needs --send-my-text. Pictures and sound never go.
 // Usage: node test/try-day.ts 2026-12-26 [model] [--cpu]
 // The proof for each note goes into a file in the temp folder. Never put that file, or this output, in the repo.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -8,8 +9,9 @@ import { join } from 'node:path';
 import { type Config, DEFAULT_MODEL, defaults, homeDir } from '../src/config.ts';
 import { dayParts } from '../src/evidence.ts';
 import { games, habits } from '../src/habits.ts';
-import { choose, type Draft, type Dropped, KINDS, kindOf, readPart } from '../src/notes.ts';
-import { openModel, place, wake } from '../src/ollama.ts';
+import { choose, type Draft, type Dropped, inParallel, KINDS, kindOf, readPart } from '../src/notes.ts';
+import { NotReady, openModel, place, wake } from '../src/ollama.ts';
+import { isRemote, openRemote } from '../src/openrouter.ts';
 import { dayKey, dayRange } from '../src/time.ts';
 
 const args = process.argv.slice(2);
@@ -19,26 +21,28 @@ const saved = JSON.parse(readFileSync(join(homeDir(), 'config.json'), 'utf8').re
 const config: Config = { ...defaults(), ...saved };
 const [from, end] = dayRange(day);
 const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+if (isRemote(name) && !args.includes('--send-my-text')) { console.log('This would send the text of your day to OpenRouter. Add --send-my-text if you want that.'); process.exit(1); }
 const signal = new AbortController().signal;
 
-const close = await wake();
+const remote = isRemote(name);
+const close = remote ? async () => {} : await wake();
 try {
-  const where = args.includes('--cpu') ? 'cpu' : await place();
+  const where = remote ? 'gpu' : args.includes('--cpu') ? 'cpu' : await place();
   const parts = await dayParts(config, from, Math.min(end, Date.now()));
   const items = parts.reduce((n, p) => n + p.items.length, 0);
-  console.log(`${day}: ${items} records in ${parts.length} parts, ${name} on the ${where}`);
-  const model = await openModel(name, where, signal);
+  console.log(`${day}: ${items} records in ${parts.length} parts, ${name} ${remote ? 'on OpenRouter' : `on the ${where}`}`);
+  const model = remote ? await openRemote(name, signal) : await openModel(name, where, signal);
   const began = Date.now();
   const drafts: Draft[] = [];
   const dropped: Dropped[] = [];
   let missed = 0;
-  for (const [i, p] of parts.entries()) {
-    try { drafts.push(...await readPart(model, p, dropped)); } catch (e) { missed++; console.log(`part ${i + 1} failed: ${(e as Error).message}`); }
-  }
+  drafts.push(...(await inParallel(parts, remote ? 6 : 1, (p, i) => readPart(model, p, dropped)
+    .catch((e) => { if (e instanceof NotReady) throw e; missed++; console.log(`part ${i + 1} failed: ${(e as Error).message}`); return [] as Draft[]; }))).flat());
   const notes = await choose(model, drafts);
   const h = habits(config, from, Math.min(end, Date.now()));
   const played = h ? await games(model, h.apps, h.titles) : [];
   await model.release();
+  if ('cost' in model) console.log(`Cost: ${(model.cost() * 100).toFixed(2)} cents`);
 
   const NAMES = { once: 'ONE-OFF', ongoing: 'ONGOING', about: 'ABOUT YOU' };
   const lines = (list: Draft[], proof: boolean) => KINDS.flatMap((g) => {

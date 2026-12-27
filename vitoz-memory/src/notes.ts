@@ -301,6 +301,14 @@ export async function readPart(model: Model, part: Part, dropped: Dropped[] = []
   return kept;
 }
 
+/** A model on this PC takes one part at a time. One on the internet can take several. The order stays. */
+export async function inParallel<T, R>(list: T[], n: number, run: (x: T, i: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (next < list.length) { const i = next++; out[i] = await run(list[i], i); } }));
+  return out;
+}
+
 const wordsOf = (s: string) => new Set(plain(s).split(' ').filter((w) => w.length > 2 && !SMALL.has(w)));
 export function alike(a: string, b: string): boolean {
   const [x, y] = [wordsOf(a), wordsOf(b)];
