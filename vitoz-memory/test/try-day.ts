@@ -1,0 +1,55 @@
+// Shows what the AI pulls out of your own recordings, before anything is installed.
+// Reads only. Nothing is saved in Vitoz Memory, and nothing leaves this PC.
+// Usage: node test/try-day.ts 2026-12-26 [model] [--cpu]
+// The proof for each note goes into a file in the temp folder. Never put that file, or this output, in the repo.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { type Config, DEFAULT_MODEL, defaults, homeDir } from '../src/config.ts';
+import { dayParts } from '../src/evidence.ts';
+import { choose, type Draft, type Dropped, GROUPS, readPart } from '../src/notes.ts';
+import { openModel, place, wake } from '../src/ollama.ts';
+import { dayKey, dayRange } from '../src/time.ts';
+
+const args = process.argv.slice(2);
+const day = args.find((a) => /^\d{4}-\d\d-\d\d$/.test(a)) ?? dayKey(Date.now());
+const name = args.find((a) => !a.startsWith('-') && a !== day) ?? DEFAULT_MODEL;
+const saved = JSON.parse(readFileSync(join(homeDir(), 'config.json'), 'utf8').replace(/^\uFEFF/, '')) as Partial<Config>;
+const config: Config = { ...defaults(), ...saved };
+const [from, end] = dayRange(day);
+const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const signal = new AbortController().signal;
+
+const close = await wake();
+try {
+  const where = args.includes('--cpu') ? 'cpu' : await place();
+  const parts = await dayParts(config, from, Math.min(end, Date.now()));
+  const items = parts.reduce((n, p) => n + p.items.length, 0);
+  console.log(`${day}: ${items} records in ${parts.length} parts, ${name} on the ${where}`);
+  const model = await openModel(name, where, signal);
+  const began = Date.now();
+  const drafts: Draft[] = [];
+  const dropped: Dropped[] = [];
+  let missed = 0;
+  for (const [i, p] of parts.entries()) {
+    try { drafts.push(...await readPart(model, p, dropped)); } catch (e) { missed++; console.log(`part ${i + 1} failed: ${(e as Error).message}`); }
+  }
+  const notes = await choose(model, drafts);
+  await model.release();
+
+  const lines = (list: Draft[], proof: boolean) => GROUPS.flatMap((g) => {
+    const mine = list.filter((n) => n.group === g);
+    return mine.length ? ['', g, ...mine.flatMap((n) => [
+      `- ${n.text}  (${n.proofs[0] ? clock(n.proofs[0].start) : 'no time'})`,
+      ...(proof ? n.proofs.map((p) => `    proof, ${p.source} ${p.app ?? ''} ${p.site ?? ''}: ${p.quote}`) : []),
+    ])] : [];
+  });
+  const spare = drafts.filter((d) => !notes.some((n) => n.text === d.text));
+  console.log(['', 'PICKED', ...lines(notes, false), '', `PROVEN, NOT PICKED: ${spare.length}`, ...lines(spare, false)].join('\n'));
+  const file = join(tmpdir(), `vitoz-try-${day}.txt`);
+  writeFileSync(file, [`${day}, made by ${name}`, 'PICKED', ...lines(notes, true), '', 'PROVEN, NOT PICKED', ...lines(spare, true), '', 'THROWN OUT', ...dropped.map((d) => `- ${d.note}  (${d.why})`)].join('\n'), { mode: 0o600 });
+  console.log(`\n${notes.length} picked, ${spare.length} proven but not picked, ${dropped.length} thrown out, ${missed} parts missed, ${Math.round((Date.now() - began) / 1000)} s`);
+  console.log(`Proof is in ${file}`);
+} finally {
+  await close();
+}
