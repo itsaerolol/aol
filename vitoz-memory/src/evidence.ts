@@ -85,13 +85,13 @@ const clean = (config: Config, text: string) => scrub(text) === text && !touches
 const MAX_SHOTS = 600;
 
 type Row = {
-  id: number; pic: number; look: number | null; timestamp: string; app_name: string | null; window_name: string | null; browser_url: string | null;
+  id: number; pic: number; look: string | null; timestamp: string; app_name: string | null; window_name: string | null; browser_url: string | null;
   capture_trigger: string | null; document_path: string | null; text: string | null;
 };
-type Visit = Item & { lines: string[]; seen: number[]; frames: number[]; shots: Shot[]; size: number; last: number | null };
+type Visit = Item & { lines: string[]; seen: number[]; frames: number[]; shots: Shot[]; size: number; last: string | null };
 
 function screens(raw: DatabaseSync, from: number, to: number, config: Config, projects: Projects, seen: Set<string>): Item[] {
-  const rows = raw.prepare(`SELECT id, (snapshot_path IS NOT NULL OR video_chunk_id IS NOT NULL) AS pic, content_hash AS look, timestamp, app_name, window_name, browser_url, capture_trigger, document_path,
+  const rows = raw.prepare(`SELECT id, (snapshot_path IS NOT NULL OR video_chunk_id IS NOT NULL) AS pic, CAST(content_hash AS TEXT) AS look, timestamp, app_name, window_name, browser_url, capture_trigger, document_path,
     COALESCE(NULLIF(full_text, ''), accessibility_text, '') AS text FROM frames
     WHERE timestamp >= ? AND timestamp < ? AND COALESCE(focused, 1) = 1 ORDER BY timestamp, id`).all(iso(from), iso(to)) as unknown as Row[];
   const visits = new Map<string, Visit>();
