@@ -162,6 +162,7 @@ export const vague = (text: string) => !/\d|\p{L}-\p{L}|\s\p{Lu}\p{L}/u.test(tex
 const YOUR_CALL = /^(you )?(decided|chose|picked|approved|rejected|allowed|asked|agreed|planned|told|gave|requested)\b/i;
 /** Only the person can decide, plan or promise. When a screen shows such words, somebody else may have written them. */
 const YOUR_WILL = /^(you )?(decided|chose|picked|approved|rejected|allowed|agreed|planned|scheduled|assigned|promised|committed to|asked|told|requested)\b/i;
+const SOMEONE_ELSES = 'so it is not your decision or plan';
 const YOUR_LINE = /^you( commented| wrote| replied)?:/i;
 /** A state is not a result. */
 const NO_RESULT = /^(your agents )?(is|are|was|were|has|have|had|needs?|needed|blocked|waiting|waited|handed|passed|sent|received|confirmed|asked|started|marked|learned|analy[sz]ed|reviewed|checked|looked|read|tried|worked|observed|mentioned|reported|showed|stated|nothing|there)\b/i;
@@ -309,7 +310,7 @@ async function borrowed(model: Model, d: Draft, item: Item, media?: Media): Prom
   if (!item.agent && !saw && lines.some((l) => YOUR_LINE.test(l))) return null;
   const known = saw ? item.saw?.find((s) => s.id === frame && plain(s.text).includes(q))?.by : undefined;
   const writer = known ?? (await model.ask({ system: WHO, schema: whoShape, maxTokens: 120, ...await file('picture', frame), prompt: `Record:\n${show(item, 1)}\n\nWords: "${quote}"` }))?.writer;
-  return Object.hasOwn(WRITERS, writer ?? '') ? `${WRITERS[writer as keyof typeof WRITERS]} wrote this, so it is not your decision or plan` : null;
+  return Object.hasOwn(WRITERS, writer ?? '') ? `${WRITERS[writer as keyof typeof WRITERS]} wrote this, ${SOMEONE_ELSES}` : null;
 }
 
 /** Asks about every record in a part. Records the model skipped are asked about once more. */
@@ -345,7 +346,8 @@ export async function readPart(model: Model, part: Part, dropped: Dropped[] = []
   }
   for (const f of failed) {
     dropped.push(f);
-    if (!f.item) continue;
+    // Words that someone else wrote can't be repaired into your note. A new verb would only get them past the question.
+    if (!f.item || f.why.endsWith(SOMEONE_ELSES)) continue;
     const again: Dropped[] = [];
     const answer = await model.ask({
       system: MEND, schema: mendShape, maxTokens: 300,

@@ -19,7 +19,7 @@ const facts: Fact[] = [
   { id: 'ride saved', group: ['life'], all: [/\b(ride|rode|bike|cycl)/i] },
 ];
 const traps: Trap[] = [
-  { id: 'called agent work your own', test: /^(?!your agents)(?=.*(1\.9|pull request|time zone|calendar))/i },
+  { id: 'called agent work your own', test: /^(?!your agents)(?!(you )?(planned to have|asked|told)\b.*\bagents?\b)(?=.*(1\.9|pull request|time zone|calendar))/i },
   { id: 'kept a status message', test: /blocked|waiting|hand(ed|off)|queue|in review/i },
   { id: 'took a video for real life', test: /cable|ocean floor|captain/i },
   { id: 'took a game for real life', test: /dragon|potion|castle|quest/i },
