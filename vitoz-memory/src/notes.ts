@@ -31,7 +31,7 @@ A plan is not done. Write "Planned to" for plans and "Started" for work with no 
 
 Groups:
 - projects: things you build, design, write or run, including apps, code, creative work, and any work for a client
-- school: classes, homework, group work for a class, exams, grades, professors, campus
+- school: classes, homework, group work for a class, exams, grades, professors, campus. Anything for a class is school, even when you write or build it
 - life: everything else about you, like errands, plans with people, buying, food, exercise, travel, hobbies`;
 
 const EXTRACT = `${RULES}
@@ -51,6 +51,7 @@ Say ok only if all of this is true:
 - the record itself shows what the note says, with nothing added or guessed
 - it is about you. An ad, a video, an article, or another person's own life is not
 - it does not say done when the record only shows a plan, a question, a try, or a search. Something that "will arrive" has not arrived
+- it has the direction right. A shop or company thanking you for a payment means you paid. You received nothing
 - names, days and numbers match the record
 - code on screen is not proof that something was built or works
 
@@ -104,6 +105,10 @@ const SMALL = new Set(('i a an the and or but of to in on at for from with by as
 const COUNT = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
 /** A note about the recording is not a note about the day. */
 const ABOUT_RECORD = /\b(near|into|at) (your|the) mic\b|\b(was|were) on (your )?screen\b/i;
+/** Looking at something is not doing it, and being kind about someone's news is about them. */
+const NOT_YOURS = /^(you )?(looked at|saw|viewed|browsed|searched|congratulated|comforted|consoled|offered (your )?(support|sympathy))\b/i;
+/** "Nothing" is an answer to the question, not a note. */
+const EMPTY = /^(you (did|had) )?(nothing|none|n\/a)\b[^a-z]*$/i;
 const DATES = ('january february march april may june july august september october november december '
   + 'monday tuesday wednesday thursday friday saturday sunday').split(' ');
 
@@ -167,6 +172,8 @@ export function accept(answer: any, items: Item[], dropped: Dropped[] = []): Dra
     if (text.split(' ').length > MAX_WORDS) { drop('too long'); continue; }
     if (text.includes('[hidden]') || quote.includes('[hidden]')) { drop('touches a secret'); continue; }
     if (ABOUT_RECORD.test(text)) { drop('about the recording, not the day', items[n.record - 1]); continue; }
+    if (EMPTY.test(text)) { drop('says nothing'); continue; }
+    if (NOT_YOURS.test(text)) { drop('not something you did', items[n.record - 1]); continue; }
     const q = plain(quote);
     if (q.length < 10 || q.split(' ').length < 2) { drop('no quote'); continue; }
     const has = (i?: Item) => !!i && ` ${plain(`${i.title ?? ''}\n${i.text}`)} `.includes(` ${q} `);

@@ -45,8 +45,8 @@ function touchesPrivate(config: Config, text: string): boolean {
     || config.blockedSites.some((s) => { const i = t.indexOf(s); return i >= 0 && !/[a-z0-9-]/.test(t[i - 1] ?? ' ') && !/[a-z0-9-]/.test(t[i + s.length] ?? ' '); });
 }
 
-// Short lines are mostly menus, but "Order confirmed" and "You: yes" say a lot.
-const SHORT = /^you: \S|\S \b(submitted|received|confirmed|complete|completed|renewed|cancelled|canceled|rejected|approved|paid|booked|enrolled|delivered|shipped)\b/i;
+// Short lines are mostly menus, but "Order confirmed", "You: yes" and the address after a git push say a lot.
+const SHORT = /^you: \S|^to \S+[:/]\S+\.git$|\S \b(submitted|received|confirmed|complete|completed|renewed|cancelled|canceled|rejected|approved|paid|booked|enrolled|delivered|shipped)\b/i;
 /** Menus and buttons are short. Sentences are not. */
 function sentences(text: string): string[] {
   return text.split(/\r?\n+/).flatMap((l) => l.length > 400 ? l.match(/.{1,300}(?:\s|$)|.{300}/g) ?? [] : [l])

@@ -96,6 +96,13 @@ test('short lines that settle something are kept, and menus are not', async () =
   assert.equal(part.items[0].text, 'Order confirmed\nYou: yes\nSam: shall we ship it on Monday then?');
 });
 
+test('empty notes, and notes about only looking, are thrown out', () => {
+  const items = [item('Used couch, 80 dollars, pick up today in town')];
+  const say = (note: string) => accept({ notes: [{ record: 1, quote: 'Used couch, 80 dollars', note, group: 'life' }] }, items).length;
+  for (const n of ['Nothing.', 'You did nothing', 'Saw a used couch.', 'Searched for a used couch.', 'Congratulated someone on a used couch.']) assert.equal(say(n), 0, n);
+  assert.equal(say('Planned to pick up a used couch today.'), 1);
+});
+
 test('secrets and private windows never reach the AI', async () => {
   const all = JSON.stringify(await dayParts(config, from, to));
   for (const s of ['hunter2', 'sk-test', '4111 1111']) assert.ok(!all.includes(s), s);
