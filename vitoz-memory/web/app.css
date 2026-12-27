@@ -129,6 +129,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 90px; }
 .times { display: flex; align-items: center; gap: 8px; }
 input[type=time], input[type=text], select, textarea { height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 textarea { display: block; width: 100%; height: auto; margin-top: 7px; padding: 8px 10px; resize: vertical; line-height: 1.5; }
+.rows > .field { padding: 12px 0 14px; }
 .field { display: block; } .field + .field, #project-rows + .field { margin-top: 14px; }
 .hint { color: var(--soft); margin: 0 0 8px; overflow-wrap: anywhere; }
 .project { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px; }
