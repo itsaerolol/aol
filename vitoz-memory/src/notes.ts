@@ -59,7 +59,7 @@ const EXTRACT = `${RULES}
 Each note is one plain sentence of at most 20 words. Start with a past tense verb, like "Fixed", "Planned to", "Decided", "Ordered" or "Learned that", or with "Your agents" for their work. Name the thing itself. A note that could be about anything is useless. Use names, months and days exactly as written in that same record. Do not borrow a name from another record. Add no reasons, numbers, months or names that the record does not show.
 Answer for every record, in order, and skip none. For each one:
 1. "record": its number.
-2. "shows": at most 12 words on what it shows about you. Say what you did, sent, fixed, handed in, bought, booked, chose, agreed to or promised, or what someone told you to remember. If it shows none of that, write "nothing".
+2. "shows": at most 12 words on what it shows about you. Say what you did, played, sent, fixed, handed in, bought, booked, chose, agreed to or promised, or what someone told you to remember. If it shows none of that, write "nothing".
 3. "notes": the notes that it proves, up to ${PER_RECORD}. One record can hold several separate things, above all speech and chats. Use [] for "nothing".
 For each note, first copy the proof: 4 to 25 words copied letter for letter from that record. Then write the note that those words prove.
 Answer in JSON only: {"records":[{"record":1,"shows":"a news page","notes":[]},{"record":2,"shows":"you did one thing and planned another","notes":[{"quote":"words copied from record 2","note":"the first note","group":"projects","kind":"ongoing"},{"quote":"other words copied from record 2","note":"the second note","group":"life","kind":"once"}]}]}`;
