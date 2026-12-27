@@ -74,6 +74,8 @@ function offline() {
 
 /* Notes */
 const KINDS = [['once', 'One-off'], ['ongoing', 'Ongoing'], ['about', 'About you']];
+const TOPICS = { work: 'Work', school: 'School', food: 'Food', music: 'Music', games: 'Games', shows: 'Shows', people: 'People', shopping: 'Shopping', health: 'Health', home: 'Home', travel: 'Travel', money: 'Money', hobby: 'Hobby' };
+const whenOf = (date) => { const d = new Date(date.length > 10 ? date : `${date}T12:00`); return d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', ...(date.length > 10 ? { hour: 'numeric', minute: '2-digit' } : {}) }); };
 const GROUPS = { projects: 'Project', life: 'Daily life', school: 'School' };
 const FROM = { screen: 'On your screen', mic: 'Spoken near your mic', pc: 'Said by someone on a call' };
 const SIZES = { 'gemma4:e4b': 'about 6.6 GB', 'gemma4:e2b': 'about 4.6 GB' };
@@ -144,7 +146,7 @@ function showNotes(d) {
         const li = el('li');
         const pairs = x.proofs.map((p, i) => proofOf(x, p, i));
         const chips = el('div', 'chips');
-        chips.append(el('span', 'tag', GROUPS[x.group]), ...pairs.map(([c]) => c));
+        chips.append(el('span', 'tag', x.parts ? TOPICS[x.parts.topic] ?? GROUPS[x.group] : GROUPS[x.group]), ...(x.parts?.date ? [el('span', 'tag when', whenOf(x.parts.date))] : []), ...pairs.map(([c]) => c));
         li.append(el('p', '', x.text), chips, ...pairs.map(([, b]) => b));
         return li;
       }));

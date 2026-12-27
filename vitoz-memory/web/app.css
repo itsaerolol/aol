@@ -124,6 +124,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 90px; }
 .meter { height: 5px; border-radius: 99px; background: var(--raised); overflow: hidden; }
 .meter i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .5s var(--ease); }
 
+.tag.when { color: var(--accent); font-variant-numeric: tabular-nums; }
 .tag { align-self: center; color: var(--soft); font-size: 12px; }
 #songs-card { margin-bottom: 12px; }
 .songs, .rank { list-style: none; margin: 0; padding: 0; }

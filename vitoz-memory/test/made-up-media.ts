@@ -1,6 +1,6 @@
 // Made up pictures, sound, video and files, each with an answer key. Nothing here is real.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Input } from '../src/senses.ts';
 import { findFfmpeg } from './helpers.ts';
@@ -33,17 +33,23 @@ const here = join(import.meta.dirname, 'media');
 const b64 = (file: string) => readFileSync(file).toString('base64');
 
 /** Speaks a line with the voice built into Windows, or espeak elsewhere, as 16 kHz mono sound. */
-function speak(line: string, out: string) {
+export type Voice = 'me' | 'far' | 'speakers';
+export function speak(line: string, out: string, voice: Voice = 'me') {
   if (process.platform === 'win32') {
     const script = `Add-Type -AssemblyName System.Speech
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
 $f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+if ($env:VOICE -ne 'me') { try { $s.SelectVoiceByHints([System.Speech.Synthesis.VoiceGender]::Male) } catch {} } elseif ($env:VOICE) { try { $s.SelectVoiceByHints([System.Speech.Synthesis.VoiceGender]::Female) } catch {} }
 $s.SetOutputToWaveFile($env:OUT_FILE, $f); $s.Speak($env:SAY); $s.Dispose()`;
-    execFileSync('powershell', ['-NoProfile', '-Command', script], { windowsHide: true, env: { ...process.env, OUT_FILE: out, SAY: line } });
+    execFileSync('powershell', ['-NoProfile', '-Command', script], { windowsHide: true, env: { ...process.env, OUT_FILE: `${out}.raw.wav`, SAY: line, VOICE: voice } });
   } else {
-    execFileSync('espeak-ng', ['-s', '145', '-w', `${out}.raw.wav`, line]);
-    execFileSync(findFfmpeg()!, ['-y', '-loglevel', 'error', '-i', `${out}.raw.wav`, '-ar', '16000', '-ac', '1', out]);
+    execFileSync('espeak-ng', ['-s', '145', '-v', voice === 'me' ? 'en-us+f3' : 'en-us+m3', '-w', `${out}.raw.wav`, line]);
   }
+  // Someone across the room, or a video on the speakers, is softer, duller and echoes a little.
+  const room = { me: [], far: ['-af', 'volume=0.3,lowpass=f=2200,aecho=0.8:0.6:60:0.35'], speakers: ['-af', 'volume=0.45,lowpass=f=3200,aecho=0.8:0.5:35:0.25'] }[voice];
+  const ffmpeg = findFfmpeg();
+  if (ffmpeg) execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', `${out}.raw.wav`, ...room, '-ar', '16000', '-ac', '1', out], { windowsHide: true });
+  else copyFileSync(`${out}.raw.wav`, out);
 }
 
 /** Eight seconds of soft hiss and hum. */

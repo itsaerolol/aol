@@ -1,7 +1,8 @@
 // Shows what the AI pulls out of your own recordings, before anything is installed.
 // Reads only. Nothing is saved in Vitoz Memory. With a model from Ollama, nothing leaves this PC.
 // With an openrouter/ model, the text, pictures, sound and clips of the day go to OpenRouter, so it also needs --send-my-day.
-// Usage: node test/try-day.ts 2026-12-26 [model] [--cpu]
+// Usage: node test/try-day.ts 2026-12-26 [model] [--cpu] [--budget=5]
+// The budget is in dollars and counts everything spent so far, the tuning rounds too.
 // The proof for each note goes into a file in the temp folder. Never put that file, or this output, in the repo.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,11 +10,13 @@ import { join } from 'node:path';
 import { type Config, DEFAULT_MODEL, defaults, homeDir } from '../src/config.ts';
 import { dayParts, inParallel } from '../src/evidence.ts';
 import { games, habits } from '../src/habits.ts';
+import { addParts } from '../src/parts.ts';
 import { Media } from '../src/media.ts';
 import { choose, type Draft, type Dropped, KINDS, kindOf, readPart } from '../src/notes.ts';
 import { NotReady, openModel, place, wake } from '../src/ollama.ts';
 import { isRemote, openRemote } from '../src/openrouter.ts';
 import { sensesOf } from '../src/senses.ts';
+import { readPast, savePast } from './score.ts';
 import { dayKey, dayRange } from '../src/time.ts';
 
 const args = process.argv.slice(2);
@@ -25,12 +28,16 @@ const [from, end] = dayRange(day);
 const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 if (isRemote(name) && !args.includes('--send-my-day')) { console.log('This would send the text, pictures, sound and clips of your day to OpenRouter. Add --send-my-day if you want that.'); process.exit(1); }
 const signal = new AbortController().signal;
+const budget = Number(args.find((a) => a.startsWith('--budget='))?.slice(9)) || 5;
+const past = readPast();
 
 const remote = isRemote(name);
+let spent = () => 0;
 const close = remote ? async () => {} : await wake();
 try {
   const where = remote ? 'gpu' : args.includes('--cpu') ? 'cpu' : await place();
-  const model = remote ? await openRemote(name, signal) : await openModel(name, where, signal);
+  const model = remote ? await openRemote(name, signal, undefined, budget - past.spent) : await openModel(name, where, signal);
+  if ('cost' in model) spent = model.cost;
   const media = new Media(config);
   const kept = new Map<string, any>();
   const senses = model.senses && media.ready ? sensesOf(model, media, { get: (k) => kept.get(k), set: (k, v) => { kept.set(k, v); } }, 6) : undefined;
@@ -45,7 +52,7 @@ try {
   let missed = 0;
   drafts.push(...(await inParallel(parts, remote ? 6 : 1, (p, i) => readPart(model, p, dropped, media)
     .catch((e) => { if (e instanceof NotReady) throw e; missed++; console.log(`part ${i + 1} failed: ${(e as Error).message}`); return [] as Draft[]; }))).flat());
-  const notes = await choose(model, drafts);
+  const notes = await addParts(model, await choose(model, drafts));
   const h = habits(config, from, Math.min(end, Date.now()));
   const played = h ? await games(model, h.apps, h.titles) : [];
   await model.release();
@@ -56,6 +63,7 @@ try {
     const mine = list.filter((n) => kindOf(n) === g);
     return mine.length ? ['', NAMES[g], ...mine.flatMap((n) => [
       `- ${n.text}  (${n.group}, ${n.proofs[0] ? [clock(n.proofs[0].start), n.proofs[0].source === 'screen' ? n.proofs[0].app : n.proofs[0].source].join(', ') : 'no time'})`,
+      ...(n.parts ? [`    ${[n.parts.topic, n.parts.stand, n.parts.who.join(' and '), n.parts.where, n.parts.things.join(' and '), n.parts.when && `${n.parts.when} = ${n.parts.date ?? 'no date'}`].filter(Boolean).join(', ')}`] : []),
       ...(proof ? n.proofs.map((p) => `    proof, ${p.source} ${p.app ?? ''} ${p.site ?? ''}: ${p.quote}`) : []),
     ])] : [];
   });
@@ -75,5 +83,6 @@ try {
   console.log(`\n${notes.length} picked, ${spare.length} proven but not picked, ${dropped.length} thrown out, ${missed} parts missed, ${Math.round((Date.now() - began) / 1000)} s`);
   console.log(`Proof is in ${file}`);
 } finally {
+  if (spent()) { past.spent += spent(); savePast(past); console.log(`All runs together: ${past.spent.toFixed(2)} of ${budget} dollars`); }
   await close();
 }

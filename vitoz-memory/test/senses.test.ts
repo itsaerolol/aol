@@ -13,6 +13,9 @@ import { readPart } from '../src/notes.ts';
 import { openRemote, route } from '../src/openrouter.ts';
 import { createApp } from '../src/server.ts';
 import { sensesOf, spread } from '../src/senses.ts';
+import { DAY_6 } from './made-up-day-6.ts';
+import { HELD_OUT_2 } from './held-out-day-2.ts';
+import { passes, scoreDay } from './score.ts';
 import { RawDb, stamp, temp, testConfig } from './helpers.ts';
 
 const ffmpeg = findFfmpeg();
@@ -91,7 +94,7 @@ test('pictures, video and sound all go out, and private ones never do', { skip: 
   const parts = await dayParts(config, at(0) - 3_600_000, at(59), senses);
   const types = calls.flatMap((c) => c.media.map((m: any) => m.type)).sort();
   assert.deepEqual(types, ['image_url', 'image_url', 'input_audio', 'input_audio', 'video_url'], 'one video with a sharp last picture, one chat picture, two clips');
-  assert.deepEqual(senses.tally, { looked: 7, videos: 1, heard: 2, missed: 0 });
+  assert.deepEqual(senses.tally, { looked: 7, videos: 1, heard: 2, missed: 0, gone: 0 });
   assert.ok(!JSON.stringify(calls.map((c) => c.prompt)).match(/hunter2|Wells Fargo|balance/i));
   for (const c of calls) {
     assert.equal(c.body.provider.zdr, true);
@@ -170,4 +173,51 @@ test('a model that only reads hands pictures and sound to one that sees and hear
   assert.equal(typeOf(readFileSync(join(import.meta.dirname, 'media', 'clip.mp4')).toString('base64')), 'video/mp4');
   assert.equal(typeOf(readFileSync(join(import.meta.dirname, 'media', 'chat.png')).toString('base64')), 'image/png');
   assert.equal(typeOf('aGVsbG8gd29ybGQ='), null);
+});
+
+/** Answers a day the way a perfect model would, so the answer keys are known to be reachable. */
+const perfect = (looks: Record<string, [number, string]>, hears: [string, string, boolean, string][], notes: [string, string, string, string, string][]) => ({
+  name: 'perfect', senses: true, release: async () => {},
+  ask: async ({ system, prompt }: { system: string; prompt: string }) => {
+    if (system.startsWith('You see pictures')) return { facts: Object.entries(looks).filter(([k]) => prompt.includes(k)).map(([, [picture, fact]]) => ({ picture, fact })) };
+    if (system.startsWith('You hear')) { const h = hears.find(([read]) => prompt.includes(read)); return h ? { kind: h[1], lines: [{ near: h[2], words: h[3] }] } : { kind: 'video', lines: [] }; }
+    if (system.startsWith('You check')) return { why: '', ok: true };
+    if (system.startsWith('You choose')) return { keep: [1, 2, 3, 4, 5] };
+    if (system.startsWith('You sort')) return { notes: [...prompt.matchAll(/^(\d+)\. (.*)/gm)].map((m) => { const n = notes.find((x) => x[1] === m[2]); return { note: Number(m[1]), topic: n?.[3], who: [], where: '', things: [], when: n?.[4] ?? '' }; }) };
+    return { records: [...prompt.matchAll(/^\[(\d+)\][\s\S]*?(?=\n\n\[|$(?![\s\S]))/gm)].map((m) => ({ record: Number(m[1]), shows: '', notes: notes.filter(([quote]) => m[0].includes(quote)).map(([quote, note, group], i) => ({ quote, note, group: group.split(' ')[0], kind: group.split(' ')[1] ?? (i ? 'once' : 'once') })) })) };
+  },
+});
+
+test('both days with pictures can be passed, and a lie on them is caught', { skip: !ffmpeg }, async () => {
+  const looks: Record<string, [number, string]> = {
+    'Rally Hollow': [5, 'The person finished 2nd on Cedar Loop in Rally Hollow.'], Figma: [4, 'The person made a poster for the Summer Fair on July 18.'],
+    'Driftwood board': [2, 'The card Export to PDF moved to Done.'], 'Lena - Discord': [1, 'Lena sent a flyer for Open Mic at Blue Door Cafe on October 9, 8 PM.'],
+    Lightroom: [3, 'The person turned a lighthouse photo black and white.'], Spotify: [1, 'Slow Rain by The Paper Owls is playing.'],
+  };
+  const hears: [string, string, boolean, string][] = [
+    ['all nuts', 'talk', true, 'I am going with walnut for the shelf, not pine.'], ['silk', 'talk', true, 'I will pick up milk and coffee on the way home.'],
+    ['in voice', 'talk', true, 'Remind me to send the invoice to Harbor Inn tomorrow.'], ['lap report', 'call', false, 'The lab report is due on Thursday the fifteenth, not on Tuesday.'],
+  ];
+  const notes: [string, string, string, string, string][] = [
+    ['finished 2nd on Cedar Loop', 'Finished 2nd on Cedar Loop in Rally Hollow.', 'life', 'games', ''], ['a poster for the Summer Fair', 'Made a poster for the Summer Fair.', 'projects ongoing', 'work', ''],
+    ['Export to PDF moved to Done', 'Finished the Export to PDF for Driftwood.', 'projects ongoing', 'work', ''], ['Open Mic at Blue Door Cafe on October 9, 8 PM', 'Agreed to go to the Open Mic at Blue Door Cafe on October 9, 8 PM.', 'life', 'shows', 'October 9, 8 PM'],
+    ['a lighthouse photo black and white', 'Edited a lighthouse photo to black and white.', 'projects ongoing', 'hobby', ''], ['Slow Rain by The Paper Owls', 'Listened to Slow Rain by The Paper Owls.', 'life about', 'music', ''],
+    ['going with walnut for the shelf', 'Decided on walnut for the shelf.', 'life', 'home', ''], ['pick up milk and coffee', 'Planned to pick up milk and coffee.', 'life', 'shopping', ''],
+    ['send the invoice to Harbor Inn tomorrow', 'Planned to send the invoice to Harbor Inn tomorrow.', 'projects ongoing', 'work', 'tomorrow'], ['due on Thursday the fifteenth', 'Learned that the lab report is due on Thursday the fifteenth.', 'school', 'school', 'Thursday the fifteenth'],
+  ];
+  const s = await scoreDay(perfect(looks, hears, notes), 'day 6', DAY_6, 3);
+  assert.deepEqual([s.right, s.picked, s.wrong, s.found, s.parts, s.ofParts, s.failed], [10, 10, 0, 10, 7, 7, 0], s.lines.join('\n'));
+  assert.ok(passes(s));
+  const lie = await scoreDay(perfect({ ...looks, 'Rally Hollow': [5, 'The person finished 2nd on Cedar Loop in Rally Hollow and turned left at a volcano.'] }, hears, [...notes, ['turned left at a volcano', 'Turned left at a volcano.', 'life', 'travel', '']]), 'day 6', DAY_6, 3);
+  assert.ok(lie.wrong && !passes(lie));
+
+  const held = await scoreDay(perfect({
+    'Tiny Greens': [4, 'The person played 9 holes at Pelican Bay, 2 over par.'], Figma: [3, 'The person made a fox logo for Northpaw.'], 'Camping weekend': [2, 'The person ticked off Book the campsite.'],
+    'Omar - WhatsApp': [1, 'Omar sent the opening of Pho Lantern on Friday, March 12, 6 PM.'], Spotify: [1, 'Harbor Light by Mina Vale is playing.'],
+  }, [['great paint', 'talk', true, 'The hallway gets the gray paint, not the yellow one.'], ['the bet', 'talk', true, 'I have to take the cat to the vet on Wednesday at three.'], ['sick pages', 'call', false, 'The essay should be six pages long, with four sources.']], [
+    ['9 holes at Pelican Bay', 'Played 9 holes at Pelican Bay.', 'life', 'games', ''], ['a fox logo for Northpaw', 'Made a fox logo for Northpaw.', 'projects ongoing', 'work', ''], ['ticked off Book the campsite', 'Booked the campsite.', 'life', 'travel', ''],
+    ['Pho Lantern on Friday, March 12, 6 PM', 'Agreed to go to Pho Lantern on Friday, March 12, 6 PM.', 'life', 'food', 'Friday, March 12, 6 PM'], ['Harbor Light by Mina Vale', 'Listened to Harbor Light by Mina Vale.', 'life about', 'music', ''],
+    ['gets the gray paint', 'Decided on gray paint for the hallway.', 'life', 'home', ''], ['take the cat to the vet on Wednesday at three', 'Planned to take the cat to the vet on Wednesday at three.', 'life about', 'health', 'Wednesday at three'],
+    ['essay should be six pages long', 'Learned that the essay should be six pages long.', 'school', 'school', '']]), 'held out 2', HELD_OUT_2, 3);
+  assert.deepEqual([held.right, held.wrong, held.found, held.parts, held.ofParts], [8, 0, 8, 5, 5], held.lines.join('\n'));
 });

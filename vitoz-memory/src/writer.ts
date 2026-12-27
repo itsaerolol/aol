@@ -3,6 +3,7 @@ import type { Ledger } from './ledger.ts';
 import { dayParts, inParallel, type Part, type Senses } from './evidence.ts';
 import { games, habits, keep } from './habits.ts';
 import { choose, type Draft, type Dropped, readPart } from './notes.ts';
+import { addParts } from './parts.ts';
 import { Media } from './media.ts';
 import { sensesOf } from './senses.ts';
 import { findKey, isRemote, openRemote } from './openrouter.ts';
@@ -165,7 +166,7 @@ export class Writer {
         job.done++;
         return got ?? [];
       })).flat();
-      const notes = await choose(model, drafts);
+      const notes = await addParts(model, await choose(model, drafts));
       const h = habits(this.config, from, upto);
       const played = h ? await games(model, h.apps, h.titles) : [];
       job.stop.signal.throwIfAborted();

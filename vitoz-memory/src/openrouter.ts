@@ -53,7 +53,7 @@ export function strict(s: any): any {
 }
 
 export type Remote = Model & { cost: () => number; served: Map<string, number> };
-export async function openRemote(name: string, signal: AbortSignal, key = findKey()): Promise<Remote> {
+export async function openRemote(name: string, signal: AbortSignal, key = findKey(), limit = Infinity): Promise<Remote> {
   const model = name.slice(PREFIX.length);
   if (!mayUse(name)) throw new NotReady('cloud', 'That model may keep what it is sent. Pick another one.');
   if (!key) throw new NotReady('no-key', 'There is no OpenRouter key on this PC yet.');
@@ -93,6 +93,7 @@ export async function openRemote(name: string, signal: AbortSignal, key = findKe
         provider: { zdr: true, data_collection: 'deny', require_parameters: true, ignore: SKIP },
       };
       for (let n = 1; ; n++) {
+        if (spent >= limit) throw new NotReady('limit', 'The spending limit is reached.');
         const data = await send(body);
         spent += Number(data.usage?.cost) || 0;
         const by = `${data.model ?? first} at ${data.provider ?? 'unknown'}`;

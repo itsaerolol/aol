@@ -17,7 +17,7 @@ export type Model = { name: string; senses?: boolean; ask: (a: Ask) => Promise<a
 export type Place = 'gpu' | 'cpu';
 
 export class NotReady extends Error {
-  code: 'no-ollama' | 'no-model' | 'no-memory' | 'cloud' | 'no-key' | 'no-credit';
+  code: 'no-ollama' | 'no-model' | 'no-memory' | 'cloud' | 'no-key' | 'no-credit' | 'limit';
   constructor(code: NotReady['code'], message: string) { super(message); this.code = code; }
 }
 

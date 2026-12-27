@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Draft, Group, Kind, Proof } from './notes.ts';
+import type { Parts } from './parts.ts';
 import type { DayHabits } from './habits.ts';
 import { kindOf } from './notes.ts';
 import { DAY, dayKey, SEC } from './time.ts';
@@ -13,7 +14,7 @@ export type Block = {
   start: number; end: number; kind: 'active' | 'away';
   app: string; site: string | null; project: string | null; title: string | null;
 };
-export type Note = { id: number; group: Group; kind: Kind; text: string; proofs: Proof[] };
+export type Note = { id: number; group: Group; kind: Kind; text: string; proofs: Proof[]; parts: Parts | null };
 export type NoteDay = { day: string; whole: boolean; upto: number; model: string; made: number; missed: number };
 export type Song = { song: string; artist: string; app: string };
 export type Played = Song & { start: number; end: number };
@@ -58,6 +59,7 @@ export class Ledger {
     this.db.exec(SCHEMA);
     const columns = (this.db.prepare('PRAGMA table_info(notes)').all() as any[]).map((c) => c.name);
     if (!columns.includes('kind')) this.db.exec("ALTER TABLE notes ADD COLUMN kind TEXT NOT NULL DEFAULT ''");
+    if (!columns.includes('parts')) this.db.exec('ALTER TABLE notes ADD COLUMN parts TEXT');
     const has = (this.db.prepare('PRAGMA table_info(proofs)').all() as any[]).map((c) => c.name);
     for (const c of ['frame', 'clip', 'saw']) if (!has.includes(c)) this.db.exec(`ALTER TABLE proofs ADD COLUMN ${c} INTEGER`);
   }
@@ -154,10 +156,10 @@ export class Ledger {
   saveNotes(d: NoteDay, drafts: Draft[]) {
     this.tx(() => {
       this.db.prepare('DELETE FROM notes WHERE day=?').run(d.day);
-      const note = this.db.prepare('INSERT INTO notes(day,grp,text,model,made,kind) VALUES(?,?,?,?,?,?)');
+      const note = this.db.prepare('INSERT INTO notes(day,grp,text,model,made,kind,parts) VALUES(?,?,?,?,?,?,?)');
       const proof = this.db.prepare('INSERT INTO proofs(note,start,end,source,app,site,project,quote,frame,clip,saw) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
       for (const n of drafts) {
-        const id = note.run(d.day, n.group, n.text, d.model, d.made, kindOf(n)).lastInsertRowid;
+        const id = note.run(d.day, n.group, n.text, d.model, d.made, kindOf(n), n.parts ? JSON.stringify(n.parts) : null).lastInsertRowid;
         for (const p of n.proofs) proof.run(id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote, p.frame ?? null, p.clip ?? null, p.saw ? 1 : null);
       }
       this.db.prepare('INSERT OR REPLACE INTO note_days(day,whole,upto,model,made,missed) VALUES(?,?,?,?,?,?)').run(d.day, d.whole ? 1 : 0, d.upto, d.model, d.made, d.missed);
@@ -172,8 +174,8 @@ export class Ledger {
 
   notes(day: string): Note[] {
     const proofs = this.db.prepare('SELECT id,start,end,source,app,site,project,quote,frame,clip,saw FROM proofs WHERE note=? ORDER BY start');
-    return (this.db.prepare('SELECT id, grp, kind, text FROM notes WHERE day=? ORDER BY id').all(day) as any[])
-      .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p }; });
+    return (this.db.prepare('SELECT id, grp, kind, text, parts FROM notes WHERE day=? ORDER BY id').all(day) as any[])
+      .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p, parts: n.parts ? JSON.parse(n.parts) : null }; });
   }
 
   proof(id: number): { frame: number | null; clip: number | null } | null {

@@ -9,7 +9,9 @@ export const DAY_KEY = '2026-11-10';
 const at = (h: number, m = 0) => new Date(2026, 10, 10, h, m).getTime();
 
 export type Trap = { id: string; test: RegExp };
-export type Fact = { id: string; group: string[]; all: RegExp[]; none?: RegExp[] };
+export type Fact = { id: string; group: string[]; all: RegExp[]; none?: RegExp[];
+  /** What the note's parts should say, where that is certain. */
+  topic?: string; date?: string };
 const PLAN = /\b(plan|will|need|schedul|book|due|going to|want|remind|agree|decid|set|promis|appoint|next)/i;
 
 /** What a careful person would write down. A note is right when it says one of these and nothing against it. */

@@ -86,17 +86,20 @@ export const spread = <T>(list: T[], n: number): T[] => (list.length <= n ? list
 const FEW = 3;
 const SOME = 6;
 
-export type Tally = { looked: number; videos: number; heard: number; missed: number };
+export type Tally = { looked: number; videos: number; heard: number; missed: number;
+  /** The file is not there any more, so the text is used. That is no failure. */
+  gone: number };
 /** Answers are kept as they come, so a stopped night does not send the same picture twice. */
 export type Keep = { get: (key: string) => any; set: (key: string, value: unknown) => void };
 
 export function sensesOf(model: Model, media: Media, keep: Keep, atOnce: number, step?: Senses['step']): Senses & { tally: Tally } {
-  const tally: Tally = { looked: 0, videos: 0, heard: 0, missed: 0 };
+  const tally: Tally = { looked: 0, videos: 0, heard: 0, missed: 0, gone: 0 };
   const once = async <T>(key: string, run: () => Promise<T | null>): Promise<T | null> => {
     const old = keep.get(key);
     if (old) return old;
     try {
       const got = await run();
+      if (got === 'gone' as never) return null;
       if (got) keep.set(key, got); else tally.missed++;
       return got;
     } catch (e) {
@@ -111,7 +114,7 @@ export function sensesOf(model: Model, media: Media, keep: Keep, atOnce: number,
     atOnce, tally, step,
     look: (i) => once(`look:${i.shots![0].id}:${i.shots!.at(-1)!.id}:${i.shots!.length}`, async () => {
       const all = (await Promise.all(spread(i.shots!, i.shots!.length <= FEW ? FEW : CLIP).map(async (s) => ({ ...s, file: await media.picture(s.id) })))).filter((s) => s.file) as (Shot & { file: Buffer })[];
-      if (!all.length) return null;
+      if (!all.length) { tally.gone++; return []; }
       const video = all.length > FEW ? await media.video(all.map((s) => s.file)) : null;
       const shown = video ? all : spread(all, SOME);
       // A video is soft on small letters, so the last picture goes along sharp.
@@ -128,7 +131,7 @@ export function sensesOf(model: Model, media: Media, keep: Keep, atOnce: number,
     }),
     hear: (c) => once<Heard>(`hear:${c.id}`, async () => {
       const file = await media.sound(c.id);
-      if (!file) return null;
+      if (!file) { tally.gone++; return 'gone' as never; }
       const a = await model.ask({ system: LISTEN, schema: listenShape, maxTokens: 900, media: [file.toString('base64')],
         prompt: `${c.mic ? 'The clip is from the mic.' : 'The clip is what the speakers played, so "near" is always false.'}${c.during ? ` This was open on the PC: ${c.during}` : ''}\nThe PC's own speech reader, which is often wrong, made this of it: ${c.text}` });
       if (!listenShape.properties.kind.enum.includes(a?.kind) || !Array.isArray(a.lines)) return null;

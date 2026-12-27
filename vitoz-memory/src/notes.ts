@@ -1,6 +1,7 @@
 import type { Item, Part } from './evidence.ts';
 import { plain, show } from './evidence.ts';
 import type { Media } from './media.ts';
+import type { Parts } from './parts.ts';
 import type { Model } from './ollama.ts';
 
 export const GROUPS = ['projects', 'life', 'school'] as const;
@@ -13,7 +14,7 @@ export type Proof = Pick<Item, 'start' | 'end' | 'source' | 'app' | 'site' | 'pr
 /** One-off things pass. Ongoing work goes on for days. What is about you stays true. They are never mixed. */
 export const KINDS = ['once', 'ongoing', 'about'] as const;
 export type Kind = typeof KINDS[number];
-export type Draft = { group: Group; text: string; proofs: Proof[]; ms: number; kind?: Kind };
+export type Draft = { group: Group; text: string; proofs: Proof[]; ms: number; kind?: Kind; parts?: Parts };
 export const kindOf = (d: Pick<Draft, 'kind' | 'group' | 'text'> & { proofs: Pick<Proof, 'project'>[] }): Kind =>
   isTheirs(d) || d.proofs.some((p) => p.project) ? 'ongoing' : d.kind ?? (d.group === 'projects' ? 'ongoing' : 'once');
 
@@ -162,7 +163,7 @@ function noStamp(text: string, quote: string, item: Item): string {
 const DATES = ('january february march april may june july august september october november december '
   + 'monday tuesday wednesday thursday friday saturday sunday').split(' ');
 
-const ORDINAL = 'zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'.split(' ');
+export const ORDINAL = 'zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'.split(' ');
 const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 
 /** Speech says "the seventeenth at two thirty". This lists what that is in digits, like 17 and 2:30. */
@@ -325,7 +326,7 @@ export function alike(a: string, b: string): boolean {
 }
 
 /** Joins repeats, then keeps the best few of each kind. It only chooses. Nothing is rewritten after the checks. */
-const isTheirs = (d: Pick<Draft, 'text'>) => /^your agents\b/i.test(d.text);
+export const isTheirs = (d: Pick<Draft, 'text'>) => /^your agents\b/i.test(d.text);
 const MAX_THEIRS = 3;
 /** Two notes on one pull request, with the same verb, are one note. */
 const samePull = (a: string, b: string) => {
