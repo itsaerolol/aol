@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Config, DEFAULT_MODEL, defaults, homeDir } from '../src/config.ts';
 import { dayParts } from '../src/evidence.ts';
-import { choose, type Draft, type Dropped, GROUPS, readPart } from '../src/notes.ts';
+import { games, habits } from '../src/habits.ts';
+import { choose, type Draft, type Dropped, KINDS, kindOf, readPart } from '../src/notes.ts';
 import { openModel, place, wake } from '../src/ollama.ts';
 import { dayKey, dayRange } from '../src/time.ts';
 
@@ -35,17 +36,29 @@ try {
     try { drafts.push(...await readPart(model, p, dropped)); } catch (e) { missed++; console.log(`part ${i + 1} failed: ${(e as Error).message}`); }
   }
   const notes = await choose(model, drafts);
+  const h = habits(config, from, Math.min(end, Date.now()));
+  const played = h ? await games(model, h.apps, h.titles) : [];
   await model.release();
 
-  const lines = (list: Draft[], proof: boolean) => GROUPS.flatMap((g) => {
-    const mine = list.filter((n) => n.group === g);
-    return mine.length ? ['', g, ...mine.flatMap((n) => [
-      `- ${n.text}  (${n.proofs[0] ? [clock(n.proofs[0].start), n.proofs[0].source === 'screen' ? n.proofs[0].app : n.proofs[0].source].join(', ') : 'no time'})`,
+  const NAMES = { once: 'ONE-OFF', ongoing: 'ONGOING', about: 'ABOUT YOU' };
+  const lines = (list: Draft[], proof: boolean) => KINDS.flatMap((g) => {
+    const mine = list.filter((n) => kindOf(n) === g);
+    return mine.length ? ['', NAMES[g], ...mine.flatMap((n) => [
+      `- ${n.text}  (${n.group}, ${n.proofs[0] ? [clock(n.proofs[0].start), n.proofs[0].source === 'screen' ? n.proofs[0].app : n.proofs[0].source].join(', ') : 'no time'})`,
       ...(proof ? n.proofs.map((p) => `    proof, ${p.source} ${p.app ?? ''} ${p.site ?? ''}: ${p.quote}`) : []),
     ])] : [];
   });
   const spare = drafts.filter((d) => !notes.some((n) => n.text === d.text));
   console.log(['', 'PICKED', ...lines(notes, false), '', `PROVEN, NOT PICKED: ${spare.length}`, ...lines(spare, false)].join('\n'));
+  if (h) {
+    const span = (ms: number) => ms < 60 * 60_000 ? `${Math.round(ms / 60_000)} min` : `${(ms / 3_600_000).toFixed(1)} h`;
+    const busy = (hours: number[]) => hours.map((n, i) => ({ n, i })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 4).map((x) => `${x.i % 12 || 12} ${x.i < 12 ? 'AM' : 'PM'}`).join(', ') || 'none';
+    console.log(['', 'COUNTED, NOT WRITTEN BY THE AI', '', `Music: ${h.plays.length} songs seen`, ...h.plays.slice(0, 80).map((p) => `- ${clock(p.start)} to ${clock(p.end)}, ${p.song}  (${p.where})`),
+      '', 'Games', ...played.map((g) => `- ${g.name}, ${span(g.ms)}, first at ${clock(g.from)}, last at ${clock(g.to)}`),
+      '', `Talking: ${h.talk.words} words near the mic, ${h.talk.pace} a minute, most at ${busy(h.talk.hours)}`, `Said often: ${h.talk.phrases.map((p) => `${p.text} (${p.count})`).join(', ') || 'nothing yet'}`,
+      '', `Typing: ${h.typing.count} bursts seen, most at ${busy(h.typing.hours)}, in ${h.typing.apps.map((a) => `${a.name} (${a.count})`).join(', ') || 'no app'}`,
+      '', `Time in apps: ${h.apps.slice(0, 15).map((a) => `${a.name} ${span(a.ms)}`).join(', ')}`].join('\n'));
+  }
   const file = join(tmpdir(), `vitoz-try-${day}.txt`);
   writeFileSync(file, [`${day}, made by ${name}`, 'PICKED', ...lines(notes, true), '', 'PROVEN, NOT PICKED', ...lines(spare, true), '', 'THROWN OUT', ...dropped.map((d) => `- ${d.note}  (${d.why})`)].join('\n'), { mode: 0o600 });
   console.log(`\n${notes.length} picked, ${spare.length} proven but not picked, ${dropped.length} thrown out, ${missed} parts missed, ${Math.round((Date.now() - began) / 1000)} s`);

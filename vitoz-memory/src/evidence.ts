@@ -116,11 +116,17 @@ function calls(raw: DatabaseSync, from: number, to: number): number[] {
   return rows.filter((r) => isCall(appName(r.app_name), siteOf(r.browser_url))).map((r) => parseStamp(r.t));
 }
 
-function speech(raw: DatabaseSync, from: number, to: number, config: Config): Item[] {
-  const rows = raw.prepare(`SELECT timestamp, transcription AS text, is_input_device AS mic, start_time AS s, end_time AS e
-    FROM audio_transcriptions WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp, start_time, id`).all(iso(from), iso(to)) as any[];
-  const onCall = calls(raw, from, to);
-  const played = rows.filter((r) => !r.mic).map((r) => ({ at: parseStamp(r.timestamp) + (r.s ?? 0) * SEC, pairs: pairs(String(r.text ?? '')) }));
+export type Said = { start: number; end: number; mic: boolean; text: string };
+/** Speech with the echo of the speakers taken out of the mic. */
+export function speechRows(raw: DatabaseSync, from: number, to: number): Said[] {
+  const rows = (raw.prepare(`SELECT timestamp, transcription AS text, is_input_device AS mic, start_time AS s, end_time AS e
+    FROM audio_transcriptions WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp, start_time, id`).all(iso(from), iso(to)) as any[]).map((r) => {
+    const text = scrub(String(r.text ?? '').replace(/\s+/g, ' ').trim());
+    const start = parseStamp(r.timestamp) + (r.s ?? 0) * SEC;
+    const end = start + Math.max(SEC, Math.min(((r.e ?? r.s ?? 0) - (r.s ?? 0)) * SEC || (text.length / 15) * SEC, MIN));
+    return { start, end, mic: !!r.mic, text };
+  }).filter((r) => r.text && Number.isFinite(r.start));
+  const played = rows.filter((r) => !r.mic).map((r) => ({ at: r.start, pairs: pairs(r.text) }));
   /** Without headphones the mic hears the speakers, and a video would sound like you. */
   const echo = (text: string, at: number) => {
     const mine = pairs(text);
@@ -128,15 +134,16 @@ function speech(raw: DatabaseSync, from: number, to: number, config: Config): It
     const near = new Set(played.filter((p) => Math.abs(p.at - at) <= ECHO_NEAR).flatMap((p) => p.pairs));
     return mine.filter((p) => near.has(p)).length / mine.length >= 0.5;
   };
+  return rows.filter((r) => !r.mic || !echo(r.text, r.start));
+}
+
+function speech(raw: DatabaseSync, from: number, to: number, config: Config): Item[] {
+  const onCall = calls(raw, from, to);
   const out: Item[] = [];
   const open: Partial<Record<Source, Item>> = {};
-  for (const r of rows) {
-    const text = scrub(String(r.text ?? '').replace(/\s+/g, ' ').trim());
-    const start = parseStamp(r.timestamp) + (r.s ?? 0) * SEC;
-    if (!text || !Number.isFinite(start)) continue;
-    const end = start + Math.max(SEC, Math.min(((r.e ?? r.s ?? 0) - (r.s ?? 0)) * SEC || (text.length / 15) * SEC, MIN));
-    const source: Source = r.mic ? 'mic' : 'pc';
-    if (source === 'pc' ? !onCall.some((t) => Math.abs(t - start) <= CALL_NEAR) : echo(text, start)) continue;
+  for (const { start, end, mic, text } of speechRows(raw, from, to)) {
+    const source: Source = mic ? 'mic' : 'pc';
+    if (!mic && !onCall.some((t) => Math.abs(t - start) <= CALL_NEAR)) continue;
     const last = open[source];
     if (last && start - last.end < MIN && last.text.length + text.length < ITEM_CHARS) {
       if (!last.text.endsWith(text)) last.text += ` ${text}`;
