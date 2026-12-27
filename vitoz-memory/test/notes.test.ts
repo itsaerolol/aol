@@ -14,7 +14,7 @@ import { DAY_KEY, DAYS, grade, madeUpDay } from './made-up-day.ts';
 import { HELD_OUT } from './held-out-day.ts';
 import { judge, load, THINGS } from './made-up-media.ts';
 import { byRecord, fakeOllama, honest, kind, type Reply } from './fake-ollama.ts';
-import { temp, testConfig } from './helpers.ts';
+import { RawDb, stamp, temp, testConfig } from './helpers.ts';
 
 let reply: Reply = honest;
 const ollama = await fakeOllama((s, p) => reply(s, p));
@@ -83,6 +83,17 @@ test('the held out day reads the same way, with its secrets gone', async () => {
   const all = JSON.stringify(await dayParts(c, ...dayRange(HELD_OUT.key)));
   for (const x of ['Quote commas', 'four dollars a month', 'room 214', 'four fifteen', '3 books renewed', '2 failed']) assert.ok(all.includes(x), x);
   for (const x of ['tangerine', 'xoxb']) assert.ok(!all.includes(x), x);
+});
+
+test('short lines that settle something are kept, and menus are not', async () => {
+  const c = testConfig();
+  const raw = new RawDb(c.rawDir);
+  const t = new Date(2026, 10, 10, 9).getTime();
+  for (let i = 0; i < 6; i++) raw.db.prepare('INSERT INTO frames(timestamp,app_name,window_name,browser_url,capture_trigger,focused,full_text) VALUES(?,?,?,?,?,1,?)')
+    .run(stamp(t + i * 30_000), 'chrome.exe', 'Shop', 'https://shop.example/done', 'click', 'Open menu\nMy account\nOrder confirmed\nYou: yes\nSam: shall we ship it on Monday then?');
+  raw.db.close();
+  const [part] = await dayParts(c, ...dayRange(DAY_KEY));
+  assert.equal(part.items[0].text, 'Order confirmed\nYou: yes\nSam: shall we ship it on Monday then?');
 });
 
 test('secrets and private windows never reach the AI', async () => {
