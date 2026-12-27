@@ -301,7 +301,8 @@ async function borrowed(model: Model, d: Draft, item: Item, media?: Media): Prom
   const { quote, saw, frame, clip } = d.proofs[0];
   const q = plain(quote);
   const file = async (get: 'picture' | 'sound', id?: number | null) => { const f = model.senses && media && id ? await media[get](id) : null; return f ? { media: [f.toString('base64')] } : {}; };
-  if (item.source === 'mic' && /^(you )?(learned|were told|was told|told that)\b/i.test(d.text) && /\byou\b/.test(q)) {
+  // A permission or an order can be yours to somebody else, however the note words it.
+  if (item.source === 'mic' && /^(you )?(learned|were told|was told|told that)\b|^you (may|must|can|should)\b/i.test(d.text) && /\byou\b/.test(`${q} ${plain(d.text)}`)) {
     const a = await model.ask({ system: TOLD, schema: toldShape, maxTokens: 120, ...await file('sound', clip), prompt: `Record:\n${show(item, 1)}\n\nWords: "${quote}"` });
     return a?.speaker === 'person' ? 'you said this to someone else, so "you" in it is them' : null;
   }
