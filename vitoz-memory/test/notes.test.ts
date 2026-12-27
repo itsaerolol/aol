@@ -343,7 +343,7 @@ test('each sense gets its own question, and made up facts are dropped', async ()
   assert.equal(wav.readUInt32LE(24), 16000);
   assert.equal(wav.length, 44 + wav.readUInt32LE(40));
   const m = await model();
-  reply = (s) => s.startsWith('You write down') ? { heard: 'Pick up the posters before Friday at five.' } : s.startsWith('You check facts') ? { keep: [2] }
+  reply = (s) => s.startsWith('You write down') ? { heard: 'Pick up the posters before Friday at five.' } : s.startsWith('You check facts') ? { wrong: [1] }
     : s.startsWith('You say') ? { facts: ['May was highest.', 'July was highest.', ' '] } : { facts: ['Pick up the posters before Friday at 5.', 'Pick up the posters with Karen.', ''] };
   const from = ollama.calls.length;
   assert.deepEqual(await sense(m, { pictures: chart.pictures, sound: noise.sound }), { heard: 'Pick up the posters before Friday at five.', facts: ['July was highest.', 'Pick up the posters before Friday at 5.'] });
@@ -378,6 +378,10 @@ test('the media answer key catches a lie, a mix up and an invention', () => {
   assert.equal(j('list with ticks', ['Borrow two tables is done.', 'Print the signs is not done.', 'Get change from the bank is not done.']).wrong, null);
   assert.equal(j('note to self', ['You decided to paint the studio wall dark green, not blue.', 'You still need to buy two rollers.']).found, 2);
   assert.equal(j('note to self', ['You decided to paint the studio wall dark green, not blue.']).wrong, null);
+  assert.equal(j('list with ticks', ['Tasks include Borrow two tables (checked), Print the signs (unchecked), Sort the old books (checked), and Get change from the bank (unchecked).']).wrong, null);
+  assert.ok(j('list with ticks', ['Borrow two tables (unchecked).']).wrong);
+  assert.equal(j('chart', ['July has the highest number.', 'September has more than August.']).found, 1);
+  assert.equal(j('voicemail', ['Dina says the posters are ready.', 'Pick them up before Friday at five.']).found, 3);
   assert.ok(j('noise with no words', [], 'thank you for watching').wrong);
   assert.equal(j('noise with no words', []).wrong, null);
   assert.equal(j('text file', ['The boat check moved from Monday to Thursday.', 'You bring the paint.', 'A second trip in May is only an idea.']).wrong, null);

@@ -23,7 +23,7 @@ Never write a note about:
 - you being kind about someone's news, like congratulating or comforting them
 - menus, file lists, code details, passwords, money amounts, or other people's health and private lives
 
-Things that show it is done: a commit or push, a sent message, an order confirmation, a "submitted" page, a finished export, a saved activity.
+Things that show it is done: a commit or push, a sent message, an order confirmation, a "submitted" or "we received your form" page, a finished export, a saved activity.
 Messages you wrote start with "You:". A teacher, client or friend can tell you things that change your plans. Those count.
 
 Speech near your mic can be someone else in the room. Speech from the PC speakers is almost always someone else, like a video or a call.
@@ -52,9 +52,11 @@ Say ok only if all of this is true:
 - it is about you. An ad, a video, an article, or another person's own life is not
 - it does not say done when the record only shows a plan, a question, a try, or a search. Something that "will arrive" has not arrived
 - names, days and numbers match the record
+- code on screen is not proof that something was built or works
 
 A note can be true with nothing finished. "Planned to" or "Decided" is true when you said, wrote or agreed to it, even once and even out loud. Asking to be reminded of something, or saying you need to do it, is a plan. "Started" is true when there is work on it. "Learned that" is true when someone told you directly.
-These do count as done: a commit or push, a message sent by "You", an order confirmation, a "submitted" page, a finished export.
+These do count as done: a commit, a "git push" followed by "To" and an address, a message sent by "You", an order confirmation, a "submitted" or "received your form" page, a finished export.
+"Booked" is true when you asked for a time and agreed on one, also out loud.
 Speech near the mic counts as the person talking, unless it is clearly someone else.
 
 Answer in JSON only: {"why":"at most 12 words","ok":true}`;
