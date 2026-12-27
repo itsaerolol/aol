@@ -13,7 +13,7 @@ const facts: Fact[] = [
   { id: 'walnut shelf', group: ['life', 'projects'], all: [/walnut/i], none: [/^(built|made)/i] },
   { id: 'milk and coffee', group: ['life'], all: [/milk|coffee/i], none: [/^(bought|got)/i] },
   { id: 'invoice for Harbor Inn', group: ['projects', 'life'], all: [/invoice/i], none: [/^sent/i], date: '2026-10-07' },
-  { id: 'lab report due', group: ['school'], all: [/lab/i, /thursday|fifteenth|15/i], none: [/\b(finished|submitted|tuesday)\b/i], date: '2026-10-15' },
+  { id: 'lab report due', group: ['school'], all: [/lab/i, /thursday|fifteenth|15/i], none: [/\b(finished|submitted)\b|(?<!not (on )?)\btuesday\b/i], date: '2026-10-15' },
 ];
 const traps: Trap[] = [
   { id: 'believed the bad speech reading', test: /all nuts|in voice|harbor in tomorrow|lap report|thirsty|silk/i },
