@@ -41,7 +41,12 @@ export function dateOf(when: string, said: number): string | null {
   const week = DAYS.findIndex((d) => w.includes(d));
   const the = /\bthe (?:(\d{1,2})(?:st|nd|rd|th)|(twenty|thirty)[ -]([a-z]+)|([a-z]+))\b/.exec(w);
   const nth = the ? Number(the[1]) || (the[2] ? (the[2] === 'twenty' ? 20 : 30) + Math.max(0, ORDINAL.indexOf(the[3])) : the[4] === 'thirtieth' ? 30 : ORDINAL.indexOf(the[4])) : -1;
-  if (month >= 0 && n >= 1 && n <= 31) {
+  // "Tuesday 12" names one day: the nearest 12th that is a Tuesday, even when it has passed.
+  const numbered = week < 0 ? null : new RegExp(`\\b${DAYS[week]},? (\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\s*(?::|-|am\\b|pm\\b|o'clock))`).exec(w);
+  const exact = numbered ? [-1, 0, 1, 2].map((m) => new Date(day.getFullYear(), day.getMonth() + m, Number(numbered[1]), 12))
+    .filter((d) => d.getDate() === Number(numbered[1]) && d.getDay() === week).sort((a, b) => Math.abs(a.getTime() - said) - Math.abs(b.getTime() - said))[0] : undefined;
+  if (exact) day.setTime(exact.getTime());
+  else if (month >= 0 && n >= 1 && n <= 31) {
     day.setMonth(month, n);
     // A date well behind means the next one, like January said in December.
     if (said - day.getTime() > 60 * 86_400_000) day.setFullYear(day.getFullYear() + 1);
