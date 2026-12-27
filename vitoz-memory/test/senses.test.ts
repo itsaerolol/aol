@@ -39,7 +39,7 @@ await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
 process.env.VITOZ_OPENROUTER = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 after(() => server.close());
 const signal = new AbortController().signal;
-const open = () => openRemote('openrouter/meta/muse-ember-1.1', signal, 'k');
+const open = () => openRemote('openrouter/xiaomi/mimo-v2.6-flash', signal, 'k');
 
 /** A game with no words on screen, a chat, a bank, a password, and four sound clips. */
 function recording() {
@@ -98,7 +98,7 @@ test('pictures, video and sound all go out, and private ones never do', { skip: 
   assert.ok(!JSON.stringify(calls.map((c) => c.prompt)).match(/hunter2|Wells Fargo|balance/i));
   for (const c of calls) {
     assert.equal(c.body.provider.zdr, true);
-    assert.equal(c.body.models[0], c.media.length ? 'xiaomi/mimo-v2.6-flash' : 'meta/muse-ember-1.1');
+    assert.deepEqual(c.body.models, ['xiaomi/mimo-v2.6-flash', 'xiaomi/mimo-v2.6-pro']);
     for (const m of c.media) {
       const data = m.input_audio?.data ?? (m.image_url ?? m.video_url).url.split(',')[1];
       assert.equal(typeOf(data)!.split('/')[0], m.type === 'input_audio' ? 'audio' : m.type === 'video_url' ? 'video' : 'image');
@@ -168,6 +168,7 @@ test('a failing sense falls back to the text, and a day still gets read', { skip
 test('a model that only reads hands pictures and sound to one that sees and hears', () => {
   assert.deepEqual(route('z-ai/glm-5.3', true), ['xiaomi/mimo-v2.6-flash', 'xiaomi/mimo-v2.6-pro']);
   assert.deepEqual(route('z-ai/glm-5.3', false)[0], 'z-ai/glm-5.3');
+  assert.deepEqual(route('xiaomi/mimo-v2.6-flash', false), ['xiaomi/mimo-v2.6-flash', 'xiaomi/mimo-v2.6-pro'], 'reading and writing stay on MiMo too');
   assert.deepEqual(route('meta/muse-ember-1.1', true)[0], 'xiaomi/mimo-v2.6-flash', 'Muse only sees and hears at Meta, which keeps prompts');
   assert.deepEqual(route('xiaomi/mimo-v2.6-pro', true), ['xiaomi/mimo-v2.6-pro', 'xiaomi/mimo-v2.6-flash']);
   assert.deepEqual(spread([1, 2, 3, 4, 5, 6, 7, 8, 9], 3), [1, 5, 9]);
