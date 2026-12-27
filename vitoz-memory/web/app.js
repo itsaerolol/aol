@@ -103,9 +103,21 @@ function proofOf(note, p, i) {
   box.inert = !openProofs.has(id);
   const inside = el('div');
   const words = el('blockquote', '', p.quote);
+  if (p.saw) words.prepend(el('small', 'soft', 'Seen in the picture'));
   const foot = el('div', 'proof-foot');
   foot.append(el('span', '', FROM[p.source]), button('Find in timeline', () => reveal(p.start), 'more'));
-  inside.append(words, foot);
+  const media = el('div', 'proof-media');
+  const load = () => {
+    if (media.childElementCount || !(p.frame || p.clip)) return;
+    const m = el(p.frame ? 'img' : 'audio');
+    m.onerror = () => { const gone = el('p', 'soft', p.frame ? 'The picture is gone.' : 'The sound is gone.'); media.replaceChildren(gone); };
+    if (p.frame) m.alt = 'Your screen at that time'; else { m.controls = true; m.preload = 'metadata'; }
+    m.src = `/api/proof?id=${p.id}`;
+    media.append(m);
+  };
+  if (openProofs.has(id)) load();
+  chip.addEventListener('click', load);
+  inside.append(words, media, foot);
   box.append(inside);
   return [chip, box];
 }
@@ -146,7 +158,7 @@ function showNotes(d) {
 
   if (n.job) {
     const p = el('div', 'working');
-    p.append(el('span', '', n.job.of ? n.job.done < n.job.of ? `Reading part ${n.job.done + 1} of ${n.job.of}` : 'Picking the best ones' : 'Getting ready'), meter(n.job.of ? n.job.done / n.job.of : 0));
+    p.append(el('span', '', n.job.looking ? `Looking at your screen, ${n.job.done} of ${n.job.of}` : n.job.of ? n.job.done < n.job.of ? `Reading part ${n.job.done + 1} of ${n.job.of}` : 'Picking the best ones' : 'Getting ready'), meter(n.job.of ? n.job.done / n.job.of : 0));
     body.unshift(p);
     tools.push(button('Stop', () => act('/api/notes/stop')));
   } else if (n.download !== null) {
@@ -431,7 +443,7 @@ function fill(s) {
 const REMOTE = 'openrouter/';
 function modelHint() {
   $('model-hint').textContent = form.elements.notesModel.value.startsWith(REMOTE)
-    ? 'The text of your day goes to OpenRouter, including what others wrote to you. Secrets are taken out first, and only providers that keep nothing are asked. Pictures and sound stay here.'
+    ? 'The text, pictures, sound and clips of your day go to OpenRouter, other people included. Anything that shows a password or a blocked window stays here. Only providers that keep nothing are asked.'
     : 'Runs on this PC. Nothing leaves it.';
 }
 

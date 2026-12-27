@@ -1,19 +1,35 @@
 import { execFileSync } from 'node:child_process';
 import { scrub } from './evidence.ts';
+import { typeOf } from './media.ts';
 import { type Model, NotReady, readJson } from './ollama.ts';
 
 /**
- * A stronger model over the internet, used only when you pick one. Pictures and sound never go this way.
- * Each request asks for zero data retention itself, so an account setting can't loosen it.
+ * A stronger model over the internet, used only when you pick one.
+ * Each request asks for zero data retention itself, so an account setting can't switch that off.
  */
 const PREFIX = 'openrouter/';
 const URL = () => (/^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.VITOZ_OPENROUTER ?? '') ? process.env.VITOZ_OPENROUTER! : 'https://openrouter.ai/api/v1');
 export const isRemote = (name: string) => name.startsWith(PREFIX);
-/** Google keeps flagged prompts for up to 90 days, even with the setting on. Prompts sent to MiniMax under it may have been read. */
+/** Google keeps flagged prompts for up to 90 days, even with the setting on. Prompts sent to MiniMax under it may have been read. Meta and Xiaomi keep what they are sent, so their models only run at other companies that don't. */
 const NOT_ZERO = /^(google\/gemini|minimax\/)/i;
-const SKIP = ['google-vertex', 'google-ai-studio', 'minimax'];
+const SKIP = ['google-vertex', 'google-ai-studio', 'minimax', 'meta', 'xiaomi'];
 export const mayUse = (name: string) => isRemote(name) && !NOT_ZERO.test(name.slice(PREFIX.length));
-export const SUGGESTED = ['deepseek/deepseek-v4.1-flash-1017', 'z-ai/glm-5.3', 'qwen/qwen3.8-27b'].map((m) => PREFIX + m);
+/** These take text, pictures, sound and video, and each has a provider that keeps nothing. */
+const ALL_SENSES = ['meta/muse-ember-1.1', 'xiaomi/mimo-v2.6-flash', 'xiaomi/mimo-v2.6-pro'];
+export const SUGGESTED = ALL_SENSES.map((m) => PREFIX + m);
+/** Tried in order. A model that can't see or hear hands that part to one that can. */
+export function route(model: string, media: boolean): string[] {
+  const list = media && !ALL_SENSES.includes(model) ? ALL_SENSES : [model, ...ALL_SENSES];
+  return [...new Set(list)].slice(0, 3);
+}
+const part = (data: string) => {
+  const type = typeOf(data);
+  const url = `data:${type};base64,${data}`;
+  if (type?.startsWith('image/')) return { type: 'image_url', image_url: { url } };
+  if (type?.startsWith('audio/')) return { type: 'input_audio', input_audio: { data, format: type.slice(6) } };
+  if (type === 'video/mp4') return { type: 'video_url', video_url: { url } };
+  throw new Error('That kind of file can not be sent.');
+};
 
 /** From your Windows user variables. A program that was open before you saved it does not see it, so the saved copy is read too. */
 export function findKey(): string | null {
@@ -36,12 +52,13 @@ export function strict(s: any): any {
   return out;
 }
 
-export type Remote = Model & { cost: () => number };
+export type Remote = Model & { cost: () => number; served: Map<string, number> };
 export async function openRemote(name: string, signal: AbortSignal, key = findKey()): Promise<Remote> {
   const model = name.slice(PREFIX.length);
   if (!mayUse(name)) throw new NotReady('cloud', 'That model may keep what it is sent. Pick another one.');
   if (!key) throw new NotReady('no-key', 'There is no OpenRouter key on this PC yet.');
   let spent = 0;
+  const served = new Map<string, number>();
   const send = async (body: object) => {
     for (let n = 1; ; n++) {
       const r = await fetch(`${URL()}/chat/completions`, {
@@ -62,18 +79,24 @@ export async function openRemote(name: string, signal: AbortSignal, key = findKe
   };
   return {
     name,
+    senses: true,
     cost: () => spent,
+    served,
     async ask({ system, prompt, schema, maxTokens = 1200, media }) {
-      if (media?.length) throw new Error('Pictures and sound stay on this PC.');
+      const [first, ...backup] = route(model, !!media?.length);
+      const text = scrub(prompt);
       const body = {
-        model, temperature: 0, max_tokens: maxTokens + 200, reasoning: { enabled: false }, usage: { include: true },
-        messages: [{ role: 'system', content: system }, { role: 'user', content: scrub(prompt) }],
+        // Some of these always think a little, and that counts as part of the answer.
+        model: first, models: [first, ...backup], temperature: 0, max_tokens: maxTokens + 4000, reasoning: { effort: 'minimal' }, usage: { include: true },
+        messages: [{ role: 'system', content: system }, { role: 'user', content: media?.length ? [{ type: 'text', text }, ...media.map(part)] : text }],
         response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema: strict(schema) } },
         provider: { zdr: true, data_collection: 'deny', require_parameters: true, ignore: SKIP },
       };
       for (let n = 1; ; n++) {
         const data = await send(body);
         spent += Number(data.usage?.cost) || 0;
+        const by = `${data.model ?? first} at ${data.provider ?? 'unknown'}`;
+        served.set(by, (served.get(by) ?? 0) + 1);
         const a = readJson(data.choices?.[0]?.message?.content);
         if (a) return a;
         if (n >= 2) throw new Error('The AI model gave an answer that could not be read.');

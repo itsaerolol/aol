@@ -1,12 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { type Config, defaults } from '../src/config.ts';
 
 export const temp = () => mkdtempSync(join(tmpdir(), 'vitoz-'));
 
-/** The three tables we read, exactly as Screenpipe 0.4.15 (MIT) creates them. */
+/** The four tables we read, exactly as Screenpipe 0.4.15 (MIT) creates them. */
 export const RAW_SCHEMA = `
 CREATE TABLE IF NOT EXISTS frames (
   id INTEGER PRIMARY KEY AUTOINCREMENT, video_chunk_id INTEGER DEFAULT NULL, offset_index INTEGER NOT NULL DEFAULT 0,
@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS frames (
   full_text TEXT DEFAULT NULL, elements_ref_frame_id INTEGER DEFAULT NULL, accessibility_redacted_at INTEGER,
   image_redacted_at INTEGER, document_path TEXT DEFAULT NULL);
 CREATE INDEX IF NOT EXISTS idx_frames_timestamp ON frames(timestamp);
+CREATE TABLE IF NOT EXISTS video_chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, file_path TEXT NOT NULL, device_name TEXT NOT NULL DEFAULT '', sync_id TEXT, machine_id TEXT, fps REAL);
 CREATE TABLE IF NOT EXISTS audio_chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, file_path TEXT NOT NULL, timestamp TIMESTAMP);
 CREATE TABLE IF NOT EXISTS audio_transcriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, audio_chunk_id INTEGER NOT NULL, offset_index INTEGER NOT NULL,
@@ -75,18 +76,4 @@ export function testConfig(over: Partial<Config> = {}): Config {
   return { ...defaults(), rawDir: temp(), projectRoots: [], quiet: { on: false, from: '04:00', to: '10:00' }, ...over };
 }
 
-/** ffmpeg from PATH, or the one the recorder brought along. */
-export function findFfmpeg(): string | null {
-  const file = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-  const local = process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local');
-  const roots = [join(homedir(), 'VitozMemory', 'recorder'), join(homedir(), '.local'), join(homedir(), '.screenpipe'), join(local, 'screenpipe')];
-  const near = (dir: string, deep: number): string | null => {
-    let list;
-    try { list = readdirSync(dir, { withFileTypes: true }); } catch { return null; }
-    if (list.some((e) => e.isFile() && e.name === file)) return join(dir, file);
-    for (const e of deep ? list : []) { const hit = e.isDirectory() && near(join(dir, e.name), deep - 1); if (hit) return hit; }
-    return null;
-  };
-  const dirs = (process.env.PATH ?? '').split(delimiter).filter(Boolean);
-  return dirs.map((d) => join(d, file)).find((f) => existsSync(f)) ?? roots.map((r) => near(r, 4)).find(Boolean) ?? null;
-}
+export { findFfmpeg } from '../src/media.ts';

@@ -10,9 +10,10 @@ export const ollama = () => {
 };
 
 export type Ask = { system: string; prompt: string; schema: object; maxTokens?: number;
-  /** Pictures as PNG or JPEG, and sound as 16 kHz mono WAV, all in base64. Ollama takes both in the same list. */
+  /** Pictures as PNG or JPEG, sound as 16 kHz mono WAV or MP3, and video as MP4, all in base64. Ollama takes pictures and WAV, in the same list. */
   media?: string[] };
-export type Model = { name: string; ask: (a: Ask) => Promise<any>; release: () => Promise<void> };
+/** A model with senses gets the pictures and sound of the day too, not only their text. */
+export type Model = { name: string; senses?: boolean; ask: (a: Ask) => Promise<any>; release: () => Promise<void> };
 export type Place = 'gpu' | 'cpu';
 
 export class NotReady extends Error {

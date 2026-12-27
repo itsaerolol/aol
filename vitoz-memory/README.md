@@ -4,9 +4,9 @@ A private record of your day on your own PC. This folder holds steps 1 to 3 of t
 
 1. **A recorder you can trust.** Screenpipe, locked to one version, kept alive by a small supervisor.
 2. **Your whole day, with no AI.** Time by project, app and site, with a reason for every gap.
-3. **Notes from a local AI.** Up to five short notes each for projects, daily life and school. Every note links to its proof.
+3. **Notes from an AI.** Up to five short notes each for one-off things, ongoing work, and what stays true about you. Every note links to its proof.
 
-Nothing leaves the PC. There is no account and no cloud. The AI runs in [Ollama](https://ollama.com) on the same PC.
+Nothing leaves the PC unless you pick an OpenRouter model. The AI runs in [Ollama](https://ollama.com) on the same PC.
 
 ## Set up on Windows
 
@@ -40,6 +40,20 @@ If Ollama is closed, it is opened for the work and closed again after.
 It shares the graphics card politely. When something else is using the card, like model training, it runs on the processor.
 It stops when you come back, works at most 45 minutes a night, and saves each finished part.
 Models that run in Ollama's cloud are refused.
+
+### A stronger model, over the internet
+
+Pick an OpenRouter model in Settings, and save your key as a Windows user variable named `OPENROUTER_API_KEY`. The whole day then goes out: text, pictures, sound, and clips made from the pictures.
+
+| Model | Text | Pictures | Sound | Video |
+| --- | --- | --- | --- | --- |
+| `meta/muse-ember-1.1` | yes | yes | yes | yes |
+| `xiaomi/mimo-v2.6-flash`, the backup | yes | yes | yes | yes |
+
+- Each request asks for zero data retention and no training. The makers' own servers, Google and MiniMax are left out. A model with no such provider is not used at all.
+- Windows on your block list are never sent. A picture or clip whose text holds a password, a code or a card number stays on the PC.
+- The model writes down what it sees and hears. Each note is then checked against the picture or the sound itself, and you can open that same picture or sound under the note.
+- Turn off Safety Retention in your OpenRouter privacy settings. Some providers may otherwise keep prompts to look for abuse.
 
 ## Where things live
 

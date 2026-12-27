@@ -1,8 +1,10 @@
 import type { Config } from './config.ts';
 import type { Ledger } from './ledger.ts';
-import { dayParts, type Part } from './evidence.ts';
+import { dayParts, inParallel, type Part, type Senses } from './evidence.ts';
 import { games, habits, keep } from './habits.ts';
-import { choose, type Draft, type Dropped, inParallel, readPart } from './notes.ts';
+import { choose, type Draft, type Dropped, readPart } from './notes.ts';
+import { Media } from './media.ts';
+import { sensesOf } from './senses.ts';
 import { findKey, isRemote, openRemote } from './openrouter.ts';
 import { enoughMemory, findOllama, installed, type Model, NotReady, openModel, place, type Place, pull, wake } from './ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN, SEC } from './time.ts';
@@ -20,7 +22,7 @@ export type Deps = {
   open: (name: string, where: Place, signal: AbortSignal) => Promise<Model>;
   place: () => Promise<Place>;
   memory: (where: Place) => boolean;
-  parts: (config: Config, from: number, to: number) => Promise<Part[]>;
+  parts: (config: Config, from: number, to: number, senses?: Senses) => Promise<Part[]>;
   models: typeof installed;
   pull: typeof pull;
   wake: () => Promise<() => Promise<void>>;
@@ -32,7 +34,7 @@ const real: Deps = { now: Date.now, open: openModel, place: () => place(), memor
 /** Parts read at the same time by a model on the internet. */
 const AT_ONCE = 6;
 
-type Job = { day: string; asked: boolean; done: number; of: number; stop: AbortController; began: number };
+type Job = { day: string; asked: boolean; looking?: boolean; done: number; of: number; stop: AbortController; began: number };
 
 export class Writer {
   config: Config;
@@ -137,7 +139,13 @@ export class Writer {
         close = await this.deps.wake();
       }
       model = remote ? await this.deps.remote(name, job.stop.signal) : await this.deps.open(name, where, job.stop.signal);
-      const parts = await this.deps.parts(this.config, from, upto);
+      const media = new Media(this.config);
+      const senses = model.senses && media.ready ? sensesOf(model, media, { get: (k) => this.ledger.part(day, k, name), set: (k, v) => this.ledger.savePart(day, k, name, v) }, AT_ONCE,
+        (done, of) => { job.stop.signal.throwIfAborted(); Object.assign(job, { looking: true, done, of }); }) : undefined;
+      if (model.senses && !senses) this.log('no ffmpeg here, so only the text can be read');
+      const parts = await this.deps.parts(this.config, from, upto, senses);
+      job.looking = false;
+      job.done = 0;
       job.of = parts.length;
       const reader = model;
       let missed = 0;
@@ -146,7 +154,7 @@ export class Writer {
         let got = this.ledger.part(day, p.hash, name);
         for (let n = 1; !got && n <= 2; n++) {
           try {
-            this.ledger.savePart(day, p.hash, name, got = await readPart(reader, p, dropped));
+            this.ledger.savePart(day, p.hash, name, got = await readPart(reader, p, dropped, media));
           } catch (e) {
             if (job.stop.signal.aborted || e instanceof NotReady) throw e;
             this.log(`part ${at + 1} of ${parts.length} failed: ${(e as Error).message}`);
@@ -164,7 +172,7 @@ export class Writer {
       if (h) this.ledger.saveHabits(day, keep(day, h, played));
       this.ledger.saveNotes({ day, whole: upto === end && now >= end + SETTLE, upto, model: name, made: this.deps.now(), missed }, notes);
       // Counts only. What you did stays out of the log.
-      this.log(`notes for ${day}: ${notes.length} kept, ${drafts.length} proven, ${dropped.length} thrown out, ${parts.length} parts, ${missed} missed, ${remote ? 'on OpenRouter' : `on the ${where}`}, ${Math.round((this.deps.now() - job.began) / SEC)} s`);
+      this.log(`notes for ${day}: ${notes.length} kept, ${drafts.length} proven, ${dropped.length} thrown out, ${parts.length} parts, ${missed} missed, ${senses ? `${senses.tally.looked} pictures and ${senses.tally.videos} clips seen, ${senses.tally.heard} sounds heard, ${senses.tally.missed} not, ` : ''}${remote ? 'on OpenRouter' : `on the ${where}`}, ${Math.round((this.deps.now() - job.began) / SEC)} s`);
     } catch (e) {
       if (!job.stop.signal.aborted) {
         this.retryAt = this.deps.now() + RETRY;
@@ -205,7 +213,7 @@ export class Writer {
   view(day: string) {
     const { on, at, model } = this.config.notes;
     const d = this.ledger.noteDay(day);
-    const job = this.job && this.job.day === day ? { done: this.job.done, of: this.job.of } : null;
+    const job = this.job && this.job.day === day ? { done: this.job.done, of: this.job.of, looking: !!this.job.looking } : null;
     return {
       on, at, model, list: this.ledger.notes(day), made: d?.made ?? null, upto: d?.upto ?? null, whole: d?.whole ?? false, by: d?.model ?? null, missed: d?.missed ?? 0,
       job, ready: this.ready, busy: !!this.job, download: this.download?.done ?? null, problem: this.problem,

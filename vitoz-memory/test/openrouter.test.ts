@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { isRemote, openRemote, strict } from '../src/openrouter.ts';
-import { inParallel } from '../src/notes.ts';
+import { inParallel } from '../src/evidence.ts';
 
 const calls: any[] = [];
 let answers: [number, any][] = [];
@@ -35,7 +35,9 @@ test('every request asks for zero data retention, and secrets are gone before it
   assert.ok(!JSON.stringify(body).includes('hunter2'));
   assert.equal(headers['http-referer'], undefined);
   assert.equal(m.cost(), 0.001);
-  await assert.rejects(m.ask({ ...ask, media: ['x'] }), /stay on this PC/);
+  await assert.rejects(m.ask({ ...ask, media: ['aGVsbG8gd29ybGQ='] }), /can not be sent/);
+  assert.deepEqual([body.models[0], body.models.length, body.reasoning.effort], ['some/model', 3, 'minimal']);
+  for (const p of ['meta', 'xiaomi']) assert.ok(body.provider.ignore.includes(p), 'the makers themselves keep what they get');
 });
 
 test('no key, no credit, no private provider and models that keep prompts are said plainly', async () => {

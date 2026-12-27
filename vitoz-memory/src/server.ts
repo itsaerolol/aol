@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { readFileSync, statfsSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
+import { Media, typeOf } from './media.ts';
 import { applySettings, type Config, DEFAULT_MODEL, saveConfig, SMALL_MODEL } from './config.ts';
 import type { Ledger } from './ledger.ts';
 import type { Supervisor } from './recorder.ts';
@@ -20,7 +21,7 @@ const FILES: Record<string, [string, string]> = {
 };
 const HEADERS = {
   'cache-control': 'no-store',
-  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'same-origin',
 };
@@ -96,6 +97,13 @@ export function createApp(app: App): Server {
           try { dayRange(day); } catch { return send(400, { error: 'That is not a day.' }); }
           const seen = Number(app.ledger.get('ingested')) || app.now();
           return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day), songs: app.ledger.plays(...dayRange(day)) });
+        }
+        // Only what proves a note, by the note's own number. The rest of the recordings can't be asked for.
+        if (url.pathname === '/api/proof') {
+          const p = app.ledger.proof(Number(url.searchParams.get('id')) || 0);
+          const media = new Media(app.config);
+          const file = p?.frame ? await media.picture(p.frame) : p?.clip ? await media.sound(p.clip) : null;
+          return file ? send(200, file, typeOf(file.toString('base64', 0, 18))!.replace('/mp3', '/mpeg')) : send(404, { error: 'That recording is gone.' });
         }
         if (url.pathname === '/api/models') return send(200, { models: await app.writer.deps.models(), suggested: [DEFAULT_MODEL, SMALL_MODEL, ...SUGGESTED] });
         if (url.pathname === '/api/about') {

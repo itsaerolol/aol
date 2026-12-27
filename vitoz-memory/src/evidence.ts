@@ -16,7 +16,30 @@ export type Item = {
   agent?: boolean;
   /** What was open while this was said. Talk during a game is about the game. */
   during?: string;
+  /** The recorder's picture for each line, the pictures of this window, and the sound clips behind some speech. */
+  frames?: number[]; shots?: Shot[]; clips?: { id: number; text: string }[];
+  /** What a model saw in the pictures, with the picture that shows it. */
+  saw?: (Shot & { text: string })[];
 };
+export type Shot = { t: number; id: number };
+/** One sound clip, with what the PC's own speech reader made of it. */
+export type Clip = { id: number; mic: boolean; text: string; during?: string };
+export type Heard = { kind: 'talk' | 'call' | 'video' | 'game' | 'music' | 'noise'; lines: { near: boolean; words: string }[] };
+/** A model that can see and hear. Null means it could not, and the text on this PC is used instead. */
+export type Senses = { atOnce: number; look: (i: Item) => Promise<NonNullable<Item['saw']> | null>; hear: (c: Clip) => Promise<Heard | null>; step?: (done: number, of: number) => void };
+
+/** A model on this PC takes one thing at a time. One on the internet can take several. The order stays. */
+export async function inParallel<T, R>(list: T[], n: number, run: (x: T, i: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => {
+    while (next < list.length) {
+      const i = next++;
+      try { out[i] = await run(list[i], i); } catch (e) { next = list.length; throw e; }
+    }
+  }));
+  return out;
+}
 
 const ITEM_CHARS = 1500;
 /** Small parts. A small model reading a long page notices only the first few things. */
@@ -57,14 +80,18 @@ function sentences(text: string): string[] {
     .map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => /\p{L}{3}/u.test(l) && ((l.length >= 18 && l.split(' ').length >= 3) || SHORT.test(l)));
 }
 
+/** A picture can't be scrubbed like text. One that shows a secret or a private window is never sent. */
+const clean = (config: Config, text: string) => scrub(text) === text && !touchesPrivate(config, text);
+const MAX_SHOTS = 600;
+
 type Row = {
-  timestamp: string; app_name: string | null; window_name: string | null; browser_url: string | null;
+  id: number; pic: number; look: number | null; timestamp: string; app_name: string | null; window_name: string | null; browser_url: string | null;
   capture_trigger: string | null; document_path: string | null; text: string | null;
 };
-type Visit = Item & { lines: string[]; seen: number[]; size: number };
+type Visit = Item & { lines: string[]; seen: number[]; frames: number[]; shots: Shot[]; size: number; last: number | null };
 
 function screens(raw: DatabaseSync, from: number, to: number, config: Config, projects: Projects, seen: Set<string>): Item[] {
-  const rows = raw.prepare(`SELECT timestamp, app_name, window_name, browser_url, capture_trigger, document_path,
+  const rows = raw.prepare(`SELECT id, (snapshot_path IS NOT NULL OR video_chunk_id IS NOT NULL) AS pic, content_hash AS look, timestamp, app_name, window_name, browser_url, capture_trigger, document_path,
     COALESCE(NULLIF(full_text, ''), accessibility_text, '') AS text FROM frames
     WHERE timestamp >= ? AND timestamp < ? AND COALESCE(focused, 1) = 1 ORDER BY timestamp, id`).all(iso(from), iso(to)) as unknown as Row[];
   const visits = new Map<string, Visit>();
@@ -84,12 +111,14 @@ function screens(raw: DatabaseSync, from: number, to: number, config: Config, pr
     let v = visits.get(key);
     if (!v) {
       const project = projects.find({ app, title, url: r.browser_url, path: r.document_path });
-      v = { start: t, end: t, ms: 0, source: 'screen', app, site, project, title: scrub(title).slice(0, 160) || null, text: '', ...(isAgent(app, title, site, config.agentApps) ? { agent: true } : {}), lines: [], seen: [], size: 0 };
+      v = { start: t, end: t, ms: 0, source: 'screen', app, site, project, title: scrub(title).slice(0, 160) || null, text: '', ...(isAgent(app, title, site, config.agentApps) ? { agent: true } : {}), lines: [], seen: [], frames: [], shots: [], size: 0, last: null };
       visits.set(key, v);
     }
     v.end = Math.max(v.end, t + ms);
     v.ms += ms;
     const text = r.text ?? '';
+    if (r.pic && (r.look === null || r.look !== v.last) && v.shots.length < MAX_SHOTS && clean(config, text)) v.shots.push({ t, id: r.id });
+    v.last = r.look;
     if (text === lastText || v.size >= ITEM_CHARS || touchesPrivate(config, text)) return;
     lastText = text;
     for (const line of sentences(scrub(text))) {
@@ -98,11 +127,12 @@ function screens(raw: DatabaseSync, from: number, to: number, config: Config, pr
       seen.add(p);
       v.lines.push(line);
       v.seen.push(t);
+      v.frames.push(r.pic ? r.id : 0);
       v.size += line.length + 1;
     }
   });
-  return [...visits.values()].filter((v) => v.ms >= GLANCE && (v.lines.length || v.title))
-    .map(({ lines, size, ...v }) => ({ ...v, text: lines.join('\n').slice(0, ITEM_CHARS) }));
+  return [...visits.values()].filter((v) => v.ms >= GLANCE && (v.lines.length || v.title || v.shots.length))
+    .map(({ lines, size, last, ...v }) => ({ ...v, text: lines.join('\n').slice(0, ITEM_CHARS) }));
 }
 
 /** Videos, music and games play on the speakers too. Their words are never yours, so they only count around a call. */
@@ -116,15 +146,16 @@ function calls(raw: DatabaseSync, from: number, to: number): number[] {
   return rows.filter((r) => isCall(appName(r.app_name), siteOf(r.browser_url))).map((r) => parseStamp(r.t));
 }
 
-export type Said = { start: number; end: number; mic: boolean; text: string };
+export type Said = { start: number; end: number; mic: boolean; text: string; clip: number; secret: boolean };
 /** Speech with the echo of the speakers taken out of the mic. */
 export function speechRows(raw: DatabaseSync, from: number, to: number): Said[] {
-  const rows = (raw.prepare(`SELECT timestamp, transcription AS text, is_input_device AS mic, start_time AS s, end_time AS e
+  const rows = (raw.prepare(`SELECT timestamp, transcription AS text, audio_chunk_id AS clip, is_input_device AS mic, start_time AS s, end_time AS e
     FROM audio_transcriptions WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp, start_time, id`).all(iso(from), iso(to)) as any[]).map((r) => {
-    const text = scrub(String(r.text ?? '').replace(/\s+/g, ' ').trim());
+    const said = String(r.text ?? '').replace(/\s+/g, ' ').trim();
+    const text = scrub(said);
     const start = parseStamp(r.timestamp) + (r.s ?? 0) * SEC;
     const end = start + Math.max(SEC, Math.min(((r.e ?? r.s ?? 0) - (r.s ?? 0)) * SEC || (text.length / 15) * SEC, MIN));
-    return { start, end, mic: !!r.mic, text };
+    return { start, end, mic: !!r.mic, text, clip: r.clip as number, secret: said !== text };
   }).filter((r) => r.text && Number.isFinite(r.start));
   const played = rows.filter((r) => !r.mic).map((r) => ({ at: r.start, pairs: pairs(r.text) }));
   /** Without headphones the mic hears the speakers, and a video would sound like you. */
@@ -137,43 +168,83 @@ export function speechRows(raw: DatabaseSync, from: number, to: number): Said[] 
   return rows.filter((r) => !r.mic || !echo(r.text, r.start));
 }
 
-function speech(raw: DatabaseSync, from: number, to: number, config: Config): Item[] {
+type Front = { app_name: string | null; window_name: string | null; browser_url: string | null };
+async function speech(raw: DatabaseSync, from: number, to: number, config: Config, senses?: Senses): Promise<Item[]> {
   const onCall = calls(raw, from, to);
-  const out: Item[] = [];
-  const open: Partial<Record<Source, Item>> = {};
-  for (const { start, end, mic, text } of speechRows(raw, from, to)) {
-    const source: Source = mic ? 'mic' : 'pc';
-    if (!mic && !onCall.some((t) => Math.abs(t - start) <= CALL_NEAR)) continue;
-    const last = open[source];
-    if (last && start - last.end < MIN && last.text.length + text.length < ITEM_CHARS) {
-      if (!last.text.endsWith(text)) last.text += ` ${text}`;
-      last.end = Math.max(last.end, end);
-      last.ms = last.end - last.start;
-    } else out.push(open[source] = { start, end, ms: end - start, source, app: null, site: null, project: null, title: null, text: text.slice(0, ITEM_CHARS) });
-  }
   const front = raw.prepare(`SELECT app_name, window_name, browser_url FROM frames
     WHERE timestamp <= ? AND timestamp >= ? AND COALESCE(focused, 1) = 1 ORDER BY timestamp DESC LIMIT 1`);
-  return out.filter((i) => i.text.split(' ').length >= 4).map((i) => {
-    const f = front.get(iso(i.start), iso(i.start - 5 * MIN)) as { app_name: string | null; window_name: string | null; browser_url: string | null } | undefined;
-    if (!f) return i;
+  /** What was open at a moment. Null for nothing, false for something private. */
+  const openAt = (t: number): string | null | false => {
+    const f = front.get(iso(t), iso(t - 5 * MIN)) as Front | undefined;
+    if (!f) return null;
     const [app, title] = [appName(f.app_name), (f.window_name ?? '').trim()];
-    return isBlocked(config, `${app} ${f.app_name ?? ''}`, title, siteOf(f.browser_url)) ? i : { ...i, during: scrub([app, title].filter(Boolean).join(', ')).slice(0, 100) };
+    return isBlocked(config, `${app} ${f.app_name ?? ''}`, title, siteOf(f.browser_url)) ? false : scrub([app, title].filter(Boolean).join(', ')).slice(0, 100);
+  };
+  let rows = speechRows(raw, from, to).filter((r) => r.mic || onCall.some((t) => Math.abs(t - r.start) <= CALL_NEAR));
+  if (senses) rows = await listen(rows, senses, config, openAt);
+  const out: Item[] = [];
+  const open: Partial<Record<Source, Item>> = {};
+  for (const { start, end, mic, text, clip } of rows) {
+    const source: Source = mic ? 'mic' : 'pc';
+    const last = open[source];
+    if (last && start - last.end < MIN && last.text.length + text.length < ITEM_CHARS) {
+      if (!last.text.endsWith(text)) { last.text += ` ${text}`; last.clips!.push({ id: clip, text }); }
+      last.end = Math.max(last.end, end);
+      last.ms = last.end - last.start;
+    } else out.push(open[source] = { start, end, ms: end - start, source, app: null, site: null, project: null, title: null, text: text.slice(0, ITEM_CHARS), clips: [{ id: clip, text }] });
+  }
+  return out.filter((i) => i.text.split(' ').length >= 4).map((i) => {
+    const during = openAt(i.start);
+    return during ? { ...i, during } : i;
+  });
+}
+
+/** Lets a model hear each clip itself. It knows a game or a song from talk, and who is close to the mic. */
+async function listen(rows: Said[], senses: Senses, config: Config, openAt: (t: number) => string | null | false): Promise<Said[]> {
+  const clips = new Map<number, Said[]>();
+  for (const r of rows) clips.set(r.clip, [...(clips.get(r.clip) ?? []), r]);
+  const heard = await inParallel([...clips.values()], senses.atOnce, async (list): Promise<Said[]> => {
+    const [{ clip, mic, start }] = list;
+    const text = list.map((r) => r.text).join(' ');
+    const during = openAt(start);
+    // Sound can't be scrubbed either.
+    if (during === false || list.some((r) => r.secret) || !clean(config, text)) return list;
+    const h = await senses.hear({ id: clip, mic, text, ...(during ? { during } : {}) });
+    if (!h) return list;
+    const end = Math.max(...list.map((r) => r.end));
+    const real = h.kind === 'talk' || h.kind === 'call';
+    return h.lines.map((l) => ({ start, end, mic: mic && l.near, text: scrub(l.words.replace(/\s+/g, ' ').trim()), clip, secret: false }))
+      .filter((r) => r.text && (r.mic || real));
+  });
+  return heard.flat().sort((a, b) => a.start - b.start);
+}
+
+/** Every window with pictures gets looked at, so a game or a drawing counts even with no words on screen. */
+async function lookAt(items: Item[], senses: Senses): Promise<Item[]> {
+  let done = 0;
+  const of = items.filter((i) => i.shots?.length).length;
+  return inParallel(items, senses.atOnce, async (i) => {
+    if (!i.shots?.length) return i;
+    const saw = await senses.look(i);
+    senses.step?.(++done, of);
+    return saw?.length ? { ...i, saw } : i;
   });
 }
 
 export type Part = { hash: string; items: Item[] };
 const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-const HEARD = { mic: 'spoken near your mic', pc: 'said by someone else on a call', screen: 'on your screen' };
+const HEARD = { mic: 'spoken near your mic', pc: 'said by someone else', screen: 'on your screen' };
 
 /** How a record looks to the AI. The checks later search this same text. */
 export function show(i: Item, id: number): string {
   const where = [i.app, i.site, i.project && `project ${i.project}`].filter(Boolean).join(', ');
   const head = `[${id}] ${clock(i.start)}, ${Math.max(1, Math.round(i.ms / MIN))} min, ${i.agent ? 'in a window where your AI agents write' : HEARD[i.source]}${where ? `, ${where}` : ''}${i.during ? `, while this was open: ${i.during}` : ''}`;
-  return [head, i.title && `Title: ${i.title}`, i.text].filter(Boolean).join('\n');
+  const saw = i.saw?.length ? ['In the pictures of it:', ...i.saw.map((s) => `- ${s.text}`)] : [];
+  return [head, i.title && `Title: ${i.title}`, i.text, ...saw].filter(Boolean).join('\n');
 }
 
 /** The day as numbered records, cut into parts small enough for a small model to read with care. */
-export async function dayParts(config: Config, from: number, to: number): Promise<Part[]> {
+export async function dayParts(config: Config, from: number, to: number, senses?: Senses): Promise<Part[]> {
   const raw = openRaw(config.rawDir);
   if (!raw) return [];
   try {
@@ -182,7 +253,7 @@ export async function dayParts(config: Config, from: number, to: number): Promis
     let items: Item[] = [];
     for (let at = from; at < to; at += HOUR) {
       const end = Math.min(at + HOUR, to);
-      items.push(...screens(raw, at, end, config, projects, seen), ...speech(raw, at, end, config));
+      items.push(...screens(raw, at, end, config, projects, seen), ...await speech(raw, at, end, config, senses));
       await new Promise((r) => setImmediate(r));
     }
     // On a very full day, the shortest glances go first.
@@ -197,6 +268,9 @@ export async function dayParts(config: Config, from: number, to: number): Promis
       items = items.filter((i) => !drop.has(i));
     }
     items.sort((a, b) => a.start - b.start);
+    if (senses) items = await lookAt(items, senses);
+    // A window with nothing to read or see says nothing.
+    items = items.filter((i) => i.text || i.title || i.saw?.length);
     const parts: Item[][] = [];
     let room = 0;
     for (const i of items) {
@@ -205,7 +279,7 @@ export async function dayParts(config: Config, from: number, to: number): Promis
       parts[parts.length - 1].push(i);
       room -= n;
     }
-    return parts.map((p) => ({ items: p, hash: createHash('sha256').update(JSON.stringify(p)).digest('hex').slice(0, 24) }));
+    return parts.map((p) => ({ items: p, hash: createHash('sha256').update(JSON.stringify(p, (k, v) => (['frames', 'shots', 'clips'].includes(k) ? undefined : v))).digest('hex').slice(0, 24) }));
   } finally {
     raw.close();
   }

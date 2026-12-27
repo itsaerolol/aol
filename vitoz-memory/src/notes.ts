@@ -1,10 +1,15 @@
 import type { Item, Part } from './evidence.ts';
 import { plain, show } from './evidence.ts';
+import type { Media } from './media.ts';
 import type { Model } from './ollama.ts';
 
 export const GROUPS = ['projects', 'life', 'school'] as const;
 export type Group = typeof GROUPS[number];
-export type Proof = Pick<Item, 'start' | 'end' | 'source' | 'app' | 'site' | 'project'> & { quote: string };
+export type Proof = Pick<Item, 'start' | 'end' | 'source' | 'app' | 'site' | 'project'> & { quote: string;
+  /** Set once it is saved. */
+  id?: number;
+  /** The picture or the sound clip that shows it. "saw" means the words are a model's, about that picture. */
+  frame?: number | null; clip?: number | null; saw?: boolean | number | null };
 /** One-off things pass. Ongoing work goes on for days. What is about you stays true. They are never mixed. */
 export const KINDS = ['once', 'ongoing', 'about'] as const;
 export type Kind = typeof KINDS[number];
@@ -221,7 +226,9 @@ export function accept(answer: any, items: Item[], dropped: Dropped[] = []): Dra
     if (NOT_YOURS.test(text)) { drop('not something you did', items[n.record - 1]); continue; }
     const q = plain(quote);
     if (q.length < 10 || q.split(' ').length < 2) { drop('no quote'); continue; }
-    const has = (i?: Item) => !!i && ` ${plain(`${i.title ?? ''}\n${i.text}`)} `.includes(` ${q} `);
+    const inText = (i: Item) => ` ${plain(`${i.title ?? ''}\n${i.text}`)} `.includes(` ${q} `);
+    const inPicture = (i: Item) => i.saw?.find((s) => ` ${plain(s.text)} `.includes(` ${q} `));
+    const has = (i?: Item) => !!i && (inText(i) || !!inPicture(i));
     // A small model can miscount a record. The words decide which one it was.
     const item = has(items[n.record - 1]) ? items[n.record - 1] : items.find(has);
     if (!item) { drop('quote not found', items[n.record - 1]); continue; }
@@ -237,17 +244,26 @@ export function accept(answer: any, items: Item[], dropped: Dropped[] = []): Dra
     if (wrong) { drop(`"${wrong}" is not in the proof`, item); continue; }
     const { source, app, site, project } = item;
     const line = item.text.split('\n').findIndex((l) => plain(l).includes(q));
-    const start = item.seen?.[line] ?? item.start;
+    const saw = inText(item) ? undefined : inPicture(item);
+    const start = saw?.t ?? item.seen?.[line] ?? item.start;
+    const words = new Set(q.split(' '));
+    const near = (t: string) => plain(t).split(' ').filter((w) => words.has(w)).length;
+    const clip = item.clips?.reduce((a, b) => (near(b.text) > near(a.text) ? b : a)).id;
+    const frame = saw?.id ?? (item.frames?.[line] || undefined);
     const end = Math.max(item.end, start);
-    out.push({ ...(KINDS.includes(n.kind) ? { kind: n.kind } : {}), group: n.group, text: /[.!?]$/.test(text) ? text : `${text}.`, ms: item.ms, proofs: [{ start, end, source, app, site, project, quote: quote.slice(0, 240) }] });
+    out.push({ ...(KINDS.includes(n.kind) ? { kind: n.kind } : {}), group: n.group, text: /[.!?]$/.test(text) ? text : `${text}.`, ms: item.ms, proofs: [{ start, end, source, app, site, project, quote: quote.slice(0, 240), ...(frame ? { frame } : {}), ...(clip ? { clip } : {}), ...(saw ? { saw: true } : {}) }] });
   }
   return out;
 }
 
 /** The second look: only the note and its own record in view. Returns why not, or null when it holds. */
-async function doubt(model: Model, d: Draft, item: Item): Promise<string | null> {
+async function doubt(model: Model, d: Draft, item: Item, media?: Media): Promise<string | null> {
+  const [{ frame, clip, saw }] = d.proofs;
+  // What a model saw or heard is checked against the picture or the sound itself, not against its own words.
+  const file = !model.senses || !media ? null : saw && frame ? await media.picture(frame) : item.clips && clip ? await media.sound(clip) : null;
+  if (saw && !file) return 'the picture is gone';
   const a = await model.ask({
-    system: CHECK, schema: checkShape, maxTokens: 120,
+    system: file ? `${CHECK}\nThe ${saw ? 'picture' : 'sound'} is the record itself. Where its text says something else, go by the ${saw ? 'picture' : 'sound'}.` : CHECK, ...(file ? { media: [file.toString('base64')] } : {}), schema: checkShape, maxTokens: 120,
     prompt: `Record:\n${show(item, 1)}\n\nThe note points at these words: "${d.proofs[0].quote}"\n\nNote: ${d.text}`,
   });
   return a?.ok === true ? null : `second look: ${String(a?.why ?? 'no answer').slice(0, 120)}`;
@@ -273,14 +289,14 @@ async function extract(model: Model, items: Item[]): Promise<{ notes: any[] }> {
  * One part of the day: find notes, check the words by code, then ask a second time with only the proof in view.
  * A note that fails gets one repair from its own record, and then has to pass every check again.
  */
-export async function readPart(model: Model, part: Part, dropped: Dropped[] = []): Promise<Draft[]> {
+export async function readPart(model: Model, part: Part, dropped: Dropped[] = [], media?: Media): Promise<Draft[]> {
   const failed: Dropped[] = [];
   const kept: Draft[] = [];
   const drafts = accept(await extract(model, part.items), part.items, failed);
   for (const d of drafts) {
     const p = d.proofs[0];
-    const item = part.items.find((i) => i.start <= p.start && i.end >= p.start && i.source === p.source && i.app === p.app && plain(`${i.title}\n${i.text}`).includes(plain(p.quote)))!;
-    const why = await doubt(model, d, item);
+    const item = part.items.find((i) => i.start <= p.start && i.end >= p.start && i.source === p.source && i.app === p.app && plain(`${i.title}\n${i.text}\n${(i.saw ?? []).map((s) => s.text).join('\n')}`).includes(plain(p.quote)))!;
+    const why = await doubt(model, d, item, media);
     if (why) failed.push({ note: d.text, why, item, group: d.group, kind: d.kind }); else kept.push(d);
   }
   for (const f of failed) {
@@ -295,18 +311,10 @@ export async function readPart(model: Model, part: Part, dropped: Dropped[] = []
     if (!d || kept.some((k) => alike(k.text, d.text))) { dropped.push(...again); continue; }
     if (f.group) d.group = f.group;
     if (f.kind) d.kind = f.kind;
-    const why = await doubt(model, d, f.item);
+    const why = await doubt(model, d, f.item, media);
     if (why) dropped.push({ note: d.text, why }); else kept.push(d);
   }
   return kept;
-}
-
-/** A model on this PC takes one part at a time. One on the internet can take several. The order stays. */
-export async function inParallel<T, R>(list: T[], n: number, run: (x: T, i: number) => Promise<R>): Promise<R[]> {
-  const out: R[] = [];
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (next < list.length) { const i = next++; try { out[i] = await run(list[i], i); } catch (e) { next = list.length; throw e; } } }));
-  return out;
 }
 
 const wordsOf = (s: string) => new Set(plain(s).split(' ').filter((w) => w.length > 2 && !SMALL.has(w)));

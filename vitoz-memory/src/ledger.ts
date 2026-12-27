@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS notes (
 CREATE INDEX IF NOT EXISTS notes_day ON notes(day);
 CREATE TABLE IF NOT EXISTS proofs (
   id INTEGER PRIMARY KEY, note INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE, start INTEGER NOT NULL, end INTEGER NOT NULL,
-  source TEXT NOT NULL, app TEXT, site TEXT, project TEXT, quote TEXT NOT NULL);
+  source TEXT NOT NULL, app TEXT, site TEXT, project TEXT, quote TEXT NOT NULL, frame INTEGER, clip INTEGER, saw INTEGER);
 CREATE INDEX IF NOT EXISTS proofs_note ON proofs(note);
 CREATE TABLE IF NOT EXISTS note_days (day TEXT PRIMARY KEY, whole INTEGER NOT NULL, upto INTEGER NOT NULL, model TEXT NOT NULL,
   made INTEGER NOT NULL, missed INTEGER NOT NULL);
@@ -58,6 +58,8 @@ export class Ledger {
     this.db.exec(SCHEMA);
     const columns = (this.db.prepare('PRAGMA table_info(notes)').all() as any[]).map((c) => c.name);
     if (!columns.includes('kind')) this.db.exec("ALTER TABLE notes ADD COLUMN kind TEXT NOT NULL DEFAULT ''");
+    const has = (this.db.prepare('PRAGMA table_info(proofs)').all() as any[]).map((c) => c.name);
+    for (const c of ['frame', 'clip', 'saw']) if (!has.includes(c)) this.db.exec(`ALTER TABLE proofs ADD COLUMN ${c} INTEGER`);
   }
 
   close() { this.db.close(); }
@@ -139,12 +141,12 @@ export class Ledger {
   }
 
   /** What one part of the day gave. A stopped night picks up here instead of starting over. */
-  part(day: string, hash: string, model: string): Draft[] | null {
+  part<T = Draft[]>(day: string, hash: string, model: string): T | null {
     const r = this.db.prepare('SELECT drafts FROM note_parts WHERE day=? AND hash=? AND model=?').get(day, hash, model) as any;
     return r ? JSON.parse(r.drafts) : null;
   }
 
-  savePart(day: string, hash: string, model: string, drafts: Draft[]) {
+  savePart(day: string, hash: string, model: string, drafts: unknown) {
     this.db.prepare('INSERT OR REPLACE INTO note_parts(day,hash,model,drafts) VALUES(?,?,?,?)').run(day, hash, model, JSON.stringify(drafts));
   }
 
@@ -153,10 +155,10 @@ export class Ledger {
     this.tx(() => {
       this.db.prepare('DELETE FROM notes WHERE day=?').run(d.day);
       const note = this.db.prepare('INSERT INTO notes(day,grp,text,model,made,kind) VALUES(?,?,?,?,?,?)');
-      const proof = this.db.prepare('INSERT INTO proofs(note,start,end,source,app,site,project,quote) VALUES(?,?,?,?,?,?,?,?)');
+      const proof = this.db.prepare('INSERT INTO proofs(note,start,end,source,app,site,project,quote,frame,clip,saw) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
       for (const n of drafts) {
         const id = note.run(d.day, n.group, n.text, d.model, d.made, kindOf(n)).lastInsertRowid;
-        for (const p of n.proofs) proof.run(id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote);
+        for (const p of n.proofs) proof.run(id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote, p.frame ?? null, p.clip ?? null, p.saw ? 1 : null);
       }
       this.db.prepare('INSERT OR REPLACE INTO note_days(day,whole,upto,model,made,missed) VALUES(?,?,?,?,?,?)').run(d.day, d.whole ? 1 : 0, d.upto, d.model, d.made, d.missed);
       if (d.whole) this.db.prepare('DELETE FROM note_parts WHERE day=?').run(d.day);
@@ -169,9 +171,13 @@ export class Ledger {
   }
 
   notes(day: string): Note[] {
-    const proofs = this.db.prepare('SELECT start,end,source,app,site,project,quote FROM proofs WHERE note=? ORDER BY start');
+    const proofs = this.db.prepare('SELECT id,start,end,source,app,site,project,quote,frame,clip,saw FROM proofs WHERE note=? ORDER BY start');
     return (this.db.prepare('SELECT id, grp, kind, text FROM notes WHERE day=? ORDER BY id').all(day) as any[])
       .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p }; });
+  }
+
+  proof(id: number): { frame: number | null; clip: number | null } | null {
+    return (this.db.prepare('SELECT frame, clip FROM proofs WHERE id=?').get(id) as any) ?? null;
   }
 
   /** Notes of one kind across days, newest first, with the project their proof points at. */

@@ -61,8 +61,8 @@ function hiss(out: string) {
   writeFileSync(out, wav);
 }
 
-/** Turns a thing into what the app would hand over. */
-export function load(t: Thing, dir: string): Input | null {
+/** Turns a thing into what the app would hand over. "whole" gives the video itself too, for models that take one. */
+export function load(t: Thing, dir: string, whole = false): Input | null {
   const name = t.id.replace(/\W+/g, '-');
   const input: Input = {};
   if (t.picture) input.pictures = [b64(join(here, t.picture))];
@@ -72,6 +72,7 @@ export function load(t: Thing, dir: string): Input | null {
     execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', join(here, t.clip), '-vf', 'fps=1/2,scale=768:-2', join(dir, `${name}-%02d.png`)], { windowsHide: true });
     const frames = readdirSync(dir).filter((f) => f.startsWith(`${name}-`) && f.endsWith('.png')).sort();
     input.pictures = frames.map((f) => b64(join(dir, f)));
+    if (whole) input.video = b64(join(here, t.clip));
   }
   if (t.say || t.noise) {
     const file = join(dir, `${name}.wav`);
