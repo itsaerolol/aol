@@ -23,7 +23,7 @@ const make = (dir: string) => makeDay(dir, key, (see, say) => {
   say(9, 20, 'me', 'You may deploy to the test database, but never touch the live one.', 'You must ask before you delete anything.');
   see(9, 40, 6, 'chrome.exe', 'Map plans, Claude', 'https://claude.ai/chat/7', 'You: drop the paper map, we only do the phone version\nUnderstood. I will take the printed map out of the plan and update the page.\nI suggest that we add a sound button too.');
   see(10, 0, 9, 'Notion.exe', 'Harvest fair paper', 'https://www.notion.so/fair', 'We will print the Marsh family story in the spring issue.\nThe pie contest gets a page of its own, with six photos.\nOwner of this page: the fair office');
-  see(10, 30, 7, 'chrome.exe', 'Calendar, October 2026', 'https://calendar.google.com/calendar', 'Front desk shift, Wednesday 21, 4 PM to 9 PM\nFront desk shift, Friday 23, 4 PM to 9 PM\nMoving day for the Lindqvist family, Saturday 24');
+  see(10, 30, 7, 'chrome.exe', 'Calendar, October 2026', 'https://calendar.google.com/calendar', 'Front desk, Thursday 22, 1 PM to 6 PM\nFront desk, Sunday 25, 1 PM to 6 PM\nMoving day for the Lindqvist family, Saturday 24');
   say(11, 0, 'me', 'I decided on the price, the app will cost three dollars a month.');
   see(12, 0, 6, 'WhatsApp.exe', 'Petra - WhatsApp', null, 'Petra: climbing on Sunday at 2?\nYou: yes, Sunday at 2 works for me\nPetra: great, bring your shoes');
   see(13, 0, 5, 'chrome.exe', 'BIO 120: Wetland poster', 'https://campus.example/bio120/poster/done', 'Submitted on October 20 at 1:02 PM\nwetland-poster.pdf was turned in for BIO 120');
