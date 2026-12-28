@@ -163,6 +163,15 @@ test('a plan that an agent or a document wrote is not your plan', async () => {
   const order = item('You may deploy to the test database', { source: 'mic', app: null });
   assert.deepEqual((await read(order, 'You may deploy to the test database', 'Learned that you may deploy to the test database.', { speaker: 'person' })).kept, []);
   assert.equal((await read(order, 'You may deploy to the test database', 'Learned that you may deploy to the test database.', { speaker: 'other' })).kept.length, 1);
+  const rules = item('The pool closes at nine on weekdays\nWritten by the town office', { app: 'Notion' });
+  const learned = 'Learned that the pool closes at nine on weekdays.';
+  const open = await read(rules, 'The pool closes at nine on weekdays', learned, { reader: 'anyone' });
+  assert.deepEqual([open.kept, open.asked.includes('mend')], [[], false], 'a page for anyone is not news for you, and it is not reworded');
+  assert.equal((await read(rules, 'The pool closes at nine on weekdays', learned, { reader: 'you' })).kept.length, 1);
+  const bots = item('shipbot: Merged pull request 12, the menu opens again', { app: 'Discord' });
+  assert.deepEqual((await read(bots, 'Merged pull request 12, the menu opens again', 'Merged pull request 12 for the menu.')).kept, []);
+  const pull = item('Merged pull request 12, the menu opens again', { app: 'Chrome' });
+  assert.equal((await read(pull, 'Merged pull request 12, the menu opens again', 'Merged pull request 12 for the menu.')).kept.length, 1);
   const beside = item('Quiet Harbor playlist', { app: 'Spotify', saw: [{ t: from + HOUR, id: 5, text: 'Export page built, measured on Friday', by: 'ai' }] });
   assert.match(show(beside, 1), /measured on Friday \(from an AI agent\)/);
   assert.equal(accept(said('Built the export page.', 'Export page built', 1, 'projects'), [beside])[0].text, 'Your agents built the export page.');

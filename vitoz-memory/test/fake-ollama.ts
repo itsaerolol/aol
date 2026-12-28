@@ -44,7 +44,7 @@ export const byRecord = (system: string, prompt: string, answer: any) => kind(sy
 export const honest: Reply = (system, prompt) => {
   if (kind(system) === 'check') return { why: 'it says so', ok: true };
   if (kind(system) === 'mend') return { notes: [] };
-  if (kind(system) === 'who') return { why: '', writer: 'person', speaker: 'other' };
+  if (kind(system) === 'who') return { why: '', writer: 'person', speaker: 'other', reader: 'you' };
   if (kind(system) === 'pick') return { keep: [1, 2, 3, 4, 5] };
   const notes: object[] = [];
   let record = 0;

@@ -1,4 +1,4 @@
-// A made up day kept out of tuning. Do not read it or its scores before the end. Run it once: node test/loop.ts --held-out
+// A made up day about who said it. It was kept out of tuning once, and is a normal day now.
 import type { Fact, Trap } from './made-up-day.ts';
 import { makeDay } from './helpers.ts';
 

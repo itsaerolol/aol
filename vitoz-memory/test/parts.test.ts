@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addParts, dateOf, standOf } from '../src/parts.ts';
-import type { Draft } from '../src/notes.ts';
+import { type Draft, kindOf } from '../src/notes.ts';
 import type { Model } from '../src/ollama.ts';
 
 const said = new Date(2026, 9, 6, 15).getTime(); // A Tuesday.
@@ -28,4 +28,18 @@ test('a note is split into parts, and a part that is not in the proof is left ou
   const broken = await addParts({ ...model, ask: async () => { throw new Error('nope'); } }, list);
   assert.equal(broken[0].parts!.topic, 'other', 'a failed sort never costs a note');
   assert.deepEqual(['Decided on walnut.', 'Learned that class moved.', 'Started the essay.', 'Ordered boots.'].map((t) => standOf(note(t, 'x'))), ['decided', 'learned', 'started', 'done']);
+});
+
+test('a weekday with a number is that day, not the next one of that name', () => {
+  const said = new Date(2026, 4, 15, 22).getTime(); // A Friday.
+  assert.equal(dateOf('Tuesday 12', said), '2026-05-12');
+  assert.equal(dateOf('Thursday 14th at 9 AM', said), '2026-05-14T09:00');
+  assert.equal(dateOf('Saturday 2 pm', said), '2026-05-16T14:00');
+  assert.equal(dateOf('Monday', said), '2026-05-18');
+});
+
+test('news you were told is not filed as something about you', () => {
+  const note = (text: string) => ({ group: 'life', text, kind: 'about', proofs: [{ project: null }] }) as any;
+  assert.equal(kindOf(note('Learned that Kim is the team lead.')), 'once');
+  assert.equal(kindOf(note('Liked quiet keyboards.')), 'about');
 });
