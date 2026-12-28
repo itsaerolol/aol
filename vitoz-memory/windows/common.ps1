@@ -15,3 +15,15 @@ function Stop-Vitoz($base) {
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   Start-Sleep -Milliseconds 800
 }
+
+$KeepAlive = 'Vitoz Memory keep alive'
+
+# Looks every 5 minutes. If something ended Vitoz, it opens again. A copy that is not needed steps aside by itself.
+function Set-KeepAlive($program, $arguments, $folder) {
+  $action = New-ScheduledTaskAction -Execute $program -Argument $arguments -WorkingDirectory $folder
+  $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 5)
+  $who = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances Parallel -ExecutionTimeLimit ([TimeSpan]::Zero)
+  Register-ScheduledTask -TaskName $KeepAlive -Action $action -Trigger $trigger -Principal $who -Settings $settings -Force | Out-Null
+}
+function Remove-KeepAlive { Unregister-ScheduledTask -TaskName $KeepAlive -Confirm:$false -ErrorAction SilentlyContinue }

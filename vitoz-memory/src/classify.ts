@@ -48,6 +48,27 @@ export function isBlocked(config: Pick<Config, 'blockedSites' | 'blockedWindows'
   });
 }
 
+/** Windows where AI agents write. What they did there is their work, not yours. */
+const AGENT_APP = /^(claude|chatgpt|codex|gemini|copilot|perplexity|.*\b(agents?|claude|codex)\b.*|.*bot)$/i;
+const AGENT_SITE = /^(claude\.ai|chatgpt\.com|chat\.openai\.com|gemini\.google\.com|copilot\.microsoft\.com|perplexity\.ai|jules\.google\.com|devin\.ai)$/;
+const SHELLS = new Set(['Terminal', 'PowerShell', 'Command Prompt']);
+const AGENT_SHELL = /\b(claude|codex|gemini)\b/i;
+const EDITORS = new Set(['VS Code', 'Cursor']);
+const AGENT_TAB = /^(claude code|claude|codex)\b(?!\.)/i;
+export function isAgent(app: string, title: string, site: string | null, more: string[] = []): boolean {
+  const has = (w: string) => { const p = w.trim().toLowerCase(); return p.length >= 3 && (app.toLowerCase().includes(p) || title.toLowerCase().includes(p)); };
+  return AGENT_APP.test(app) || (!!site && AGENT_SITE.test(site)) || (SHELLS.has(app) && AGENT_SHELL.test(title)) || (EDITORS.has(app) && AGENT_TAB.test(title)) || more.some(has);
+}
+
+/** Windows where people and bots write to each other. */
+const CHAT_APP = /^(discord|slack|teams|whatsapp|telegram|messenger)$/i;
+const CHAT_SITE = /(^|\.)(discord\.com|slack\.com|teams\.microsoft\.com|web\.whatsapp\.com)$/i;
+export const isChat = (app: string, site: string | null) => CHAT_APP.test(app) || CHAT_SITE.test(site ?? '');
+
+/** Calls and online classes. Only here do the speakers carry people who are talking to you. */
+export const isCall = (app: string, site: string | null) => /^(zoom|teams|webex|ciscowebex.*|skype)$/i.test(app)
+  || /^(meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|(.+\.)?zoom\.us|(.+\.)?webex\.com)$/.test(site ?? '');
+
 const CODING = new Set(['VS Code', 'Cursor', 'Visual Studio', 'Terminal', 'PowerShell', 'Command Prompt', 'File Explorer',
   'Notepad++', 'Unity', 'Unreal Editor', 'Blender', 'Claude']);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

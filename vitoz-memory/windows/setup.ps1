@@ -24,6 +24,7 @@ $found = [version]((& $node -v).TrimStart('v'))
 if ($found -lt [version]'22.18.0') { throw "Node $found is too old. Install version 24 from nodejs.org, then run this again." }
 Step "Node $found is ready"
 
+Remove-KeepAlive
 Stop-Vitoz $base
 
 $exe = Get-ChildItem $recorderDir -Filter screenpipe.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -64,6 +65,8 @@ Set-Content -Path (Get-MenuLink) -Value "[InternetShortcut]`r`nURL=$($info.open)
 Step 'It will start when you sign in'
 
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Step 'The recorder will also download ffmpeg on its first start' }
+try { Set-KeepAlive $conhost $run $app; Step 'It comes back within 5 minutes if something closes it' }
+catch { Write-Host "  Windows did not allow the 5 minute check. It still starts when you sign in. $($_.Exception.Message)" -ForegroundColor Yellow }
 if ($NoStart) { Write-Host 'Done. Not started.'; return }
 
 Start-Process $conhost -ArgumentList $run -WorkingDirectory $app

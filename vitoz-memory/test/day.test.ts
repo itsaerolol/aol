@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { appName, isBlocked, Projects, siteOf } from '../src/classify.ts';
 import { buildDay } from '../src/day.ts';
+import { dayParts } from '../src/evidence.ts';
 import { ingest } from '../src/ingest.ts';
 import { Ledger, type State } from '../src/ledger.ts';
 import { DAY, dayRange, HOUR, MIN, parseStamp, SEC } from '../src/time.ts';
@@ -217,4 +218,15 @@ test('projects come from folders, repos and your own words', () => {
   assert.equal(see({ url: 'https://github.com/someone/my-app/pull/3' }), 'my-app');
   assert.equal(see({ url: 'https://github.com/other/unrelated' }), null);
   assert.equal(see({ title: 'moonbeams' }), null);
+});
+
+test('a real sized picture fingerprint does not stop the day from opening', async () => {
+  const c = testConfig();
+  const raw = new RawDb(c.rawDir);
+  const at = new Date(2026, 2, 3, 9).getTime();
+  raw.frame(at, 'WINWORD.EXE', 'Essay.docx');
+  raw.frame(at + 30_000, 'WINWORD.EXE', 'Essay.docx');
+  raw.db.exec('UPDATE frames SET content_hash = 5920798365917708881');
+  raw.db.close();
+  assert.ok((await dayParts(c, at - 3_600_000, at + 3_600_000)).length);
 });

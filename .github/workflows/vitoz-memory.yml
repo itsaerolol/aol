@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # The picture, sound and video tests use real files.
+      - run: ${{ runner.os == 'Windows' && 'choco install ffmpeg -y --no-progress' || 'sudo apt-get update -q && sudo apt-get install -y -q ffmpeg espeak-ng' }}
       - run: npm test
   # Installs for real, then swaps in the stand in recorder. The real one is never run here.
   windows-setup:

@@ -2,9 +2,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { isRemote, mayUse } from './openrouter.ts';
 
 export type QuietHours = { on: boolean; from: string; to: string };
 export type ProjectRule = { name: string; words: string[] };
+export type NoteSettings = { on: boolean; at: string; model: string };
 
 export type Config = {
   key: string;
@@ -16,13 +18,22 @@ export type Config = {
   rawDays: number;
   keepScreenshots: boolean;
   audio: boolean;
+  /** Writes down which song plays and when, as Windows reports it. */
+  music: boolean;
   audioEngine: string;
   quiet: QuietHours;
   blockedSites: string[];
   blockedWindows: string[];
   projectRoots: string[];
   projects: ProjectRule[];
+  /** Words in an app name or window title that mark it as a place where your AI agents write. Common ones are known already. */
+  agentApps: string[];
+  notes: NoteSettings;
 };
+
+/** Fits an 8 GB card. The small one is for PCs with less. */
+export const DEFAULT_MODEL = 'gemma4:e4b';
+export const SMALL_MODEL = 'gemma4:e2b';
 
 /** Matched on the exact site or anything under it. */
 export const DEFAULT_BLOCKED_SITES = [
@@ -73,12 +84,15 @@ export function defaults(): Config {
     rawDays: 7,
     keepScreenshots: false,
     audio: true,
+    music: true,
     audioEngine: '',
     quiet: { on: true, from: '04:00', to: '10:00' },
     blockedSites: [...DEFAULT_BLOCKED_SITES],
     blockedWindows: [...DEFAULT_BLOCKED_WINDOWS],
     projectRoots: defaultRoots(),
     projects: [],
+    agentApps: [],
+    notes: { on: true, at: '04:15', model: DEFAULT_MODEL },
   };
 }
 
@@ -140,6 +154,13 @@ export function applySettings(config: Config, input: any): string | null {
     if (short) return `"${short}" is too short. It would hide almost everything.`;
     next.blockedWindows = windows;
   }
+  if ('agentApps' in (input ?? {})) {
+    const words = lines(input.agentApps, 100);
+    if (!words) return 'The agent list could not be read.';
+    const short = words.find((w) => w.length < 3);
+    if (short) return `"${short}" is too short. It would match almost every window.`;
+    next.agentApps = words;
+  }
   if ('projectRoots' in (input ?? {})) {
     const roots = lines(input.projectRoots, 20);
     if (!roots) return 'The folder list could not be read.';
@@ -155,7 +176,15 @@ export function applySettings(config: Config, input: any): string | null {
     const weak = next.projects!.flatMap((p) => p.words).find((w) => w.length < 3);
     if (weak) return `"${weak}" is too short to find a project by.`;
   }
-  for (const k of ['keepScreenshots', 'audio'] as const) {
+  if (input?.notes) {
+    const { on, at, model } = { ...config.notes, ...input.notes };
+    if (!TIME.test(at)) return 'Notes need a time to start.';
+    if (!/^[a-z0-9][\w./-]*(:[\w.-]+)?$/i.test(model) || model.length > 120) return 'That is not a model name.';
+    if (/[:-]cloud$/i.test(model)) return 'That model runs in the cloud. Pick one that runs on this PC.';
+    if (isRemote(model) && !mayUse(model)) return 'That model may keep what it is sent. Pick another one.';
+    next.notes = { on: !!on, at, model };
+  }
+  for (const k of ['keepScreenshots', 'audio', 'music'] as const) {
     if (k in (input ?? {})) next[k] = !!input[k];
   }
   Object.assign(config, next);

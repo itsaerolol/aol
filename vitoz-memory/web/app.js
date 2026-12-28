@@ -72,10 +72,219 @@ function offline() {
   $('health').replaceChildren(icon('bad'), el('span', '', 'Vitoz is closed'));
 }
 
+/* Notes */
+const KINDS = [['once', 'One-off'], ['ongoing', 'Ongoing'], ['about', 'About you']];
+const TOPICS = { work: 'Work', school: 'School', food: 'Food', music: 'Music', games: 'Games', shows: 'Shows', people: 'People', shopping: 'Shopping', health: 'Health', home: 'Home', travel: 'Travel', money: 'Money', hobby: 'Hobby' };
+const whenOf = (date) => { const d = new Date(date.length > 10 ? date : `${date}T12:00`); return d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', ...(date.length > 10 ? { hour: 'numeric', minute: '2-digit' } : {}) }); };
+const GROUPS = { projects: 'Project', life: 'Daily life', school: 'School' };
+const FROM = { screen: 'On your screen', mic: 'Spoken near your mic', pc: 'Said by someone on a call' };
+const SIZES = { 'gemma4:e4b': 'about 6.6 GB', 'gemma4:e2b': 'about 4.6 GB' };
+const button = (text, run, cls = 'btn') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', run); return b; };
+const meter = (part) => { const m = el('div', 'meter'); const i = el('i'); i.style.width = `${Math.round(part * 100)}%`; m.append(i); return m; };
+const act = (path, body = {}) => api(path, body).then(loadDay).catch((e) => { noteError = e.message; drawnNotes = ''; loadDay().catch(offline); });
+let drawnNotes = '';
+let noteError = '';
+const openProofs = new Set();
+
+function proofOf(note, p, i) {
+  const id = `proof-${note.id}-${i}`;
+  const where = p.source === 'screen' ? p.site ?? p.app : FROM[p.source];
+  const chip = button('', () => {
+    const now = !openProofs.has(id);
+    now ? openProofs.add(id) : openProofs.delete(id);
+    chip.setAttribute('aria-expanded', String(now));
+    box.classList.toggle('open', now);
+    box.inert = !now;
+  }, 'chip');
+  chip.append(el('span', '', clock(p.start)), el('span', 'soft', where));
+  chip.title = 'Show the proof';
+  chip.setAttribute('aria-expanded', String(openProofs.has(id)));
+  chip.setAttribute('aria-controls', id);
+  const box = el('div', `proof${openProofs.has(id) ? ' open' : ''}`);
+  box.id = id;
+  box.inert = !openProofs.has(id);
+  const inside = el('div');
+  const words = el('blockquote', '', p.quote);
+  if (p.saw) words.prepend(el('small', 'soft', 'Seen in the picture'));
+  const foot = el('div', 'proof-foot');
+  foot.append(el('span', '', FROM[p.source]), button('Find in timeline', () => reveal(p.start), 'more'));
+  const media = el('div', 'proof-media');
+  const load = () => {
+    if (media.childElementCount || !(p.frame || p.clip)) return;
+    const m = el(p.frame ? 'img' : 'audio');
+    m.onerror = () => { const gone = el('p', 'soft', p.frame ? 'The picture is gone.' : 'The sound is gone.'); media.replaceChildren(gone); };
+    if (p.frame) m.alt = 'Your screen at that time'; else { m.controls = true; m.preload = 'metadata'; }
+    m.src = `/api/proof?id=${p.id}`;
+    media.append(m);
+  };
+  if (openProofs.has(id)) load();
+  chip.addEventListener('click', load);
+  inside.append(words, media, foot);
+  box.append(inside);
+  return [chip, box];
+}
+
+function showNotes(d) {
+  const n = d.notes;
+  const same = JSON.stringify([d.day, n, noteError]);
+  if (same === drawnNotes) return;
+  drawnNotes = same;
+  $('ai').hidden = !n.on && !n.list.length;
+  const [tools, body] = [[], []];
+  const today = d.day === todayKey();
+  const fresh = d.end > Date.now() - 7 * 86400000;
+  const write = (text, cls) => button(text, () => { noteError = ''; act('/api/notes', { day: d.day }); }, cls);
+  const line = (text) => el('p', 'empty', text);
+
+  if (n.list.length) {
+    const grid = el('div', 'groups');
+    for (const [key, name] of KINDS) {
+      const list = n.list.filter((x) => x.kind === key);
+      if (!list.length) continue;
+      const ul = el('ul', 'bullets');
+      ul.append(...list.map((x) => {
+        const li = el('li');
+        const pairs = x.proofs.map((p, i) => proofOf(x, p, i));
+        const chips = el('div', 'chips');
+        chips.append(el('span', 'tag', x.parts ? TOPICS[x.parts.topic] ?? GROUPS[x.group] : GROUPS[x.group]), ...(x.parts?.date ? [el('span', 'tag when', whenOf(x.parts.date))] : []), ...pairs.map(([c]) => c));
+        li.append(el('p', '', x.text), chips, ...pairs.map(([, b]) => b));
+        return li;
+      }));
+      const g = el('div');
+      g.append(el('h3', '', name), ul);
+      grid.append(g);
+    }
+    body.push(grid);
+  }
+  if (noteError) body.push(line(noteError));
+
+  if (n.job) {
+    const p = el('div', 'working');
+    p.append(el('span', '', n.job.looking ? `Looking at your screen, ${n.job.done} of ${n.job.of}` : n.job.of ? n.job.done < n.job.of ? `Reading part ${n.job.done + 1} of ${n.job.of}` : 'Picking the best ones' : 'Getting ready'), meter(n.job.of ? n.job.done / n.job.of : 0));
+    body.unshift(p);
+    tools.push(button('Stop', () => act('/api/notes/stop')));
+  } else if (n.download !== null) {
+    const p = el('div', 'working');
+    p.append(el('span', '', `Getting the AI model, ${Math.floor(n.download * 100)}%`), meter(n.download));
+    body.unshift(p);
+  } else if (n.on && fresh) {
+    if (n.ready === 'no-ollama') body.push(line('Notes need Ollama, a free app that runs AI on this PC. Install it from ollama.com and this changes by itself.'));
+    else if (n.ready === 'no-key') body.push(line('This model needs your OpenRouter key. Save it in Windows as a user variable named OPENROUTER_API_KEY, and this changes by itself.'));
+    else if (n.ready === 'no-model') {
+      const p = el('div', 'ask');
+      p.append(el('span', '', `Notes need an AI model that runs on this PC. ${SIZES[n.model] ? `The download is ${SIZES[n.model]}.` : ''}`), button('Download', () => act('/api/notes/model'), 'btn primary'));
+      body.push(p);
+    } else if (n.made === null) {
+      const p = el('div', 'ask');
+      p.append(el('span', '', n.busy ? 'Another day is being written now.' : today ? 'Today gets its notes tonight, while you are away.' : 'This day gets its notes while you are away.'));
+      if (!n.busy) p.append(write('Write them now', 'btn primary'));
+      body.push(p);
+    } else {
+      if (!n.list.length) body.push(line('Nothing here was sure enough to keep.'));
+      if (!n.whole && !n.busy) tools.push(write('Update'));
+    }
+    if (n.problem && n.ready === 'yes') body.push(line(n.problem.text));
+  } else if (!n.list.length) body.push(line('No notes for this day.'));
+
+  if (n.list.length && !n.job) tools.unshift(el('span', 'soft', n.whole ? `By ${n.by.replace('openrouter/', '')}` : `Up to ${clock(n.upto)}`));
+  if (n.missed && !n.job) body.push(line(n.missed === 1 ? 'One part of the day could not be read.' : `${n.missed} parts of the day could not be read.`));
+  $('ai-tools').replaceChildren(...tools);
+  $('ai-body').replaceChildren(...body);
+}
+
+let rowsNow = [];
+function light(row) {
+  row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  row.classList.add('lit');
+  setTimeout(() => row.classList.remove('lit'), 1400);
+}
+const reveal = (t) => { const hit = rowsNow.find((r) => t < r.end) ?? rowsNow.at(-1); if (hit) light(hit.row); };
+
+/* Music of the day */
+let drawnSongs = '';
+let allSongs = false;
+function showSongs(list) {
+  const same = JSON.stringify([day, list, allSongs]);
+  if (same === drawnSongs) return;
+  drawnSongs = same;
+  $('songs-card').hidden = !list.length;
+  $('songs-sum').textContent = `${list.length} ${list.length === 1 ? 'song' : 'songs'}, ${long(list.reduce((n, s) => n + s.end - s.start, 0))}`;
+  $('songs').replaceChildren(...(allSongs ? list : list.slice(-6)).map((s) => {
+    const li = el('li');
+    li.append(el('time', '', clock(s.start)), el('b', '', s.song), el('span', 'soft', s.artist || s.app));
+    return li;
+  }));
+  $('songs-more').hidden = list.length <= 6;
+  $('songs-more').textContent = allSongs ? 'Show the latest' : `Show all ${list.length}`;
+}
+$('songs-more').addEventListener('click', () => { allSongs = !allSongs; loadDay().catch(offline); });
+
+/* You */
+const hourName = (h) => new Date(2026, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+/** One small bar for each hour of the day. */
+function clockBars(hours, say) {
+  const box = el('div', 'hours');
+  const max = Math.max(...hours, 1);
+  const best = hours.indexOf(Math.max(...hours));
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', `Most around ${hourName(best)}`);
+  hours.forEach((n, h) => {
+    const b = el('div', h === best ? 'best' : '');
+    const i = el('i');
+    i.style.height = `${n ? Math.max(6, (n / max) * 100) : 0}%`;
+    b.append(i);
+    b.addEventListener('pointermove', (e) => tip(e, hourName(h), say(n), ''));
+    b.addEventListener('pointerleave', hideTip);
+    box.append(b);
+  });
+  const ends = el('div', 'hour-names');
+  ends.append(...[0, 6, 12, 18].map((h) => el('span', '', hourName(h))));
+  const all = el('div');
+  all.append(box, ends);
+  return all;
+}
+const dayName = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+function rank(list, name, more) {
+  const ol = el('ol', 'rank');
+  ol.append(...list.map((x) => { const li = el('li'); li.append(el('b', '', name(x)), el('span', 'soft', more(x))); return li; }));
+  return ol;
+}
+let drawnYou = '';
+async function loadYou() {
+  const a = await api('/api/about');
+  const same = JSON.stringify(a);
+  if (same === drawnYou) return;
+  drawnYou = same;
+  $('you-hint').textContent = a.days ? `Counted from ${a.days === 1 ? '1 day' : `${a.days} days`}.` : 'This fills in as days get their notes and music plays.';
+  const card = (title, ...inside) => { const c = el('section', 'card'); const h = el('div', 'card-head'); h.append(el('h2', '', title)); c.append(h, ...inside); return c; };
+  const sub = (t) => el('h3', '', t);
+  const none = (t) => el('p', 'empty', t);
+  const cards = [];
+  const m = a.music;
+  cards.push(card('Music', ...(m.songs.length ? [
+    sub('When you listen'), clockBars(m.hours, (n) => (n ? long(n) : 'nothing')),
+    ...(m.artists.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
+    sub('Songs'), rank(m.songs, (x) => x.name, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)),
+  ] : [none('No music seen yet.')])));
+  cards.push(card('Games', a.games.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
+  cards.push(card('How you talk', ...(a.talk.words ? [
+    el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours, (n) => (n === 1 ? '1 word' : `${n} words`)),
+    ...(a.talk.phrases.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
+  ] : [none('No speech counted yet.')])));
+  cards.push(card('When you type', a.typing.hours.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
+  if (a.facts.length) cards.push(card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))));
+  const by = new Map();
+  for (const x of [...a.ongoing].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
+  if (by.size) cards.splice(1, 0, card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])));
+  $('you').replaceChildren(...cards);
+}
+
 /* Day */
 const look = (seg, slots) => (seg.kind === 'gap' ? 'gap' : seg.kind === 'away' ? 'away' : slots.get(seg.label) ?? 'other');
 
 function showDay(d) {
+  showNotes(d);
+  showSongs(d.songs);
   const same = JSON.stringify([d.day, d.segments, d.totals]);
   if (same === drawn) return;
   drawn = same;
@@ -103,6 +312,7 @@ function showDay(d) {
 
   const span = d.end - d.start;
   const rows = [];
+  rowsNow = [];
   $('list').replaceChildren();
   $('strip').replaceChildren();
   d.segments.forEach((s) => {
@@ -115,6 +325,7 @@ function showDay(d) {
     const detail = s.detail ?? (others.length ? others.join(', ') : '');
     if (detail) { const small = el('small', '', detail); small.title = detail; row.append(small); }
     rows.push(row);
+    rowsNow.push({ end: s.end, row });
 
     const bar = el(s.kind === 'gap' ? 'div' : 'button', `seg ${cls}`);
     bar.style.left = `${((s.start - d.start) / span) * 100}%`;
@@ -127,11 +338,7 @@ function showDay(d) {
     bar.addEventListener('focus', () => { const r = bar.getBoundingClientRect(); show({ clientX: r.left + r.width / 2, clientY: r.bottom }); });
     bar.addEventListener('pointerleave', hideTip);
     bar.addEventListener('blur', hideTip);
-    if (s.kind !== 'gap') bar.addEventListener('click', () => {
-      row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      row.classList.add('lit');
-      setTimeout(() => row.classList.remove('lit'), 1400);
-    });
+    if (s.kind !== 'gap') bar.addEventListener('click', () => light(row));
     $('strip').append(bar);
   });
   $('list').append(...(rows.length ? rows : [el('li', 'quiet', '')]));
@@ -174,19 +381,23 @@ function bars(id, list, whole, none) {
 
 function tip(e, a, b, c) {
   const t = $('tip');
-  t.replaceChildren(el('b', '', a), el('span', '', b), el('span', '', c));
+  t.replaceChildren(el('b', '', a), el('span', '', b), ...(c ? [el('span', '', c)] : []));
   t.hidden = false;
   t.style.left = `${Math.max(8, Math.min(e.clientX + 12, innerWidth - t.offsetWidth - 8))}px`;
   t.style.top = `${Math.min(e.clientY + 16, innerHeight - t.offsetHeight - 8)}px`;
 }
 const hideTip = () => { $('tip').hidden = true; };
 
+let soon = 0;
 async function loadDay() {
   const wanted = day;
   const d = await api(`/api/day?d=${wanted}`);
-  if (wanted === day) showDay(d);
+  if (wanted !== day) return;
+  showDay(d);
+  clearTimeout(soon);
+  if (d.notes.job || d.notes.download !== null) soon = setTimeout(() => loadDay().catch(offline), 1500);
 }
-function go(key) { day = key; following = key === todayKey(); hideTip(); loadDay().catch(offline); }
+function go(key) { noteError = ''; day = key; following = key === todayKey(); hideTip(); loadDay().catch(offline); }
 
 async function refresh() {
   if (following && day !== todayKey()) day = todayKey(); // midnight passed
@@ -218,20 +429,45 @@ function fill(s) {
   form.elements.quietOn.checked = s.quiet.on;
   form.elements.quietFrom.value = s.quiet.from;
   form.elements.quietTo.value = s.quiet.to;
-  for (const k of ['audio', 'keepScreenshots']) form.elements[k].checked = s[k];
-  for (const k of ['projectRoots', 'blockedSites', 'blockedWindows']) form.elements[k].value = text(s[k]);
+  for (const k of ['audio', 'keepScreenshots', 'music']) form.elements[k].checked = s[k];
+  for (const k of ['projectRoots', 'blockedSites', 'blockedWindows', 'agentApps']) form.elements[k].value = text(s[k]);
+  form.elements.notesOn.checked = s.notes.on;
+  form.elements.notesAt.value = s.notes.at;
+  fillModels(s.notes.model);
+  document.querySelectorAll('[data-notes]').forEach((r) => { r.hidden = !s.notes.on; });
   $('project-rows').replaceChildren();
   s.projects.forEach(projectRow);
   $('quiet-times').hidden = !s.quiet.on;
-  $('where').textContent = `Raw data stays in ${s.rawDir} for ${s.rawDays} days. Time totals stay until you delete them.`;
+  $('where').textContent = `Raw data stays in ${s.rawDir} for ${s.rawDays} days. Notes, songs and time totals stay until you delete them.`;
   $('save-bar').hidden = true;
+}
+
+const REMOTE = 'openrouter/';
+function modelHint() {
+  $('model-hint').textContent = form.elements.notesModel.value.startsWith(REMOTE)
+    ? 'The text, pictures, sound and clips of your day go to OpenRouter, other people included. Anything that shows a password or a blocked window stays here. Only providers that keep nothing are asked.'
+    : 'Runs on this PC. Nothing leaves it.';
+}
+
+async function fillModels(now) {
+  const box = form.elements.notesModel;
+  const set = (list) => { box.replaceChildren(...list.map((m) => { const o = el('option', '', m.label); o.value = m.name; return o; })); box.value = now; };
+  set([{ name: now, label: now }]);
+  modelHint();
+  const r = await api('/api/models').catch(() => null);
+  if (!r) return;
+  const have = (r.models ?? []).map((m) => m.name);
+  const pick = box.value;
+  set([...new Set([now, ...r.suggested, ...have])].map((name) => ({ name, label: name.startsWith(REMOTE) ? `${name.slice(REMOTE.length)} (OpenRouter)` : have.includes(name) ? name : `${name} (download)` })));
+  box.value = pick;
 }
 
 function collect() {
   return {
+    notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
-    audio: form.elements.audio.checked, keepScreenshots: form.elements.keepScreenshots.checked,
-    projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'),
+    audio: form.elements.audio.checked, music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
+    projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'), agentApps: read('agentApps'),
     projects: [...$('project-rows').children].map((r) => {
       const [name, words] = r.querySelectorAll('input');
       return { name: name.value.trim(), words: words.value.split(',').map((w) => w.trim()).filter(Boolean) };
@@ -240,7 +476,9 @@ function collect() {
 }
 
 function changed() {
+  modelHint();
   $('quiet-times').hidden = !form.elements.quietOn.checked;
+  document.querySelectorAll('[data-notes]').forEach((r) => { r.hidden = !form.elements.notesOn.checked; });
   $('save-note').className = '';
   $('save-note').textContent = 'You have changes to save.';
   $('save-bar').hidden = false;
@@ -263,20 +501,25 @@ $('undo').addEventListener('click', () => fill(status.settings));
 $('add-project').addEventListener('click', () => { projectRow().querySelector('input').focus(); changed(); });
 
 /* Frame */
+const VIEWS = ['day', 'you', 'settings'];
 function view(name) {
-  for (const v of ['day', 'settings']) {
+  if ($(`view-${name}`).hidden) scrollTo(0, 0);
+  for (const v of VIEWS) {
     $(`view-${v}`).hidden = v !== name;
     $(`tab-${v}`).setAttribute('aria-selected', String(v === name));
     $(`tab-${v}`).tabIndex = v === name ? 0 : -1;
   }
   if (name === 'settings' && status && $('save-bar').hidden) fill(status.settings);
   if (name === 'day') loadDay().catch(offline);
+  if (name === 'you') loadYou().catch(offline);
 }
 $('tab-day').addEventListener('click', () => view('day'));
+$('tab-you').addEventListener('click', () => view('you'));
 $('tab-settings').addEventListener('click', () => view('settings'));
 document.querySelector('.pills').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  const next = $('view-day').hidden ? 'day' : 'settings';
+  const now = VIEWS.findIndex((v) => !$(`view-${v}`).hidden);
+  const next = VIEWS[(now + (e.key === 'ArrowRight' ? 1 : VIEWS.length - 1)) % VIEWS.length];
   view(next);
   $(`tab-${next}`).focus();
 });
