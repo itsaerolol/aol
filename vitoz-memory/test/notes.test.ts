@@ -115,6 +115,27 @@ test('short lines that settle something are kept, and menus are not', async () =
   assert.equal(part.items[0].text, 'Order confirmed\nYou: yes\nSam: shall we ship it on Monday then?');
 });
 
+test('what a chat already showed on an earlier day did not happen today', async () => {
+  const c = testConfig();
+  const raw = new RawDb(c.rawDir);
+  const add = (t: number, app: string, text: string) => { for (let i = 0; i < 4; i++) raw.db.prepare('INSERT INTO frames(timestamp,app_name,window_name,browser_url,capture_trigger,focused,full_text) VALUES(?,?,?,?,?,1,?)').run(stamp(t + i * 30_000), app, app, null, 'click', text); };
+  const old = 'Merged pull request 41, the pie list loads again\nYou: leave out the paper map for this week\nYou: yes, do it';
+  add(from - 3 * HOUR, 'HelperBot.exe', old);
+  add(from - 2 * HOUR, 'notepad.exe', 'Water the tall ferns near the back door');
+  add(from + 9 * HOUR, 'HelperBot.exe', `${old}\nMerged pull request 42, the pie list loads again\nYou: print the garden plan on green paper`);
+  add(from + 10 * HOUR, 'notepad.exe', 'Water the tall ferns near the back door');
+  raw.db.close();
+  const items = (await dayParts(c, from, to)).flatMap((p) => p.items);
+  assert.equal(items[0].text, 'You: yes, do it\nMerged pull request 42, the pie list loads again\nYou: print the garden plan on green paper', 'short words and new numbers are new');
+  assert.equal(items[1].text, 'Water the tall ferns near the back door', 'only chats keep old messages');
+  const senses = { atOnce: 1, hear: async () => null, look: async (i: Item) => [{ t: i.start, id: 1, text: 'The person said to leave out the paper map for this week', by: 'person' as const }, { t: i.start, id: 1, text: 'The person won a round of Freighter', by: 'person' as const }] };
+  const shot = new RawDb(c.rawDir);
+  shot.db.exec("UPDATE frames SET snapshot_path='a.jpg'");
+  shot.db.close();
+  const seen = (await dayParts(c, from, to, senses)).flatMap((p) => p.items);
+  assert.deepEqual(seen[0].saw!.map((s) => s.text), ['The person won a round of Freighter'], 'nor does an old message in a picture');
+});
+
 test('empty notes, and notes about only looking, are thrown out', () => {
   const items = [item('Used couch, 80 dollars, pick up today in town')];
   const say = (note: string) => accept({ notes: [{ record: 1, quote: 'Used couch, 80 dollars', note, group: 'life' }] }, items).length;
@@ -170,6 +191,14 @@ test('a plan that an agent or a document wrote is not your plan', async () => {
   assert.equal((await read(rules, 'The pool closes at nine on weekdays', learned, { reader: 'you' })).kept.length, 1);
   const bots = item('shipbot: Merged pull request 12, the menu opens again', { app: 'Discord' });
   assert.deepEqual((await read(bots, 'Merged pull request 12, the menu opens again', 'Merged pull request 12 for the menu.')).kept, []);
+  const posted = item('Merged pull request 12, the menu opens again', { app: 'Discord' });
+  const merged = async (who: object) => (await read(posted, 'Merged pull request 12, the menu opens again', 'Merged pull request 12 for the menu.', who)).kept.length;
+  assert.deepEqual([await merged({ writer: 'page' }), await merged({ writer: 'person' })], [0, 1], 'a post with no name on it is only yours when you wrote it');
+  const rule = item('You may not touch the export folder', { app: 'HelperBot', agent: true });
+  assert.deepEqual((await read(rule, 'You may not touch the export folder', 'Agreed you may not touch the export folder.', { writer: 'person' })).kept, [], 'an order you typed is about the agent');
+  const boss = item('My boss told me to lead the garden tour', { source: 'mic', app: null });
+  const lead = await read(boss, 'told me to lead the garden tour', 'Learned that you must lead the garden tour.', { speaker: 'person' });
+  assert.deepEqual([lead.kept.length, lead.asked.includes('who')], [1, false], 'news about "me" is yours, whoever hears it');
   const pull = item('Merged pull request 12, the menu opens again', { app: 'Chrome' });
   assert.equal((await read(pull, 'Merged pull request 12, the menu opens again', 'Merged pull request 12 for the menu.')).kept.length, 1);
   const beside = item('Quiet Harbor playlist', { app: 'Spotify', saw: [{ t: from + HOUR, id: 5, text: 'Export page built, measured on Friday', by: 'ai' }] });

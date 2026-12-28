@@ -1,9 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import type { Config } from './config.ts';
-import { appName, isAgent, isBlocked, isCall, Projects, siteOf } from './classify.ts';
+import { appName, isAgent, isBlocked, isCall, isChat, Projects, siteOf } from './classify.ts';
 import { MAX_FRAME, openRaw } from './ingest.ts';
-import { HOUR, MIN, parseStamp, SEC } from './time.ts';
+import { DAY, HOUR, MIN, parseStamp, SEC } from './time.ts';
 
 export type Source = 'screen' | 'mic' | 'pc';
 /** One thing that happened, with the exact words that prove it. The AI sees nothing else. */
@@ -88,13 +88,43 @@ function sentences(text: string): string[] {
 const clean = (config: Config, text: string) => scrub(text) === text && !touchesPrivate(config, text);
 const MAX_SHOTS = 600;
 
+const words4 = (line: string) => { const w = plain(line).split(' '); return w.slice(3).map((_, i) => w.slice(i, i + 4).join(' ')); };
+/** How much of some words must have been in a chat before. A picture is told in a model's own words, so it needs less. */
+type Old = (words: string, share?: number) => boolean;
+const MOSTLY = 0.8;
+const TOLD_AGAIN = 0.5;
+/** A chat keeps showing old messages. What stood there on an earlier day did not happen today. */
+async function oldChat(raw: DatabaseSync, config: Config, from: number): Promise<Old> {
+  const rows = raw.prepare(`SELECT app_name, window_name, browser_url, COALESCE(NULLIF(full_text, ''), accessibility_text, '') AS text FROM frames
+    WHERE timestamp >= ? AND timestamp < ? AND COALESCE(focused, 1) = 1 ORDER BY timestamp, id`);
+  const read = new Set<string>();
+  const known = new Set<string>();
+  for (let at = from - config.rawDays * DAY; at < from; at += HOUR) {
+    for (const r of rows.all(iso(at), iso(Math.min(at + HOUR, from))) as (Front & { text: string })[]) {
+      const [app, site] = [appName(r.app_name), siteOf(r.browser_url)];
+      if (!isChat(app, site) && !isAgent(app, (r.window_name ?? '').trim(), site, config.agentApps)) continue;
+      for (const line of r.text.split(/\r?\n+/)) {
+        if (read.has(line)) continue;
+        read.add(line);
+        for (const l of sentences(scrub(line))) for (const g of words4(l)) known.add(g);
+      }
+    }
+    await new Promise((r) => setImmediate(r));
+  }
+  return (words, share = MOSTLY) => {
+    const g = words4(words);
+    // "Yes, do it" can be said every day. A new number makes it a new message.
+    return g.length > 1 && g.every((x) => known.has(x) || !/\d/.test(x)) && g.filter((x) => known.has(x)).length / g.length >= share;
+  };
+}
+
 type Row = {
   id: number; pic: number; look: string | null; timestamp: string; app_name: string | null; window_name: string | null; browser_url: string | null;
   capture_trigger: string | null; document_path: string | null; text: string | null;
 };
 type Visit = Item & { lines: string[]; seen: number[]; frames: number[]; shots: Shot[]; size: number; last: string | null };
 
-function screens(raw: DatabaseSync, from: number, to: number, config: Config, projects: Projects, seen: Set<string>): Item[] {
+function screens(raw: DatabaseSync, from: number, to: number, config: Config, projects: Projects, seen: Set<string>, old: Old): Item[] {
   const rows = raw.prepare(`SELECT id, (snapshot_path IS NOT NULL OR video_chunk_id IS NOT NULL) AS pic, CAST(content_hash AS TEXT) AS look, timestamp, app_name, window_name, browser_url, capture_trigger, document_path,
     COALESCE(NULLIF(full_text, ''), accessibility_text, '') AS text FROM frames
     WHERE timestamp >= ? AND timestamp < ? AND COALESCE(focused, 1) = 1 ORDER BY timestamp, id`).all(iso(from), iso(to)) as unknown as Row[];
@@ -129,6 +159,7 @@ function screens(raw: DatabaseSync, from: number, to: number, config: Config, pr
       const p = plain(line);
       if (seen.has(p) || v.size >= ITEM_CHARS) continue;
       seen.add(p);
+      if (old(line)) continue;
       v.lines.push(line);
       v.seen.push(t);
       v.frames.push(r.pic ? r.id : 0);
@@ -254,10 +285,11 @@ export async function dayParts(config: Config, from: number, to: number, senses?
   try {
     const projects = new Projects(config.projects, config.projectRoots);
     const seen = new Set<string>();
+    const old = await oldChat(raw, config, from);
     let items: Item[] = [];
     for (let at = from; at < to; at += HOUR) {
       const end = Math.min(at + HOUR, to);
-      items.push(...screens(raw, at, end, config, projects, seen), ...await speech(raw, at, end, config, senses));
+      items.push(...screens(raw, at, end, config, projects, seen, old), ...await speech(raw, at, end, config, senses));
       await new Promise((r) => setImmediate(r));
     }
     // On a very full day, the shortest glances go first.
@@ -272,7 +304,7 @@ export async function dayParts(config: Config, from: number, to: number, senses?
       items = items.filter((i) => !drop.has(i));
     }
     items.sort((a, b) => a.start - b.start);
-    if (senses) items = await lookAt(items, senses);
+    if (senses) items = (await lookAt(items, senses)).map((i) => (i.saw ? { ...i, saw: i.saw.filter((s) => !old(s.text, TOLD_AGAIN)) } : i));
     // A window with nothing to read or see says nothing.
     items = items.filter((i) => i.text || i.title || i.saw?.length);
     const parts: Item[][] = [];

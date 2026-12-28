@@ -60,6 +60,11 @@ export function isAgent(app: string, title: string, site: string | null, more: s
   return AGENT_APP.test(app) || (!!site && AGENT_SITE.test(site)) || (SHELLS.has(app) && AGENT_SHELL.test(title)) || (EDITORS.has(app) && AGENT_TAB.test(title)) || more.some(has);
 }
 
+/** Windows where people and bots write to each other. */
+const CHAT_APP = /^(discord|slack|teams|whatsapp|telegram|messenger)$/i;
+const CHAT_SITE = /(^|\.)(discord\.com|slack\.com|teams\.microsoft\.com|web\.whatsapp\.com)$/i;
+export const isChat = (app: string, site: string | null) => CHAT_APP.test(app) || CHAT_SITE.test(site ?? '');
+
 /** Calls and online classes. Only here do the speakers carry people who are talking to you. */
 export const isCall = (app: string, site: string | null) => /^(zoom|teams|webex|ciscowebex.*|skype)$/i.test(app)
   || /^(meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|(.+\.)?zoom\.us|(.+\.)?webex\.com)$/.test(site ?? '');
