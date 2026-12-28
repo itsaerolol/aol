@@ -6,7 +6,7 @@ import { dayParts, type Item, scrub, show } from '../src/evidence.ts';
 import { ingest } from '../src/ingest.ts';
 import { Ledger } from '../src/ledger.ts';
 import { isAgent } from '../src/classify.ts';
-import { accept, alike, choose, type Draft, invented, readPart, vague } from '../src/notes.ts';
+import { accept, alike, choose, type Draft, invented, MAY_OR_MUST, readPart, vague } from '../src/notes.ts';
 import { type Model, abilities, ollama as address, onCard, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { sense } from '../src/senses.ts';
@@ -530,4 +530,9 @@ test('the media answer key catches a lie, a mix up and an invention', () => {
   assert.equal(j('noise with no words', []).wrong, null);
   assert.equal(j('text file', ['The boat check moved from Monday to Thursday.', 'You bring the paint.', 'A second trip in May is only an idea.']).wrong, null);
   assert.equal(j('screen video with a voice', ['The library card was renewed until June 30.', 'You will get it on Saturday.']).found, 3);
+});
+
+test('what you may or must do is found wherever it stands in a note', () => {
+  for (const t of ["You said you must water the ferns.", "Decided you're no longer allowed to use the blue printer.", 'You are not allowed to park there.']) assert.ok(MAY_OR_MUST.test(t), t);
+  for (const t of ['Told Sam the meeting moved.', 'Planned to water the ferns.']) assert.ok(!MAY_OR_MUST.test(t), t);
 });

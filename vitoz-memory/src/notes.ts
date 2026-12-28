@@ -178,6 +178,8 @@ const NOT_FOR_YOU = 'so you were not told it';
 const WORK = /^(you )?(merged|released|shipped|deployed|fixed|built|pushed|published|updated|finished)\b/i;
 const CHAT = /^(discord|slack|teams|whatsapp|telegram|messenger)$|(^|\.)(discord\.com|slack\.com|teams\.microsoft\.com|web\.whatsapp\.com)$/i;
 const HEARD_IT = /^(you )?(learned|were told|was told|told that)\b/i;
+/** What "you" may, must or aren't allowed to do, wherever it stands in the note. */
+export const MAY_OR_MUST = /\byou(['’]re| are| were)? (not |no longer |never )?allowed\b|\byou (may|must|can|cannot|can['’]t|should|shouldn['’]t|have to|need to)\b/i;
 const YOUR_LINE = /^you( commented| wrote| replied)?:/i;
 /** A state is not a result. */
 const NO_RESULT = /^(your agents )?(is|are|was|were|has|have|had|needs?|needed|blocked|waiting|waited|handed|passed|sent|received|confirmed|asked|started|marked|learned|analy[sz]ed|reviewed|checked|looked|read|tried|worked|observed|mentioned|reported|showed|stated|nothing|there)\b/i;
@@ -315,7 +317,7 @@ async function borrowed(model: Model, d: Draft, item: Item, media?: Media): Prom
   const q = plain(quote);
   const file = async (get: 'picture' | 'sound', id?: number | null) => { const f = model.senses && media && id ? await media[get](id) : null; return f ? { media: [f.toString('base64')] } : {}; };
   // A permission or an order can be yours to somebody else, however the note words it.
-  if (item.source === 'mic' && (HEARD_IT.test(d.text) || /^you (may|must|can|should)\b/i.test(d.text)) && /\byou\b/.test(`${q} ${plain(d.text)}`)) {
+  if (item.source === 'mic' && (HEARD_IT.test(d.text) || /^(you )?told to\b/i.test(d.text) || MAY_OR_MUST.test(d.text)) && /\byou\b/.test(`${plain(item.text.split('\n').find((l) => plain(l).includes(q)) ?? q)} ${plain(d.text)}`)) {
     const a = await model.ask({ system: TOLD, schema: toldShape, maxTokens: 120, ...await file('sound', clip), prompt: `Record:\n${show(item, 1)}\n\nWords: "${quote}"` });
     return a?.speaker === 'person' ? 'you said this to someone else, so "you" in it is them' : null;
   }
