@@ -26,7 +26,7 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\VitozMemory\app\windo
 
 ## Notes
 
-Open **Notes** on the page and press Download once. It gets `gemma4:e4b` (Apache 2.0, about 6.6 GB) through Ollama. That model takes text, pictures and sound.
+Notes are off until you turn them on in Settings. Then open the page and press Download once. It gets `gemma4:e4b` (Apache 2.0, about 6.6 GB) through Ollama. That model takes text, pictures and sound.
 Notes for a finished day are written from 4:15 AM, or later when you step away. "Write them now" does it right away.
 
 How a note earns its place:

@@ -94,7 +94,8 @@ export function defaults(): Config {
     projectRoots: defaultRoots(),
     projects: [],
     agentApps: [],
-    notes: { on: true, at: '04:15', model: DEFAULT_MODEL },
+    // Off until you ask for them. A wrong note is worse than none.
+    notes: { on: false, at: '04:15', model: DEFAULT_MODEL },
     tools: false,
   };
 }
