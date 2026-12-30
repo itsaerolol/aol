@@ -16,6 +16,8 @@ export type Item = {
   agent?: boolean;
   /** What was open while this was said. Talk during a game is about the game. */
   during?: string;
+  /** The game that was open, once it is known which programs are games. */
+  game?: string;
   /** The recorder's picture for each line, the pictures of this window, and the sound clips behind some speech. */
   frames?: number[]; shots?: Shot[]; clips?: { id: number; text: string }[];
   /** What a model saw in the pictures, with the picture that shows it. */
@@ -267,6 +269,13 @@ async function lookAt(items: Item[], senses: Senses): Promise<Item[]> {
 }
 
 export type Part = { hash: string; items: Item[] };
+/** Marks everything that was on screen or said while a game was open. */
+export function markGames(parts: Part[], names: string[]): void {
+  for (const i of parts.flatMap((p) => p.items)) {
+    const game = names.find((n) => i.app === n || i.during === n || i.during?.startsWith(`${n}, `));
+    if (game) i.game = game;
+  }
+}
 const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const HEARD = { mic: 'spoken near your mic', pc: 'said by someone else', screen: 'on your screen' };
 

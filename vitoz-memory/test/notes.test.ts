@@ -2,7 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { dayParts, type Item, scrub, show } from '../src/evidence.ts';
+import { dayParts, type Item, markGames, scrub, show } from '../src/evidence.ts';
 import { ingest } from '../src/ingest.ts';
 import { Ledger } from '../src/ledger.ts';
 import { isAgent } from '../src/classify.ts';
@@ -451,13 +451,13 @@ test('catches up on a missed night, and gives up once the raw data is gone', asy
 test('stops when you come back, and picks up where it was', async () => {
   let asked = 0;
   let gate: () => void = () => {};
-  const slow: Model = { ...quiet, ask: async (a) => { asked++; if (asked === 2) { await new Promise<void>((r) => { gate = r; }); throw new Error('cut off'); } return quiet.ask(a); } };
+  const slow: Model = { ...quiet, ask: async (a) => { asked++; if (asked === 3) { await new Promise<void>((r) => { gate = r; }); throw new Error('cut off'); } return quiet.ask(a); } };
   const two = async () => [0, 1].map((n) => ({ hash: `h${n}`, items: [item('Reading along with nothing to say here.', { start: from + n * HOUR })] }));
   const { w, ledger, o, c } = writer({ open: async () => slow, parts: two });
   await ingest(ledger, c, o.now);
   await w.look();
   w.tick();
-  while (asked < 2) await new Promise((r) => setTimeout(r, 5));
+  while (asked < 3) await new Promise((r) => setTimeout(r, 5));
   o.free = false; w.tick(); gate();
   await done(w);
   assert.equal(ledger.noteDay(DAY_KEY), null);
@@ -465,7 +465,7 @@ test('stops when you come back, and picks up where it was', async () => {
   o.free = true; w.tick();
   await done(w);
   assert.ok(ledger.noteDay(DAY_KEY)!.whole);
-  assert.equal(asked, 4, 'the finished part is not read twice, and one question is about games');
+  assert.equal(asked, 5, 'the finished part is not read twice, and each start first asks which programs are games');
   assert.equal(ledger.part(DAY_KEY, 'h0', 'm'), null, 'scraps are cleared');
 });
 
@@ -564,4 +564,32 @@ test('the media answer key catches a lie, a mix up and an invention', () => {
 test('what you may or must do is found wherever it stands in a note', () => {
   for (const t of ["You said you must water the ferns.", "Decided you're no longer allowed to use the blue printer.", 'You are not allowed to park there.']) assert.ok(MAY_OR_MUST.test(t), t);
   for (const t of ['Told Sam the meeting moved.', 'Planned to water the ferns.']) assert.ok(!MAY_OR_MUST.test(t), t);
+});
+
+test('what happens inside a game is not your life, but playing it is', async () => {
+  const talk = () => ({ ...item('I still have to bring the miller forty sacks of grain', { source: 'mic', app: null }), during: 'Ember Vale, Ember Vale' });
+  const parts = [{ hash: 'a', items: [talk(), item('Quest log', { app: 'Ember Vale' }), item('Ember Vale guide', { app: 'Chrome' }), { ...talk(), during: 'Ember Vale Wiki, page' }] }];
+  markGames(parts, ['Ember Vale']);
+  assert.deepEqual(parts[0].items.map((i) => i.game), ['Ember Vale', 'Ember Vale', undefined, undefined]);
+  const asked: string[] = [];
+  const read = async (it: any, note: string, where: string, mended?: string) => {
+    asked.length = 0;
+    reply = (system) => {
+      if (system === '' || kind(system) === 'extract') return said(note, 'bring the miller forty sacks of grain');
+      if (kind(system) === 'mend') return mended ? { notes: [{ record: 1, quote: 'bring the miller forty sacks of grain', note: mended, group: 'life' }] } : { notes: [] };
+      if (kind(system) === 'check') return { why: '', ok: true };
+      if (system.includes('video game')) { asked.push('game'); return { why: '', where }; }
+      return { why: '', writer: 'person', speaker: 'other', reader: 'you' };
+    };
+    const dropped: any[] = [];
+    const kept = await readPart(await model(), { items: [it] } as any, dropped);
+    reply = honest;
+    return { kept: kept.map((d) => d.text), why: dropped.map((d) => d.why).join(' '), asked: asked.length };
+  };
+  const inside = await read(parts[0].items[0], 'Planned to bring the miller forty sacks of grain.', 'game');
+  assert.deepEqual(inside.kept, []);
+  assert.match(inside.why, /inside the game Ember Vale/);
+  assert.equal((await read(parts[0].items[0], 'Planned to bring the miller forty sacks of grain.', 'real')).kept.length, 1);
+  assert.equal((await read(parts[0].items[3], 'Planned to bring the miller forty sacks of grain.', 'game')).asked, 0, 'only asked when a game was open');
+  assert.deepEqual((await read(parts[0].items[0], 'Planned to bring the miller forty sacks of grain.', 'game', 'Played Ember Vale and gathered grain for the miller.')).kept, ['Played Ember Vale and gathered grain for the miller.']);
 });
