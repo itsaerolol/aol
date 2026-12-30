@@ -87,3 +87,17 @@ test('your word on a pattern lasts', () => {
   assert.ok(shown(l, now).some((p) => p.key === a.key));
   l.close();
 });
+
+test('your word on a time holds for about that time only', () => {
+  const at = (h: number, stop?: 'asleep') => { const l = ledger((use) => { for (let i = 1; i <= 26; i++) use(day(i), h, 3, 'Orchard'); }); if (stop) for (let i = 1; i <= 26; i++) { const [t] = dayRange(day(i)); l.addSpan({ start: t, end: t + h * HOUR, state: stop, detail: null }); } return l; };
+  const l = at(14, 'asleep');
+  const p = shown(l, now).find((x) => x.key === 'start:week')!;
+  assert.match(p.text, /around 2:00/, 'also when the PC sleeps at night');
+  l.sayPattern(p.key, p.text.replace('2:00', '2:30'), 'kept');
+  assert.equal(shown(l, now).find((x) => x.key === p.key)!.verdict, 'kept');
+  l.sayPattern(p.key, p.text.replace('2:00', '9:00').replace('PM', 'AM'), 'kept');
+  assert.equal(shown(l, now).find((x) => x.key === p.key)!.verdict, '', 'a new time is a new guess');
+  l.sayPattern(p.key, p.text.replace('2:00', '9:00').replace('PM', 'AM'), 'rejected');
+  assert.ok(shown(l, now).some((x) => x.key === p.key));
+  l.close();
+});

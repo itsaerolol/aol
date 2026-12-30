@@ -44,7 +44,7 @@ How a note earns its place:
 | Right | Keeps the note, also when the day is written again |
 | Fix | Saves your own words. The proof stays, and the old words don't come back |
 | Wrong | Hides it. The same note stays away: a one-off one for a week around that day, the others for good |
-| Forget | Deletes the note and its proof. Only scrambled codes of its words stay, so it can't return |
+| Forget | Deletes the note and its proof. Only scrambled codes of its words stay, so it can't return. The key to those codes is in its own file, `forget.key` |
 
 The recording behind a forgotten note leaves with the raw data, within 7 days.
 The You tab shows how often notes were right, by your own marks.

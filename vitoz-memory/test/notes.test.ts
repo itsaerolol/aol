@@ -7,7 +7,7 @@ import { ingest } from '../src/ingest.ts';
 import { Ledger } from '../src/ledger.ts';
 import { isAgent } from '../src/classify.ts';
 import { accept, alike, choose, type Draft, invented, MAY_OR_MUST, readPart, vague } from '../src/notes.ts';
-import { type Model, abilities, ollama as address, onCard, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
+import { type Model, abilities, ollama as address, onCard, NotReady, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { sense } from '../src/senses.ts';
 import { Writer } from '../src/writer.ts';
@@ -592,4 +592,19 @@ test('what happens inside a game is not your life, but playing it is', async () 
   assert.equal((await read(parts[0].items[0], 'Planned to bring the miller forty sacks of grain.', 'real')).kept.length, 1);
   assert.equal((await read(parts[0].items[3], 'Planned to bring the miller forty sacks of grain.', 'game')).asked, 0, 'only asked when a game was open');
   assert.deepEqual((await read(parts[0].items[0], 'Planned to bring the miller forty sacks of grain.', 'game', 'Played Ember Vale and gathered grain for the miller.')).kept, ['Played Ember Vale and gathered grain for the miller.']);
+});
+
+test('a refused model waits before it is asked again, and a new key does not have to', async () => {
+  for (const code of ['cloud', 'no-key'] as const) {
+    let [asked, key] = [0, 'old'];
+    const { w, ledger, o, c } = writer({ remote: async () => { asked++; throw new NotReady(code, 'no'); }, key: () => key, open: async () => { throw new Error('not this one'); } });
+    c.notes.model = 'openrouter/some/model';
+    await ingest(ledger, c, o.now);
+    for (let i = 0; i < 20; i++) { await w.look(); w.tick(); await done(w); o.now += MIN; }
+    assert.equal(asked, 1, code);
+    key = 'new';
+    await w.look(); w.tick(); await done(w);
+    assert.equal(asked, code === 'no-key' ? 2 : 1);
+    ledger.close();
+  }
 });

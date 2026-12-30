@@ -149,7 +149,9 @@ function toast(text, undo) {
   toastOut = setTimeout(() => { t.hidden = true; }, 7000);
 }
 const say = (x, what, text) => api('/api/note', { id: x.id, do: what, text }).then(loadDay);
-const back = (x) => () => say(x, 'back').catch((e) => toast(e.message));
+/** A note that did not change must show again, whatever the page did with it. */
+const redraw = (e) => { drawnNotes = ''; toast(e.message); return loadDay().catch(offline); };
+const back = (x) => () => say(x, 'back').catch(redraw);
 const leave = (li) => new Promise((done) => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
   li.animate([{ height: `${li.offsetHeight}px`, opacity: 1 }, { height: 0, opacity: 0, marginBottom: '-12px' }], { duration: 260, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }).onfinish = done;
@@ -190,7 +192,7 @@ function review(x, li) {
   const row = el('div', 'review');
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', 'Is this note right?');
-  const fail = (e) => toast(e.message);
+  const fail = redraw;
   const kept = x.verdict === 'kept';
   let sure = 0;
   const forget = small('bin', 'Forget it for good', () => {
@@ -200,7 +202,7 @@ function review(x, li) {
     forget.replaceChildren(icon('bin'), el('span', '', 'Forget for good?'));
   });
   row.append(
-    small('check', kept ? 'You said this is right' : 'This is right', () => say(x, kept ? 'back' : 'keep').catch(fail), kept),
+    small('check', kept ? 'You said this is right' : 'This is right', () => (x.was ? toast('These are your words already.') : say(x, kept ? 'back' : 'keep').catch(fail)), kept),
     small('pen', 'Fix the words', () => editor(x, li)),
     small('cross', 'This is wrong', () => leave(li).then(() => say(x, 'reject')).then(() => toast('Hidden. It will not come back.', back(x))).catch(fail)),
     forget,
@@ -350,7 +352,7 @@ let drawnYou = '';
 function patternRow(p) {
   const li = el('li');
   const kept = p.verdict === 'kept';
-  const fail = (e) => toast(e.message);
+  const fail = (e) => { drawnYou = ''; toast(e.message); return loadYou().catch(offline); };
   const tell = (what) => api('/api/pattern', { key: p.key, do: what }).then(loadYou);
   const words = el('p', '', p.text);
   const why = el('span', 'soft', p.now ? `${p.days.length} of ${p.of} days` : 'Not seen lately');

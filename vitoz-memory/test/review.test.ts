@@ -1,9 +1,12 @@
 // Your word on a note: it has to last, whatever the AI writes later.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Ledger } from '../src/ledger.ts';
 import type { Draft, Kind } from '../src/notes.ts';
 import { DAY } from '../src/time.ts';
+import { temp } from './helpers.ts';
 
 const day = '2026-11-10';
 const parts = { topic: 'work', stand: 'done', who: ['Petra'], where: null, things: ['pie list'], when: null, date: null } as Draft['parts'];
@@ -74,4 +77,52 @@ test('forget means gone, with none of its words left', () => {
   assert.deepEqual(texts(l), ['Planned the garden tour.'], 'and it still does not come back');
   assert.equal(l.review(9999, 'keep'), null);
   l.close();
+});
+
+test('undo goes one step back and never loses your own words', () => {
+  const l = new Ledger(':memory:');
+  write(l, day, draft('Sent the pie list to Petra.'));
+  const n = id(l, 'Sent the pie list to Petra.');
+  const now = () => { const x = l.notes(day)[0]; return [x.text, x.verdict, x.was]; };
+  l.review(n, 'edit', 'Sent the cake list to Petra.');
+  l.review(n, 'reject');
+  l.review(n, 'back');
+  assert.deepEqual(now(), ['Sent the cake list to Petra.', 'kept', 'Sent the pie list to Petra.'], 'after a wrong click');
+  l.review(n, 'edit', 'Sent both lists to Petra.');
+  l.review(n, 'back');
+  assert.equal(now()[0], 'Sent the cake list to Petra.', 'back to the first fix, not to the words of the AI');
+  l.close();
+});
+
+test('a page that is behind can never change another note', () => {
+  const l = new Ledger(':memory:');
+  write(l, day, draft('Ordered green paint.'));
+  const old = l.notes(day)[0];
+  write(l, day, draft('Submitted the history essay.'));
+  assert.equal(l.hasNote(old.id), false);
+  assert.equal(l.review(old.id, 'forget'), null);
+  assert.equal(l.proof(old.proofs[0].id!), null, 'nor see its picture');
+  assert.deepEqual(texts(l), ['Submitted the history essay.']);
+  l.review(l.notes(day)[0].id, 'forget');
+  write(l, day, draft('Planned the garden tour.'));
+  assert.equal(l.notes(day)[0].id, 3, 'not even the number of a forgotten one');
+  l.close();
+});
+
+test('a forgotten note is in no file any more, also while the app runs', () => {
+  const dir = temp();
+  const l = new Ledger(join(dir, 'v.sqlite'));
+  const secret = 'Visited the marzipan clinic with Petra.';
+  l.savePart(day, 'look2:1:2:3', 'm', [{ text: 'A marzipan clinic page' }]);
+  l.savePart(day, 'abc', 'm', [draft(secret)]);
+  l.saveNotes({ day, whole: false, upto: 1, model: 'm', made: 1, missed: 0 }, [draft(secret)]);
+  l.review(l.notes(day)[0].id, 'edit', 'Visited the marzipan shop.');
+  l.review(l.notes(day)[0].id, 'forget');
+  for (const f of readdirSync(dir)) assert.ok(!/marzipan/i.test(readFileSync(join(dir, f), 'latin1')), f);
+  assert.equal(l.get('salt'), null, 'the key is not beside the codes');
+  l.close();
+  const again = new Ledger(join(dir, 'v.sqlite'));
+  write(again, day, draft(secret));
+  assert.deepEqual(texts(again), [], 'and it still does not come back');
+  again.close();
 });

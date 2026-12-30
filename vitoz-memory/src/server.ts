@@ -153,8 +153,10 @@ export function createApp(app: App): Server {
       }
       if (url.pathname === '/api/note') {
         if (!CHOICES.includes(input.do)) return send(400, { error: 'That is not something a note can do.' });
-        const day = app.ledger.review(Number(input.id) || 0, input.do as Choice, input.text);
-        return day ? send(200, app.writer.view(day)) : send(input.do === 'edit' ? 400 : 404, { error: input.do === 'edit' ? 'Write something short for this note.' : 'That note is gone.' });
+        const id = Number(input.id) || 0;
+        if (!app.ledger.hasNote(id)) return send(404, { error: 'That note was written again meanwhile. Look at the new one.' });
+        const day = app.ledger.review(id, input.do as Choice, input.text);
+        return day ? send(200, app.writer.view(day)) : send(400, { error: 'Write something short for this note.' });
       }
       if (url.pathname === '/api/pattern') {
         const verdict = { keep: 'kept', reject: 'rejected', back: null }[String(input.do)] as 'kept' | 'rejected' | null | undefined;

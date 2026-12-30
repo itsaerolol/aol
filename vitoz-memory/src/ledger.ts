@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { Draft, Group, Kind, Proof } from './notes.ts';
 import type { Parts } from './parts.ts';
 import type { DayHabits } from './habits.ts';
@@ -57,6 +57,8 @@ CREATE TABLE IF NOT EXISTS habits (day TEXT PRIMARY KEY, data TEXT NOT NULL);
 /** The small lasting record. Raw data goes after a week, this stays. */
 export class Ledger {
   db: DatabaseSync;
+  /** The key for forgotten words is not in the database, so a copy of that alone tells nothing. */
+  private saltFile: string | null = null;
 
   /** Tools that only look open it read only, so they can never change or lock anything. */
   constructor(path: string, look = false) {
@@ -65,7 +67,7 @@ export class Ledger {
       this.db.exec('PRAGMA busy_timeout=5000;');
       return;
     }
-    if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+    if (path !== ':memory:') { mkdirSync(dirname(path), { recursive: true }); this.saltFile = join(dirname(path), 'forget.key'); }
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;');
     this.db.exec(SCHEMA);
@@ -74,6 +76,7 @@ export class Ledger {
     if (!columns.includes('parts')) this.db.exec('ALTER TABLE notes ADD COLUMN parts TEXT');
     if (!columns.includes('verdict')) this.db.exec("ALTER TABLE notes ADD COLUMN verdict TEXT NOT NULL DEFAULT ''");
     if (!columns.includes('was')) this.db.exec('ALTER TABLE notes ADD COLUMN was TEXT');
+    if (!columns.includes('before')) this.db.exec('ALTER TABLE notes ADD COLUMN before TEXT');
     const has = (this.db.prepare('PRAGMA table_info(proofs)').all() as any[]).map((c) => c.name);
     for (const c of ['frame', 'clip', 'saw']) if (!has.includes(c)) this.db.exec(`ALTER TABLE proofs ADD COLUMN ${c} INTEGER`);
   }
@@ -167,11 +170,25 @@ export class Ledger {
   }
 
   private salt(): string {
-    const have = this.get('salt');
-    if (have) return have;
-    this.set('salt', newSalt());
-    return this.get('salt')!;
+    if (this.saltFile && existsSync(this.saltFile)) return readFileSync(this.saltFile, 'utf8').trim();
+    const salt = this.get('salt') ?? newSalt();
+    if (!this.saltFile) { this.set('salt', salt); return salt; }
+    writeFileSync(this.saltFile, salt, { mode: 0o600 });
+    this.db.prepare("DELETE FROM meta WHERE k='salt'").run();
+    return salt;
   }
+
+  /** The next number for a note or a proof. One is never used twice, so a page that is a bit behind can't change the wrong one. */
+  private next(table: 'notes' | 'proofs'): number {
+    const n = Math.max(Number(this.get(`next ${table}`)) || 1, ((this.db.prepare(`SELECT MAX(id) AS id FROM ${table}`).get() as any).id ?? 0) + 1);
+    this.set(`next ${table}`, String(n + 1));
+    return n;
+  }
+
+  /** Deleted text also sits in the file that holds the newest changes until that is emptied. */
+  private flush() { this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); }
+
+  hasNote(id: number): boolean { return !!this.db.prepare('SELECT 1 FROM notes WHERE id=?').get(id); }
 
   /** Every note you turned down, from any day. */
   private refused(): Refused[] {
@@ -192,17 +209,24 @@ export class Ledger {
 
   /** Your word on one note. Gives back its day, or null when there is no such note or nothing to save. */
   review(id: number, choice: Choice, text?: unknown): string | null {
-    return this.tx(() => {
+    const day = this.tx(() => {
       const n = this.db.prepare('SELECT * FROM notes WHERE id=?').get(id) as any;
       if (!n) return null;
       const save = (verdict: Verdict, words: string, was: string | null) => {
         const parts: Parts | null = n.parts ? JSON.parse(n.parts) : null;
         if (parts && words !== n.text) Object.assign(parts, { stand: standOf({ group: n.grp, kind: n.kind, text: words, ms: 0, proofs: [] }), who: parts.who.filter((w) => words.includes(w)), things: parts.things.filter((w) => words.includes(w)), where: parts.where && words.includes(parts.where) ? parts.where : null });
-        this.db.prepare('UPDATE notes SET verdict=?, text=?, was=?, parts=? WHERE id=?').run(verdict, words, was, parts && JSON.stringify(parts), id);
+        const same = verdict === n.verdict && words === n.text;
+        this.db.prepare('UPDATE notes SET verdict=?, text=?, was=?, parts=?, before=? WHERE id=?').run(verdict, words, was, parts && JSON.stringify(parts), same ? n.before : JSON.stringify({ verdict: n.verdict, text: n.text, was: n.was, parts: n.parts }), id);
       };
+      const before = n.before ? JSON.parse(n.before) : null;
       if (choice === 'keep') save('kept', n.text, n.was);
       else if (choice === 'reject') save('rejected', n.text, n.was);
-      else if (choice === 'back') save('', n.was ?? n.text, null);
+      else if (choice === 'back') {
+        // One step back, to exactly what it was. Your own words are never lost to an undo.
+        const b = before ?? { verdict: '', text: n.verdict === 'rejected' ? n.text : n.was ?? n.text, was: n.verdict === 'rejected' ? n.was : null, parts: n.parts };
+        if (!before && b.was) b.verdict = 'kept';
+        this.db.prepare('UPDATE notes SET verdict=?, text=?, was=?, parts=?, before=NULL WHERE id=?').run(b.verdict, b.text, b.was, b.parts, id);
+      }
       else if (choice === 'edit') {
         const words = yourWords(text);
         if (!words) return null;
@@ -211,10 +235,11 @@ export class Ledger {
       } else {
         const add = this.db.prepare('INSERT INTO forgotten(day,kind,theirs,words) VALUES(?,?,?,?)');
         const kind = n.kind || kindOf({ group: n.grp, text: n.text, proofs: [] });
-        const gone: string[] = [n.text, ...(n.was ? [n.was] : [])];
+        const gone: string[] = [...new Set<string>([n.text, n.was, before?.text].filter(Boolean))];
         for (const t of gone) add.run(n.day, kind, isTheirs({ text: t }) ? 1 : 0, JSON.stringify(scramble(this.salt(), wordsOf(t))));
         this.db.prepare('DELETE FROM notes WHERE id=?').run(id);
-        // The half finished work of that day holds the same note.
+        // The half finished work of that day holds the same note, and what a model saw or heard can hold its proof.
+        this.db.prepare("DELETE FROM note_parts WHERE day=? AND hash LIKE '%:%'").run(n.day);
         for (const p of this.db.prepare("SELECT rowid AS id, drafts FROM note_parts WHERE day=? AND hash NOT LIKE '%:%'").all(n.day) as any[]) {
           const list = JSON.parse(p.drafts);
           if (Array.isArray(list)) this.db.prepare('UPDATE note_parts SET drafts=? WHERE rowid=?').run(JSON.stringify(list.filter((d: Draft) => !gone.some((t) => alike(t, d?.text ?? '')))), p.id);
@@ -222,6 +247,8 @@ export class Ledger {
       }
       return n.day as string;
     });
+    if (choice === 'forget' && day) this.flush();
+    return day;
   }
 
   /** What you said about patterns. */
@@ -245,11 +272,12 @@ export class Ledger {
     this.tx(() => {
       const fresh = this.unseen(d.day, drafts);
       this.db.prepare("DELETE FROM notes WHERE day=? AND verdict=''").run(d.day);
-      const note = this.db.prepare('INSERT INTO notes(day,grp,text,model,made,kind,parts) VALUES(?,?,?,?,?,?,?)');
-      const proof = this.db.prepare('INSERT INTO proofs(note,start,end,source,app,site,project,quote,frame,clip,saw) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+      const note = this.db.prepare('INSERT INTO notes(id,day,grp,text,model,made,kind,parts) VALUES(?,?,?,?,?,?,?,?)');
+      const proof = this.db.prepare('INSERT INTO proofs(id,note,start,end,source,app,site,project,quote,frame,clip,saw) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
       for (const n of fresh) {
-        const id = note.run(d.day, n.group, n.text, d.model, d.made, kindOf(n), n.parts ? JSON.stringify(n.parts) : null).lastInsertRowid;
-        for (const p of n.proofs) proof.run(id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote, p.frame ?? null, p.clip ?? null, p.saw ? 1 : null);
+        const id = this.next('notes');
+        note.run(id, d.day, n.group, n.text, d.model, d.made, kindOf(n), n.parts ? JSON.stringify(n.parts) : null);
+        for (const p of n.proofs) proof.run(this.next('proofs'), id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote, p.frame ?? null, p.clip ?? null, p.saw ? 1 : null);
       }
       this.db.prepare('INSERT OR REPLACE INTO note_days(day,whole,upto,model,made,missed) VALUES(?,?,?,?,?,?)').run(d.day, d.whole ? 1 : 0, d.upto, d.model, d.made, d.missed);
       if (d.whole) this.db.prepare('DELETE FROM note_parts WHERE day=?').run(d.day);
@@ -301,7 +329,8 @@ export class Ledger {
 
   /** Window titles can hold private words, so they leave with the raw data. */
   forgetTitles(now: number, days: number) {
-    this.db.prepare('UPDATE blocks SET title=NULL WHERE title IS NOT NULL AND end<?').run(now - days * DAY);
-    this.db.prepare('DELETE FROM note_parts WHERE day<?').run(dayKey(now - (days + 1) * DAY));
+    const titles = this.db.prepare('UPDATE blocks SET title=NULL WHERE title IS NOT NULL AND end<?').run(now - days * DAY).changes;
+    const parts = this.db.prepare('DELETE FROM note_parts WHERE day<?').run(dayKey(now - (days + 1) * DAY)).changes;
+    if (titles || parts) this.flush();
   }
 }
