@@ -140,9 +140,9 @@ export function patterns(ledger: Ledger, now: number): Pattern[] {
     if (fits.length >= LEAST && fits.length / days.length >= MOSTLY && share([...mine.values()].flat()) >= base * STANDS_OUT) out.push({ key: `with:music:${name}`, text: `You play music while you work on ${name}.`, days: fits, of: days.length });
   }
 
-  // When the day begins and ends. A time that the recorder set, like the end of quiet hours, says nothing about you.
-  const dark = ledger.spans(from - DAY, to + DAY).filter((s) => s.state !== 'recording' && s.state !== 'locked' && s.end - s.start >= 10 * MIN);
-  const edge = (t: number, side: 'start' | 'end') => dark.some((s) => (side === 'start' ? Math.abs(s.end - t) <= 15 * MIN && s.state !== 'closed' && s.state !== 'off' : Math.abs(s.start - t) <= 15 * MIN && s.state !== 'closed' && s.state !== 'off'));
+  // When the day begins and ends. You turn the PC on, off and let it sleep, so those count. A time that the recorder set, like the end of quiet hours, says nothing about you.
+  const dark = ledger.spans(from - DAY, to + DAY).filter((s) => s.state !== 'recording' && s.state !== 'locked' && s.state !== 'closed' && s.state !== 'off' && s.state !== 'asleep' && s.end - s.start >= 10 * MIN);
+  const edge = (t: number, side: 'start' | 'end') => dark.some((s) => Math.abs((side === 'start' ? s.end : s.start) - t) <= 15 * MIN);
   const ends = new Map<string, Stretch>();
   for (const b of blocks) { const k = living(b.start); const e = ends.get(k); ends.set(k, e ? { start: Math.min(e.start, b.start), end: Math.max(e.end, b.end) } : { start: b.start, end: b.end }); }
   const minutes = (t: number, day: string) => Math.round((t - dayRange(day)[0]) / MIN);
@@ -156,10 +156,20 @@ export function patterns(ledger: Ledger, now: number): Pattern[] {
   return out.sort((a, b) => b.days.length / b.of * Math.log(1 + b.days.length) - a.days.length / a.of * Math.log(1 + a.days.length) || a.key.localeCompare(b.key));
 }
 
+const HALF = 12 * 60;
+/** A time in the words can move. Your word holds for about that time, not for a very different one. */
+function sameTime(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((t) => { const m = /around (\d+):(\d\d)\s(AM|PM)/.exec(t); return m ? (Number(m[1]) % 12) * 60 + Number(m[2]) + (m[3] === 'PM' ? HALF : 0) : null; });
+  if (x === null || y === null) return true;
+  const d = Math.abs(x - y);
+  return Math.min(d, 2 * HALF - d) <= 45;
+}
+
 /** What the page shows: new guesses, the ones you agreed with, and never one you turned down. */
 export function shown(ledger: Ledger, now: number): Shown[] {
   const said = ledger.patternWords();
   const found = patterns(ledger, now);
+  for (const p of found) { const s = said.get(p.key); if (s && !sameTime(s.text, p.text)) said.delete(p.key); }
   const kept = [...said].filter(([, s]) => s.verdict === 'kept');
   return [
     ...kept.map(([key, s]) => { const f = found.find((p) => p.key === key); return { ...(f ?? { key, text: s.text, days: [], of: 0 }), verdict: 'kept' as const, now: !!f }; }),

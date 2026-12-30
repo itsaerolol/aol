@@ -15,7 +15,7 @@ export function oldestRaw(config: Config): number | null {
   const raw = openRaw(config.rawDir);
   if (!raw) return null;
   try {
-    const first = (t: string) => { const r = raw.prepare(`SELECT MIN(timestamp) AS t FROM ${t}`).get() as { t: string | null }; return r.t ? parseStamp(r.t) : NaN; };
+    const first = (t: string) => { if (!raw.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) return NaN; const r = raw.prepare(`SELECT MIN(timestamp) AS t FROM ${t}`).get() as { t: string | null }; return r.t ? parseStamp(r.t) : NaN; };
     const all = [first('frames'), first('audio_transcriptions')].filter(Number.isFinite);
     return all.length ? Math.min(...all) : null;
   } finally { raw.close(); }

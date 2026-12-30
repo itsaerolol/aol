@@ -29,9 +29,9 @@ export type Deps = {
   wake: () => Promise<() => Promise<void>>;
   found: () => boolean;
   remote: (name: string, signal: AbortSignal) => Promise<Model>;
-  key: () => boolean;
+  key: () => string | null;
 };
-const real: Deps = { now: Date.now, open: openModel, place: () => place(), memory: enoughMemory, parts: dayParts, models: installed, pull, wake: () => wake(), found: () => !!findOllama(), remote: openRemote, key: () => !!findKey() };
+const real: Deps = { now: Date.now, open: openModel, place: () => place(), memory: enoughMemory, parts: dayParts, models: installed, pull, wake: () => wake(), found: () => !!findOllama(), remote: openRemote, key: () => findKey() };
 /** Parts read at the same time by a model on the internet. */
 const AT_ONCE = 6;
 
@@ -47,6 +47,8 @@ export class Writer {
   job: Job | null = null;
   download: { model: string; done: number } | null = null;
   problem: { code: string; text: string } | null = null;
+  /** The key that was turned down. */
+  private badKey: string | null = null;
   ready: 'yes' | 'no-model' | 'no-ollama' | 'no-key' | null = null;
   retryAt = 0;
   spent = { night: '', ms: 0 };
@@ -82,7 +84,8 @@ export class Writer {
   async look() {
     if (isRemote(this.config.notes.model)) {
       this.ready = this.deps.key() ? 'yes' : 'no-key';
-      if (this.ready === 'yes' && this.problem && this.problem.code !== 'failed' && this.problem.code !== 'no-credit') { this.problem = null; this.retryAt = 0; }
+      // Only a new key can help before the next try. Asking again every minute helps nothing.
+      if (this.ready === 'yes' && this.problem?.code === 'no-key' && this.deps.key() !== this.badKey) { this.problem = null; this.retryAt = 0; }
       return;
     }
     const list = await this.deps.models();
@@ -178,6 +181,7 @@ export class Writer {
       if (!job.stop.signal.aborted) {
         this.retryAt = this.deps.now() + RETRY;
         const known = e instanceof NotReady;
+        this.badKey = known && e.code === 'no-key' ? this.deps.key() : null;
         this.problem = { code: known ? e.code : 'failed', text: known ? e.message : 'The notes could not be written. Trying again later.' };
         this.log(`notes for ${day} failed: ${(e as Error).message}`);
       }

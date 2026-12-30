@@ -125,3 +125,35 @@ test('works as a real program, beside the app, and changes nothing', async () =>
   assert.throws(() => new Ledger(join(home, 'vitoz.sqlite'), true).set('a', 'b'), /readonly/i);
   l.close();
 });
+
+test('understands the usual ways to name a time', () => {
+  const cases: [string, string, string][] = [
+    ['2 days ago', '2026-11-10', '2026-11-10'], ['a week ago', '2026-11-02', '2026-11-08'], ['two months ago', '2026-09-01', '2026-09-30'],
+    ['last two weeks', '2026-10-30', '2026-11-12'], ['past week', '2026-11-06', '2026-11-12'], ['the past 3 days', '2026-11-10', '2026-11-12'],
+    ['last weekend', '2026-11-07', '2026-11-08'], ['this weekend', '2026-11-07', '2026-11-08'], ['this year', '2026-01-01', '2026-11-12'],
+    ['in November', '2026-11-01', '2026-11-12'], ['in December', '2025-12-01', '2025-12-31'], ['in May', '2026-05-01', '2026-05-31'], ['October 2025', '2025-10-01', '2025-10-31'],
+    ['on 11/10', '2026-11-10', '2026-11-10'], ['11/10/25', '2025-11-10', '2025-11-10'], ['the day before yesterday', '2026-11-10', '2026-11-10'],
+    ['from Nov 9 to Nov 11', '2026-11-09', '2026-11-11'], ['between Monday and Wednesday', '2026-11-09', '2026-11-11'], ['Monday and Tuesday', '2026-11-09', '2026-11-10'],
+    ['from Friday to Tuesday', '2026-11-06', '2026-11-10'], ['from Thursday to Monday', '2026-11-05', '2026-11-09'], ['since Monday', '2026-11-09', '2026-11-12'], ['since October', '2026-10-01', '2026-11-12'],
+  ];
+  for (const [q, from, to] of cases) assert.deepEqual([...on(`what did I do ${q}`), daysIn(q, now).rest], [from, to, ''], q);
+  const sunday = new Date(2026, 10, 15, 15).getTime();
+  assert.deepEqual([daysIn('this weekend', sunday), daysIn('last weekend', sunday)].map((d) => [d.from, d.to]), [['2026-11-14', '2026-11-15'], ['2026-11-07', '2026-11-08']]);
+  for (const q of ['next week', '13/45', 'some weeks ago']) assert.ok(daysIn(q, now).lost, q);
+  for (const q of ['who is Petra', 'which day was the dentist', 'may I march']) assert.ok(!daysIn(q, now).lost, q);
+});
+
+test('hours, plays and accents do not hide an answer', () => {
+  const l = new Ledger(':memory:');
+  fill(l);
+  assert.equal(search(l, 'How many hours did I work this week?', now).active, 100 * MIN);
+  assert.equal(search(l, 'How many hours on Orchard this week?', now).time[0].name, 'Orchard');
+  l.play({ song: 'Café Rosé', artist: 'Beyoncé', app: 'Player' }, at('2026-11-11', 21), MIN);
+  for (const q of ['songs by Beyoncé', 'songs by Beyonce', 'cafe rosé']) assert.equal(search(l, q, now).songs.length, 1, q);
+  const d = { ledger: () => { const x = new Ledger(':memory:'); fill(x); return x; }, on: () => true, now: () => now, log: () => {} };
+  const ask = (question: string) => (answer(d, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_memory', arguments: { question } } }) as any).result.content[0].text;
+  assert.match(ask('marzipan'), /Nothing found/, 'a tool can not test which words are in a quote');
+  assert.equal(search(l, 'marzipan', now).notes.length > 0, true, 'your own page can');
+  assert.match(ask('dentist some weeks ago'), /could not be read/);
+  l.close();
+});
