@@ -5,10 +5,11 @@ import { homeDir, loadConfig, saveConfig, toolsOn } from './config.ts';
 import { ingest } from './ingest.ts';
 import { Ledger } from './ledger.ts';
 import { screenshotsLeft, Supervisor, sweepScreenshots } from './recorder.ts';
+import { oldestRaw, sweepOld } from './health.ts';
 import { talk } from './mcp.ts';
 import { NowPlaying } from './nowplaying.ts';
 import { type App, createApp } from './server.ts';
-import { MIN, SEC } from './time.ts';
+import { DAY, HOUR, MIN, SEC } from './time.ts';
 import { Writer } from './writer.ts';
 
 const ALREADY_RUNNING = 3;
@@ -82,6 +83,15 @@ async function serve() {
       app.screenshotsLeft = screenshotsLeft(config.rawDir, Date.now());
     } catch (e) { log(`sweep failed: ${(e as Error).message}`); }
   };
+  // Once an hour, it checks with its own eyes that nothing outlives the limit.
+  const old = () => {
+    try {
+      const n = sweepOld(config, Date.now());
+      if (n) log(`deleted ${n} recordings older than ${config.rawDays} days`);
+      const first = oldestRaw(config);
+      app.rawLeft = first !== null && Date.now() - first > (config.rawDays + 1) * DAY;
+    } catch (e) { log(`old data check failed: ${(e as Error).message}`); }
+  };
   app.onSettings = () => { music.tick(); void read(); void app.writer.look(); };
 
   await tick();
@@ -92,6 +102,8 @@ async function serve() {
   setInterval(() => music.tick(), MIN);
   setInterval(read, MIN);
   setInterval(sweep, 30 * SEC);
+  old();
+  setInterval(old, HOUR);
   const write = () => app.writer.look().then(() => app.writer.tick()).catch((e) => log(`notes check failed: ${e.message}`));
   void app.writer.look();
   setInterval(write, MIN);
@@ -141,6 +153,7 @@ async function call(path: string, body: unknown) {
   }).catch(() => null);
   if (!r) { console.log('Vitoz Memory is not running.'); process.exit(1); }
   const s: any = await r.json();
+  if (s.lines) return console.log(s.lines.map((l: any) => `${l.ok === null ? '..' : l.ok ? 'ok' : '!!'} ${l.name}: ${l.text}`).join('\n'));
   console.log(s.error ?? [s.state, s.detail, ...(s.warnings ?? [])].filter(Boolean).join('\n'));
 }
 
@@ -157,6 +170,7 @@ else if (command === 'mcp') {
   await talk({ ledger: () => new Ledger(join(homeDir(), 'vitoz.sqlite'), true), on: toolsOn, now: Date.now, log }, process.stdin, process.stdout);
 }
 else if (command === 'status') await call('/api/status', undefined);
+else if (command === 'health') await call('/api/health', undefined);
 else if (command === 'pause') await call('/api/pause', { minutes: arg ? Number(arg) : null });
 else if (command === 'resume') await call('/api/resume', {});
-else { console.log('Use: guard, serve, status, pause [minutes], resume, mcp'); process.exit(1); }
+else { console.log('Use: guard, serve, status, health, pause [minutes], resume, mcp'); process.exit(1); }

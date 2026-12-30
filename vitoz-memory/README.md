@@ -108,6 +108,8 @@ The You tab shows what you tend to do: when you work on a project, which day you
 - **Restarts itself.** A frozen or crashed recorder comes back. If something closes Vitoz itself, a Windows task reopens it within 5 minutes. After four failures in a row it slows down and says so.
 - **Remembers a pause.** Only you, or the time you picked, can end it. A restart does not.
 - **Blocks private windows.** Banks, password managers and private tabs are never saved. Edit the list in Settings.
+- **Proves it.** Health, in Settings, measures it all: when it last started by itself, what closed it, how old the oldest raw data is, and if yesterday has a reason for every gap.
+- **Cleans up for sure.** Once an hour it looks for pictures, sound and video past their 7 days, and deletes what the recorder missed.
 - **Explains gaps.** Paused, quiet hours, locked, asleep, off, restarting, or a blocked window.
 - **Catches up.** It reads one hour at a time and picks up where it stopped.
 
@@ -127,12 +129,13 @@ The You tab shows what you tend to do: when you work on a project, which day you
 npm test            all checks, with a stand in recorder and a stand in AI
 npm run try-notes   scores a real model on three made up days with an answer key. Add --download to get the model
 npm run try-media   scores it on made up pictures, sound, video and files
-node src/main.ts    status, pause [minutes], resume, guard, serve, mcp
+node src/main.ts    status, health, pause [minutes], resume, guard, serve, mcp
 ```
 
 No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 
 - `src/recorder.ts` decides when to record, watches health, writes down reasons
+- `src/health.ts` measures if the recorder can be trusted
 - `src/ingest.ts` turns raw rows into blocks of time, one hour per transaction
 - `src/evidence.ts` turns a day into numbered records, without secrets or private windows
 - `src/notes.ts` the questions for the AI and the checks on its answers

@@ -12,6 +12,7 @@ import type { Supervisor } from './recorder.ts';
 import type { Writer } from './writer.ts';
 import { RECORDER_VERSION } from './recorder.ts';
 import { buildDay, buildDays } from './day.ts';
+import { health } from './health.ts';
 import { shown } from './patterns.ts';
 import { search } from './search.ts';
 import { DAY, dayKey, dayRange } from './time.ts';
@@ -31,12 +32,13 @@ const HEADERS = {
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean };
+export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean; rawLeft?: boolean };
 
 function status(app: App) {
   const { supervisor: s, config, ledger } = app;
   const warnings = s.warnings();
   if (app.ingestError) warnings.push('The day could not be read. Trying again.');
+  if (app.rawLeft) warnings.push('Raw data older than its limit is still here. See Health in Settings.');
   if (app.screenshotsLeft) warnings.push('Screenshots are not being deleted. Turn off recording until this is fixed.');
   let free: number | null = null;
   try {
@@ -94,6 +96,7 @@ export function createApp(app: App): Server {
         const file = FILES[url.pathname];
         if (file) return send(200, readFileSync(join(WEB, file[0])), file[1]);
         if (url.pathname === '/api/status') return send(200, status(app));
+        if (url.pathname === '/api/health') return send(200, { lines: health(app.ledger, app.config, app.now(), { state: app.supervisor.state, retention: app.supervisor.retentionOk }) });
         if (url.pathname === '/api/days') return send(200, buildDays(app.ledger, app.now()));
         if (url.pathname === '/api/day') {
           const day = url.searchParams.get('d') ?? dayKey(app.now());
