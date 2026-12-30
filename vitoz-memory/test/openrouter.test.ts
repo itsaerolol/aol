@@ -6,14 +6,15 @@ import { isRemote, openRemote, strict } from '../src/openrouter.ts';
 import { inParallel } from '../src/evidence.ts';
 
 const calls: any[] = [];
-let answers: [number, any][] = [];
+let answers: [number, any, Record<string, string>?][] = [];
 const good = (o: object) => [200, { choices: [{ message: { content: JSON.stringify(o) } }], usage: { cost: 0.001 } }] as [number, any];
 const server = createServer(async (req, res) => {
   let t = '';
   for await (const c of req) t += c;
   calls.push({ key: req.headers.authorization, headers: req.headers, body: JSON.parse(t) });
-  const [code, body] = answers.shift() ?? good({ ok: true });
+  const [code, body, headers] = answers.shift() ?? good({ ok: true });
   res.statusCode = code;
+  for (const [k, v] of Object.entries(headers ?? {})) res.setHeader(k, v);
   res.end(JSON.stringify(body));
 });
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -51,6 +52,26 @@ test('no key, no credit, no private provider and models that keep prompts are sa
   answers = [[503, {}], good({ ok: true })];
   assert.deepEqual(await m.ask(ask), { ok: true });
   assert.ok(isRemote('openrouter/a/b') && !isRemote('gemma4:e4b'));
+});
+
+test('a refusal with money left is waited out or made smaller, a real one is said plainly', async () => {
+  const m = await openRemote('openrouter/some/model', signal, 'k');
+  const no = (limit_source: string, reason?: string) => [402, { error: { code: 402, message: 'x', metadata: { limit_source, reason } } }, { 'retry-after': '0' }] as [number, any, Record<string, string>];
+  const busy = no('openrouter_in_flight_budget', 'in_flight_budget_exhausted');
+  answers = [busy, busy, busy, busy, busy, good({ ok: true })];
+  assert.deepEqual(await m.ask(ask), { ok: true });
+  answers = Array(7).fill(busy);
+  await assert.rejects(m.ask(ask), /still settling/);
+  assert.equal(answers.length, 0, 'it does not wait forever');
+  const big = no('openrouter_credits', 'weight_exceeds_budget');
+  answers = [big, big, good({ ok: true })];
+  assert.deepEqual(await m.ask(ask), { ok: true });
+  assert.deepEqual(calls.slice(-3).map((c) => c.body.max_tokens), [5200, 2600, 2000]);
+  answers = [big, big, big];
+  await assert.rejects(m.ask(ask), /out of credit/);
+  answers = [no('openrouter_key_limit')];
+  await assert.rejects(m.ask(ask), /key reached its own spending limit/);
+  assert.ok(calls.every((c) => c.body.provider.zdr === true), 'also on every retry');
 });
 
 test('the answer format is strict, and parts keep their order', async () => {
