@@ -379,6 +379,64 @@ async function loadYou() {
   $('you').replaceChildren(...cards);
 }
 
+/* Search */
+const SURE = { yours: ['good', 'You said this is right'], heard: ['', 'Heard near your mic'], read: ['', 'A guess from your screen'] };
+const fullDay = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', ...(y === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
+const TRIES = ['What did I work on yesterday?', 'How long on each project this week?', 'Music last week', 'What did I decide?'];
+let asked = '';
+async function find(text) {
+  const q = text.trim();
+  if (!q) return $('found').replaceChildren();
+  $('q').value = asked = q;
+  let a;
+  try { a = await api(`/api/search?q=${encodeURIComponent(q)}`); } catch (e) { return $('found').replaceChildren(el('p', 'empty', e.message ?? 'Vitoz is closed.')); }
+  if (asked !== q) return;
+  const card = (title, side, ...inside) => { const c = el('section', 'card'); const h = el('div', 'card-head'); h.append(el('h2', '', title), ...(side ? [el('span', 'soft', side)] : [])); c.append(h, ...inside); return c; };
+  const out = [];
+  const range = !a.from ? 'Every day so far' : a.from === a.to ? fullDay(a.from) : `${dayName(a.from)} to ${dayName(a.to)}`;
+  out.push(el('p', 'range', a.active ? `${range}. ${long(a.active)} active.` : `${range}.`));
+  const notes = [];
+  if (a.notes.length) {
+    const ol = el('ol', 'hits');
+    ol.append(...a.notes.map((n) => {
+      const li = el('li');
+      const foot = el('div', 'chips');
+      const [tone, words] = SURE[n.basis];
+      const open = button('', () => { view('day'); go(n.day); }, 'chip');
+      open.append(el('span', '', dayName(n.day)), el('span', 'soft', n.sources[0] ? (n.basis === 'heard' ? clock(n.sources[0].at) : n.sources[0].where) : 'Your notes'));
+      open.title = 'Open that day';
+      foot.append(open, el('span', `tag ${tone}`, words));
+      li.append(el('p', '', n.text), foot);
+      return li;
+    }));
+    notes.push(card('Notes', a.more ? `${a.more} more, add a word to narrow it` : '', ol));
+  }
+  if (a.time.length) {
+    const box = el('div');
+    const max = a.time[0].ms;
+    box.append(...a.time.map((t) => {
+      const b = el('div', 'bar');
+      const i = el('i');
+      i.style.width = `${(t.ms / max) * 100}%`;
+      b.append(el('span', '', t.name), el('span', '', `${long(t.ms)}${t.days > 1 ? ` on ${t.days} days` : ''}`), i);
+      return b;
+    }));
+    out.push(card('Time', '', box));
+  }
+  // A question about a day wants the time first. A word wants its notes.
+  a.active ? out.push(...notes) : out.splice(1, 0, ...notes);
+  if (a.songs.length) out.push(card('Music', '', rank(a.songs, (s) => [s.song, s.artist && `by ${s.artist}`].filter(Boolean).join(' '), (s) => (s.plays === 1 ? 'once' : `${s.plays} times`))));
+  if (out.length === 1) out.push(el('p', 'empty', 'Nothing was kept about that. Try another word or another day.'));
+  $('found').replaceChildren(...out);
+  $('found').animate?.([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+}
+$('ask').addEventListener('submit', (e) => { e.preventDefault(); find($('q').value); });
+$('tries').append(...TRIES.map((t) => button(t, () => find(t), 'chip')));
+$('copy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText($('command').textContent).then(() => { $('copy').textContent = 'Copied'; }, () => getSelection().selectAllChildren($('command')));
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 2000);
+});
+
 /* Day */
 const look = (seg, slots) => (seg.kind === 'gap' ? 'gap' : seg.kind === 'away' ? 'away' : slots.get(seg.label) ?? 'other');
 
@@ -529,7 +587,7 @@ function fill(s) {
   form.elements.quietOn.checked = s.quiet.on;
   form.elements.quietFrom.value = s.quiet.from;
   form.elements.quietTo.value = s.quiet.to;
-  for (const k of ['audio', 'keepScreenshots', 'music']) form.elements[k].checked = s[k];
+  for (const k of ['audio', 'keepScreenshots', 'music', 'tools']) form.elements[k].checked = s[k];
   for (const k of ['projectRoots', 'blockedSites', 'blockedWindows', 'agentApps']) form.elements[k].value = text(s[k]);
   form.elements.notesOn.checked = s.notes.on;
   form.elements.notesAt.value = s.notes.at;
@@ -538,6 +596,8 @@ function fill(s) {
   $('project-rows').replaceChildren();
   s.projects.forEach(projectRow);
   $('quiet-times').hidden = !s.quiet.on;
+  $('connect').hidden = !s.tools;
+  $('command').textContent = `claude mcp add --scope user vitoz -- ${s.command}`;
   $('where').textContent = `Raw data stays in ${s.rawDir} for ${s.rawDays} days. Notes, songs and time totals stay until you delete them.`;
   $('save-bar').hidden = true;
 }
@@ -566,7 +626,7 @@ function collect() {
   return {
     notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
-    audio: form.elements.audio.checked, music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
+    audio: form.elements.audio.checked, tools: form.elements.tools.checked, music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
     projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'), agentApps: read('agentApps'),
     projects: [...$('project-rows').children].map((r) => {
       const [name, words] = r.querySelectorAll('input');
@@ -578,6 +638,7 @@ function collect() {
 function changed() {
   modelHint();
   $('quiet-times').hidden = !form.elements.quietOn.checked;
+  $('connect').hidden = !form.elements.tools.checked;
   document.querySelectorAll('[data-notes]').forEach((r) => { r.hidden = !form.elements.notesOn.checked; });
   $('save-note').className = '';
   $('save-note').textContent = 'You have changes to save.';
@@ -601,7 +662,7 @@ $('undo').addEventListener('click', () => fill(status.settings));
 $('add-project').addEventListener('click', () => { projectRow().querySelector('input').focus(); changed(); });
 
 /* Frame */
-const VIEWS = ['day', 'you', 'settings'];
+const VIEWS = ['day', 'search', 'you', 'settings'];
 function view(name) {
   if ($(`view-${name}`).hidden) scrollTo(0, 0);
   for (const v of VIEWS) {
@@ -611,9 +672,11 @@ function view(name) {
   }
   if (name === 'settings' && status && $('save-bar').hidden) fill(status.settings);
   if (name === 'day') loadDay().catch(offline);
+  if (name === 'search') $('q').focus({ preventScroll: true });
   if (name === 'you') loadYou().catch(offline);
 }
 $('tab-day').addEventListener('click', () => view('day'));
+$('tab-search').addEventListener('click', () => view('search'));
 $('tab-you').addEventListener('click', () => view('you'));
 $('tab-settings').addEventListener('click', () => view('settings'));
 document.querySelector('.pills').addEventListener('keydown', (e) => {

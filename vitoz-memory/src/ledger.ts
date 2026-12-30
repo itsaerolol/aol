@@ -16,7 +16,7 @@ export type Block = {
   start: number; end: number; kind: 'active' | 'away';
   app: string; site: string | null; project: string | null; title: string | null;
 };
-export type Note = { id: number; group: Group; kind: Kind; text: string; proofs: Proof[]; parts: Parts | null;
+export type Note = { id: number; day: string; group: Group; kind: Kind; text: string; proofs: Proof[]; parts: Parts | null;
   /** What you said about it, and the AI's own words if you changed them. */
   verdict: Verdict; was: string | null };
 export type NoteDay = { day: string; whole: boolean; upto: number; model: string; made: number; missed: number };
@@ -57,7 +57,13 @@ CREATE TABLE IF NOT EXISTS habits (day TEXT PRIMARY KEY, data TEXT NOT NULL);
 export class Ledger {
   db: DatabaseSync;
 
-  constructor(path: string) {
+  /** Tools that only look open it read only, so they can never change or lock anything. */
+  constructor(path: string, look = false) {
+    if (look) {
+      this.db = new DatabaseSync(path, { readOnly: true });
+      this.db.exec('PRAGMA busy_timeout=5000;');
+      return;
+    }
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;');
@@ -244,10 +250,12 @@ export class Ledger {
     return r ? { ...r, whole: !!r.whole } : null;
   }
 
-  notes(day: string): Note[] {
+  notes(day: string): Note[] { return this.notesIn(day, day); }
+
+  notesIn(from: string, to: string): Note[] {
     const proofs = this.db.prepare('SELECT id,start,end,source,app,site,project,quote,frame,clip,saw FROM proofs WHERE note=? ORDER BY start');
-    return (this.db.prepare('SELECT id, grp, kind, text, parts, verdict, was FROM notes WHERE day=? ORDER BY id').all(day) as any[])
-      .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p, parts: n.parts ? JSON.parse(n.parts) : null, verdict: n.verdict, was: n.was }; });
+    return (this.db.prepare('SELECT id, day, grp, kind, text, parts, verdict, was FROM notes WHERE day>=? AND day<=? ORDER BY day, id').all(from, to) as any[])
+      .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, day: n.day, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p, parts: n.parts ? JSON.parse(n.parts) : null, verdict: n.verdict, was: n.was }; });
   }
 
   proof(id: number): { frame: number | null; clip: number | null } | null {
@@ -255,8 +263,8 @@ export class Ledger {
   }
 
   /** Notes of one kind across days, newest first, with the project their proof points at. */
-  recent(kind: Kind, from: string): { day: string; group: Group; text: string; project: string | null }[] {
-    return this.db.prepare(`SELECT n.day, n.grp AS "group", n.text, (SELECT p.project FROM proofs p WHERE p.note=n.id AND p.project IS NOT NULL LIMIT 1) AS project
+  recent(kind: Kind, from: string): { day: string; group: Group; text: string; project: string | null; verdict: Verdict }[] {
+    return this.db.prepare(`SELECT n.day, n.verdict, n.grp AS "group", n.text, (SELECT p.project FROM proofs p WHERE p.note=n.id AND p.project IS NOT NULL LIMIT 1) AS project
       FROM notes n WHERE n.kind=? AND n.verdict<>'rejected' AND n.day>=? ORDER BY n.day DESC, n.id DESC LIMIT 200`).all(kind, from) as any;
   }
 

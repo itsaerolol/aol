@@ -29,6 +29,8 @@ export type Config = {
   /** Words in an app name or window title that mark it as a place where your AI agents write. Common ones are known already. */
   agentApps: string[];
   notes: NoteSettings;
+  /** Lets Claude and other tools on this PC search the notes. What they read can leave the PC with them. */
+  tools: boolean;
 };
 
 /** Fits an 8 GB card. The small one is for PCs with less. */
@@ -93,6 +95,7 @@ export function defaults(): Config {
     projects: [],
     agentApps: [],
     notes: { on: true, at: '04:15', model: DEFAULT_MODEL },
+    tools: false,
   };
 }
 
@@ -117,6 +120,11 @@ export function loadConfig(): Config {
   const config = { ...defaults(), ...saved };
   if (JSON.stringify(saved) !== JSON.stringify(config)) writeJson(file(), config);
   return config;
+}
+
+/** For tools that only look. It never writes, and a file it can't read means no. */
+export function toolsOn(): boolean {
+  try { return JSON.parse(readFileSync(file(), 'utf8').replace(/^\uFEFF/, '')).tools === true; } catch { return false; }
 }
 
 export const saveConfig = (config: Config) => writeJson(file(), config);
@@ -184,7 +192,7 @@ export function applySettings(config: Config, input: any): string | null {
     if (isRemote(model) && !mayUse(model)) return 'That model may keep what it is sent. Pick another one.';
     next.notes = { on: !!on, at, model };
   }
-  for (const k of ['keepScreenshots', 'audio', 'music'] as const) {
+  for (const k of ['keepScreenshots', 'audio', 'music', 'tools'] as const) {
     if (k in (input ?? {})) next[k] = !!input[k];
   }
   Object.assign(config, next);

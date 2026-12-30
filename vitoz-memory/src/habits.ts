@@ -64,11 +64,16 @@ export const keep = (day: string, h: Habits, played: Span[]): DayHabits => ({ da
 
 export type About = { days: number; music: { artists: { name: string; plays: number; ms: number }[]; songs: { name: string; plays: number }[]; hours: number[]; ms: number };
   games: { name: string; ms: number; days: number; last: number }[]; talk: { pace: number; words: number; hours: number[]; phrases: { text: string; count: number }[] }; typing: { hours: number[] } };
-/** Adds up the last weeks. */
-export function about(days: DayHabits[], heard: { start: number; end: number; song: string; artist: string }[]): About {
-  // Windows' own list is better. Titles from the screen only fill the days it does not cover.
+export type Heard = { start: number; end: number; song: string; artist: string };
+/** Windows' own list is better. Titles from the screen only fill the days it does not cover. */
+export function allPlays(days: DayHabits[], heard: Heard[]): Heard[] {
   const covered = new Set(heard.map((p) => dayKey(p.start)));
-  const plays = [...heard, ...days.filter((d) => !covered.has(d.day)).flatMap((d) => d.songs.map((s) => { const m = /^(.+?) [-–] (.+)$/.exec(s.song); return { start: s.start, end: s.end, artist: m?.[1] ?? '', song: m?.[2] ?? s.song }; }))];
+  return [...heard, ...days.filter((d) => !covered.has(d.day)).flatMap((d) => d.songs.map((s) => { const m = /^(.+?) [-–] (.+)$/.exec(s.song); return { start: s.start, end: s.end, artist: m?.[1] ?? '', song: m?.[2] ?? s.song }; }))];
+}
+/** Adds up the last weeks. */
+export function about(days: DayHabits[], heard: Heard[]): About {
+  const covered = new Set(heard.map((p) => dayKey(p.start)));
+  const plays = allPlays(days, heard);
   const add = <T extends object>(map: Map<string, T>, k: string, first: T, more: (x: T) => void) => { if (!map.has(k)) map.set(k, first); more(map.get(k)!); };
   const artists = new Map<string, { name: string; plays: number; ms: number }>();
   const songs = new Map<string, { name: string; plays: number }>();

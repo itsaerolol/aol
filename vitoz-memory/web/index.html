@@ -11,6 +11,7 @@
   <strong class="brand">Vitoz Memory</strong>
   <nav class="pills" role="tablist" aria-label="Views">
     <button role="tab" id="tab-day" aria-controls="view-day" aria-selected="true">Day</button>
+    <button role="tab" id="tab-search" aria-controls="view-search" aria-selected="false">Search</button>
     <button role="tab" id="tab-you" aria-controls="view-you" aria-selected="false">You</button>
     <button role="tab" id="tab-settings" aria-controls="view-settings" aria-selected="false">Settings</button>
     <span class="thumb" aria-hidden="true"></span>
@@ -65,6 +66,16 @@
     </div>
   </section>
 
+  <section id="view-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+    <h1>Search</h1>
+    <form id="ask" class="ask-bar" role="search">
+      <input type="search" id="q" aria-label="Ask about your days" placeholder="What did I work on yesterday?" autocomplete="off" spellcheck="false" maxlength="300" enterkeyhint="search">
+      <button class="btn primary">Search</button>
+    </form>
+    <div id="tries" class="chips tries"></div>
+    <div id="found" aria-live="polite"></div>
+  </section>
+
   <section id="view-you" role="tabpanel" aria-labelledby="tab-you" hidden>
     <h1>You</h1>
     <p class="hint" id="you-hint"></p>
@@ -86,6 +97,10 @@
         <label class="row" data-notes><span><b>Start at</b><small>It runs while you are away. If the PC was off, it catches up later.</small></span><input type="time" name="notesAt"></label>
         <label class="row" data-notes><span><b>AI model</b><small id="model-hint"></small></span><select name="notesModel"></select></label>
         <label class="field" data-notes><b>Where your AI agents write</b><small>One app or window title per line. Work done there is noted as theirs. Claude, ChatGPT, Codex and apps ending in Bot are known already.</small><textarea name="agentApps" rows="2" spellcheck="false"></textarea></label>
+      </section>
+      <section class="card rows">
+        <label class="row"><span><b>Let Claude search your memory</b><small>Claude and other tools on this PC can ask about your notes, your time and your songs. What they read can leave the PC with them. They get no quotes, pictures, sound or window titles, and they can't change anything.</small></span><input type="checkbox" class="switch" name="tools"></label>
+        <div class="field" id="connect" hidden><b>Connect Claude Code</b><small>Run this once in a terminal.</small><div class="command"><code id="command"></code><button type="button" id="copy" class="btn">Copy</button></div></div>
       </section>
       <section class="card">
         <div class="card-head"><h2>Projects</h2><button type="button" id="add-project" class="btn">Add project</button></div>

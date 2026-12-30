@@ -1,13 +1,14 @@
 # Vitoz Memory
 
-A private record of your day on your own PC. This folder holds steps 1 to 4 of the plan.
+A private record of your day on your own PC. This folder holds steps 1 to 5 of the plan.
 
 1. **A recorder you can trust.** Screenpipe, locked to one version, kept alive by a small supervisor.
 2. **Your whole day, with no AI.** Time by project, app and site, with a reason for every gap.
 3. **Notes from an AI.** Up to five short notes each for one-off things, ongoing work, and what stays true about you. Every note links to its proof.
 4. **You have the last word.** Say a note is right, fix its words, turn it down, or forget it for good.
+5. **Ask it things.** Search your days in plain words, on the page or from Claude.
 
-Nothing leaves the PC unless you pick an OpenRouter model. The AI runs in [Ollama](https://ollama.com) on the same PC.
+Nothing leaves the PC unless you turn on search for Claude, or pick an OpenRouter model. The AI runs in [Ollama](https://ollama.com) on the same PC.
 
 ## Set up on Windows
 
@@ -70,6 +71,19 @@ MiMo does everything, and Pro is the backup. Muse Ember isn't used: it only sees
 - The model writes down what it sees and hears. Each note is then checked against the picture or the sound itself, and you can open that same picture or sound under the note.
 - Turn off Safety Retention in your OpenRouter privacy settings. Some providers may otherwise keep prompts to look for abuse.
 
+## Search
+
+Ask in plain words, like "What did I work on Tuesday?", "how long on Orchard this week" or "music last week". No AI is used, so it is instant and never makes anything up.
+Each note says how sure it is: you said it is right, it was heard near your mic, or it is a guess from your screen.
+
+### From Claude
+
+Turn on **Let Claude search your memory** in Settings, then run the command it shows once. Claude Code then has three tools: `search_memory`, `get_day` and `about_user`. Any program that speaks MCP can use the same command.
+
+- It is off until you turn it on, and turning it off works at once.
+- What Claude reads leaves the PC with it. It gets finished notes, times and songs. It gets no quotes, pictures, sound or window titles, and nothing you marked wrong.
+- It can only look. The log says which tool was used and when, not what was asked.
+
 ## Where things live
 
 | What | Where | Kept |
@@ -104,7 +118,7 @@ MiMo does everything, and Pro is the backup. Muse Ember isn't used: it only sees
 npm test            all checks, with a stand in recorder and a stand in AI
 npm run try-notes   scores a real model on three made up days with an answer key. Add --download to get the model
 npm run try-media   scores it on made up pictures, sound, video and files
-node src/main.ts    status, pause [minutes], resume, guard, serve
+node src/main.ts    status, pause [minutes], resume, guard, serve, mcp
 ```
 
 No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
@@ -115,6 +129,8 @@ No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 - `src/notes.ts` the questions for the AI and the checks on its answers
 - `src/senses.ts` turns a picture, a sound clip, a video or a file into short facts. The page does not use it yet
 - `src/review.ts` your word on a note, and why a refused one can't return
+- `src/search.ts` finds the days and words in a question, with no AI
+- `src/mcp.ts` the door for Claude and other tools
 - `src/writer.ts` decides when notes are written, and picks up where it stopped
 - `src/ollama.ts` the only place that talks to the AI
 - `src/day.ts` builds the day the page shows
