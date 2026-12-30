@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Config, DEFAULT_MODEL, defaults, homeDir } from '../src/config.ts';
 import { dayParts, inParallel } from '../src/evidence.ts';
-import { games, habits } from '../src/habits.ts';
+import { withGames } from '../src/habits.ts';
 import { addParts } from '../src/parts.ts';
 import { Media } from '../src/media.ts';
 import { choose, type Draft, type Dropped, KINDS, kindOf, readPart } from '../src/notes.ts';
@@ -47,14 +47,13 @@ try {
   console.log(`${day}: ${items} records in ${parts.length} parts, ${name} ${remote ? 'on OpenRouter' : `on the ${where}`}`);
   if (senses) console.log(`Seen: ${senses.tally.looked} pictures and ${senses.tally.videos} clips. Heard: ${senses.tally.heard} sounds. Not possible: ${senses.tally.missed}.`);
   const began = Date.now();
+  const { h, played } = await withGames(model, config, from, Math.min(end, Date.now()), parts);
   const drafts: Draft[] = [];
   const dropped: Dropped[] = [];
   let missed = 0;
   drafts.push(...(await inParallel(parts, remote ? 6 : 1, (p, i) => readPart(model, p, dropped, media)
     .catch((e) => { if (e instanceof NotReady) throw e; missed++; console.log(`part ${i + 1} failed: ${(e as Error).message}`); return [] as Draft[]; }))).flat());
   const notes = await addParts(model, await choose(model, drafts));
-  const h = habits(config, from, Math.min(end, Date.now()));
-  const played = h ? await games(model, h.apps, h.titles) : [];
   await model.release();
   if ('cost' in model) console.log(`Cost: ${(model.cost() * 100).toFixed(2)} cents. Answered by ${[...model.served].map(([k, n]) => `${k} (${n})`).join(', ')}`);
 

@@ -1,7 +1,7 @@
 import type { Config } from './config.ts';
 import type { Ledger } from './ledger.ts';
 import { dayParts, inParallel, type Part, type Senses } from './evidence.ts';
-import { games, habits, keep } from './habits.ts';
+import { keep, withGames } from './habits.ts';
 import { choose, type Draft, type Dropped, readPart } from './notes.ts';
 import { addParts } from './parts.ts';
 import { Media } from './media.ts';
@@ -149,6 +149,8 @@ export class Writer {
       job.done = 0;
       job.of = parts.length;
       const reader = model;
+      // Games come first, because what happens in one is not your day.
+      const { h, played } = await withGames(model, this.config, from, upto, parts);
       let missed = 0;
       const drafts: Draft[] = (await inParallel(parts, remote ? AT_ONCE : 1, async (p, at) => {
         job.stop.signal.throwIfAborted();
@@ -167,8 +169,6 @@ export class Writer {
         return got ?? [];
       })).flat();
       const notes = await addParts(model, await choose(model, this.ledger.unseen(day, drafts)));
-      const h = habits(this.config, from, upto);
-      const played = h ? await games(model, h.apps, h.titles) : [];
       job.stop.signal.throwIfAborted();
       if (h) this.ledger.saveHabits(day, keep(day, h, played));
       this.ledger.saveNotes({ day, whole: upto === end && now >= end + SETTLE, upto, model: name, made: this.deps.now(), missed }, notes);

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dayParts, inParallel } from '../src/evidence.ts';
+import { withGames } from '../src/habits.ts';
 import { Media } from '../src/media.ts';
 import { choose, type Draft, type Dropped, readPart } from '../src/notes.ts';
 import { type Model, NotReady } from '../src/ollama.ts';
@@ -33,6 +34,7 @@ export async function scoreDay(model: Model, name: string, day: Day, atOnce = 1)
   const kept = new Map<string, any>();
   const senses = model.senses && media.ready ? sensesOf(model, media, { get: (k) => kept.get(k), set: (k, v) => { kept.set(k, v); } }, atOnce) : undefined;
   const parts = await dayParts(config, ...dayRange(day.key), senses);
+  await withGames(model, config, ...dayRange(day.key), parts);
   const dropped: Dropped[] = [];
   let failed = 0;
   const drafts: Draft[] = (await inParallel(parts, atOnce, (p) => readPart(model, p, dropped, media).catch((e) => { if (e instanceof NotReady) throw e; failed++; return [] as Draft[]; }))).flat();

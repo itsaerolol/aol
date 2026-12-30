@@ -4,6 +4,7 @@ import { HELD_OUT } from './held-out-day.ts';
 import { testConfig } from './helpers.ts';
 import { dayParts } from '../src/evidence.ts';
 import { choose, type Draft, type Dropped, readPart } from '../src/notes.ts';
+import { withGames } from '../src/habits.ts';
 import { inParallel } from '../src/evidence.ts';
 import { openModel, place, pull, wake } from '../src/ollama.ts';
 import { isRemote, openRemote } from '../src/openrouter.ts';
@@ -29,6 +30,7 @@ try {
     day.make(config.rawDir).db.close();
     const parts = await dayParts(config, ...dayRange(day.key));
     const began = Date.now();
+    await withGames(model, config, ...dayRange(day.key), parts);
     const dropped: Dropped[] = [];
     const drafts: Draft[] = [];
     drafts.push(...(await inParallel(parts, remote ? 6 : 1, (p) => readPart(model, p, dropped))).flat());

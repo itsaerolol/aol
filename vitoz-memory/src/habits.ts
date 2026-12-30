@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Config } from './config.ts';
 import { appName, isAgent, isBlocked, siteOf } from './classify.ts';
-import { plain, scrub, speechRows } from './evidence.ts';
+import { markGames, type Part, plain, scrub, speechRows } from './evidence.ts';
 import { MAX_FRAME, openRaw } from './ingest.ts';
 import type { Model } from './ollama.ts';
 import { dayKey, MIN, parseStamp, SEC } from './time.ts';
@@ -166,4 +166,12 @@ export async function games(model: Model, apps: Span[], titles: Map<string, stri
   if (!list.length) return [];
   const a = await model.ask({ system: GAMES, schema: gamesShape, maxTokens: 120, prompt: list.map((x, i) => `${i + 1}. ${x.name}, window: ${titles.get(x.name) ?? 'no title'}`).join('\n') });
   return [...new Set<number>((Array.isArray(a?.games) ? a.games : []).map(Number))].filter((n) => list[n - 1]).map((n) => list[n - 1]);
+}
+
+/** Counts the habits, finds the games, and marks what happened in one, so the notes can keep it apart from your life. */
+export async function withGames(model: Model, config: Config, from: number, to: number, parts: Part[]): Promise<{ h: Habits | null; played: Span[] }> {
+  const h = habits(config, from, to);
+  const played = h ? await games(model, h.apps, h.titles) : [];
+  markGames(parts, played.map((g) => g.name));
+  return { h, played };
 }
