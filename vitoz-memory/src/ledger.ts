@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS note_parts (day TEXT NOT NULL, hash TEXT NOT NULL, mo
 CREATE TABLE IF NOT EXISTS plays (
   id INTEGER PRIMARY KEY, start INTEGER NOT NULL, end INTEGER NOT NULL, song TEXT NOT NULL, artist TEXT NOT NULL, app TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS plays_end ON plays(end);
+CREATE TABLE IF NOT EXISTS patterns (key TEXT PRIMARY KEY, verdict TEXT NOT NULL, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS forgotten (id INTEGER PRIMARY KEY, day TEXT NOT NULL, kind TEXT NOT NULL, theirs INTEGER NOT NULL, words TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS habits (day TEXT PRIMARY KEY, data TEXT NOT NULL);
 `;
@@ -221,6 +222,16 @@ export class Ledger {
       }
       return n.day as string;
     });
+  }
+
+  /** What you said about patterns. */
+  patternWords(): Map<string, { verdict: 'kept' | 'rejected'; text: string }> {
+    return new Map((this.db.prepare('SELECT key, verdict, text FROM patterns').all() as any[]).map((r) => [r.key, { verdict: r.verdict, text: r.text }]));
+  }
+
+  sayPattern(key: string, text: string, verdict: 'kept' | 'rejected' | null) {
+    if (verdict) this.db.prepare('INSERT OR REPLACE INTO patterns(key,verdict,text) VALUES(?,?,?)').run(key, verdict, text);
+    else this.db.prepare('DELETE FROM patterns WHERE key=?').run(key);
   }
 
   /** How often the AI was right, by your own marks. */

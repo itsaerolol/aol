@@ -1,12 +1,13 @@
 # Vitoz Memory
 
-A private record of your day on your own PC. This folder holds steps 1 to 5 of the plan.
+A private record of your day on your own PC. This folder holds steps 1 to 6 of the plan.
 
 1. **A recorder you can trust.** Screenpipe, locked to one version, kept alive by a small supervisor.
 2. **Your whole day, with no AI.** Time by project, app and site, with a reason for every gap.
 3. **Notes from an AI.** Up to five short notes each for one-off things, ongoing work, and what stays true about you. Every note links to its proof.
 4. **You have the last word.** Say a note is right, fix its words, turn it down, or forget it for good.
 5. **Ask it things.** Search your days in plain words, on the page or from Claude.
+6. **Patterns.** What you tend to do and when, counted by code. Each one stays a guess until you agree.
 
 Nothing leaves the PC unless you turn on search for Claude, or pick an OpenRouter model. The AI runs in [Ollama](https://ollama.com) on the same PC.
 
@@ -84,6 +85,14 @@ Turn on **Let Claude search your memory** in Settings, then run the command it s
 - What Claude reads leaves the PC with it. It gets finished notes, times and songs. It gets no quotes, pictures, sound or window titles, and nothing you marked wrong.
 - It can only look. The log says which tool was used and when, not what was asked.
 
+## Patterns
+
+The You tab shows what you tend to do: when you work on a project, which day you play a game, whose music goes with the evening, and when your day at the PC starts.
+
+- Code counts them from saved times. No AI is asked, so nothing is made up.
+- A pattern needs at least three separate days in the last four weeks, and it has to be very unlikely as pure chance. In 30 made up months of random use, only 2 patterns showed up.
+- Say it is right and it stays, also when it fades. Say it is wrong and it never returns.
+
 ## Where things live
 
 | What | Where | Kept |
@@ -130,6 +139,7 @@ No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 - `src/senses.ts` turns a picture, a sound clip, a video or a file into short facts. The page does not use it yet
 - `src/review.ts` your word on a note, and why a refused one can't return
 - `src/search.ts` finds the days and words in a question, with no AI
+- `src/patterns.ts` counts what you tend to do, and rules out luck
 - `src/mcp.ts` the door for Claude and other tools
 - `src/writer.ts` decides when notes are written, and picks up where it stopped
 - `src/ollama.ts` the only place that talks to the AI
