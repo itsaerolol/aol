@@ -12,6 +12,7 @@ import type { Supervisor } from './recorder.ts';
 import type { Writer } from './writer.ts';
 import { RECORDER_VERSION } from './recorder.ts';
 import { buildDay, buildDays } from './day.ts';
+import { shown } from './patterns.ts';
 import { search } from './search.ts';
 import { DAY, dayKey, dayRange } from './time.ts';
 
@@ -113,7 +114,7 @@ export function createApp(app: App): Server {
           const now = app.now();
           return send(200, {
             ...about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now)),
-            ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'), reviews: app.ledger.reviews(),
+            ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'), reviews: app.ledger.reviews(), patterns: shown(app.ledger, now),
           });
         }
         return send(404, { error: 'Not found.' });
@@ -151,6 +152,14 @@ export function createApp(app: App): Server {
         if (!CHOICES.includes(input.do)) return send(400, { error: 'That is not something a note can do.' });
         const day = app.ledger.review(Number(input.id) || 0, input.do as Choice, input.text);
         return day ? send(200, app.writer.view(day)) : send(input.do === 'edit' ? 400 : 404, { error: input.do === 'edit' ? 'Write something short for this note.' : 'That note is gone.' });
+      }
+      if (url.pathname === '/api/pattern') {
+        const verdict = { keep: 'kept', reject: 'rejected', back: null }[String(input.do)] as 'kept' | 'rejected' | null | undefined;
+        if (verdict === undefined) return send(400, { error: 'That is not something a pattern can do.' });
+        const p = shown(app.ledger, app.now()).find((x) => x.key === input.key);
+        if (!p && !app.ledger.patternWords().has(String(input.key))) return send(404, { error: 'That pattern is gone.' });
+        app.ledger.sayPattern(String(input.key), p?.text ?? '', verdict);
+        return send(200, {});
       }
       if (url.pathname === '/api/notes/stop') {
         app.writer.stop();

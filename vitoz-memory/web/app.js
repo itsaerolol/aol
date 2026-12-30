@@ -347,6 +347,21 @@ function rank(list, name, more) {
   return ol;
 }
 let drawnYou = '';
+function patternRow(p) {
+  const li = el('li');
+  const kept = p.verdict === 'kept';
+  const fail = (e) => toast(e.message);
+  const tell = (what) => api('/api/pattern', { key: p.key, do: what }).then(loadYou);
+  const words = el('p', '', p.text);
+  const why = el('span', 'soft', p.now ? `${p.days.length} of ${p.of} days` : 'Not seen lately');
+  if (p.now) why.title = p.days.map(dayName).join(', ');
+  const row = el('div', 'review');
+  row.append(small('check', kept ? 'You said this is right' : 'This is right', () => tell(kept ? 'back' : 'keep').catch(fail), kept),
+    small('cross', 'This is wrong', () => leave(li).then(() => tell('reject')).then(() => toast('Hidden. It will not come back.', () => tell('back').catch(fail))).catch(fail)), why);
+  row.firstChild.setAttribute('aria-pressed', String(kept));
+  li.append(words, row);
+  return li;
+}
 async function loadYou() {
   const a = await api('/api/about');
   const same = JSON.stringify(a);
@@ -357,6 +372,9 @@ async function loadYou() {
   const sub = (t) => el('h3', '', t);
   const none = (t) => el('p', 'empty', t);
   const cards = [];
+  const list = el('ul', 'patterns');
+  list.append(...a.patterns.map(patternRow));
+  cards.push(card('Patterns', ...(a.patterns.length ? [el('p', 'hint', 'Counted from the last four weeks. A guess until you agree.'), list] : [none('Patterns need the same thing on at least three days. They show up here by themselves.')])));
   const r = a.reviews;
   const seen = r.right + r.fixed + r.wrong;
   if (seen) cards.push(card('How often notes are right', el('p', '', `${r.right} of ${seen} were right as written.`), rank([['You fixed', r.fixed], ['Wrong', r.wrong], ['Not checked yet', r.left]], (x) => x[0], (x) => `${x[1]}`)));
@@ -375,7 +393,7 @@ async function loadYou() {
   if (a.facts.length) cards.push(card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))));
   const by = new Map();
   for (const x of [...a.ongoing].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
-  if (by.size) cards.splice(1, 0, card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])));
+  if (by.size) cards.splice(2, 0, card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])));
   $('you').replaceChildren(...cards);
 }
 
