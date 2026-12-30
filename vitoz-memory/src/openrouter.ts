@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { execFileSync } from 'node:child_process';
 import { scrub } from './evidence.ts';
 import { typeOf } from './media.ts';
@@ -52,6 +53,9 @@ export function strict(s: any): any {
   return out;
 }
 
+/** The shortest answer length still worth asking for. */
+const LEAST = 2000;
+
 export type Remote = Model & { cost: () => number; served: Map<string, number> };
 export async function openRemote(name: string, signal: AbortSignal, key = findKey(), limit = Infinity): Promise<Remote> {
   const model = name.slice(PREFIX.length);
@@ -59,7 +63,8 @@ export async function openRemote(name: string, signal: AbortSignal, key = findKe
   if (!key) throw new NotReady('no-key', 'There is no OpenRouter key on this PC yet.');
   let spent = 0;
   const served = new Map<string, number>();
-  const send = async (body: object) => {
+  const send = async (body: { max_tokens: number }) => {
+    let held = 0;
     for (let n = 1; ; n++) {
       const r = await fetch(`${URL()}/chat/completions`, {
         method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify(body),
@@ -69,7 +74,21 @@ export async function openRemote(name: string, signal: AbortSignal, key = findKe
       if (r.ok && !data.error) return data;
       const code = Number(data.error?.code ?? r.status);
       if (code === 401 || code === 403) throw new NotReady('no-key', 'OpenRouter did not accept the key.');
-      if (code === 402) throw new NotReady('no-credit', 'The OpenRouter account is out of credit.');
+      if (code === 402) {
+        // OpenRouter sets money aside for every request still running, by its longest possible answer.
+        // So it can refuse with money left, and then waiting or asking for less is enough.
+        const { limit_source: source, reason } = data.error?.metadata ?? {};
+        if (source === 'openrouter_key_limit') throw new NotReady('no-credit', 'This OpenRouter key reached its own spending limit.');
+        if (reason === 'weight_exceeds_budget' && body.max_tokens > LEAST) { body = { ...body, max_tokens: Math.max(LEAST, Math.floor(body.max_tokens / 2)) }; n--; continue; }
+        if (source === 'openrouter_in_flight_budget' && ++held <= 6) {
+          const wait = Number(r.headers.get('retry-after') ?? 5);
+          await sleep(Math.min(Number.isFinite(wait) && wait >= 0 ? wait : 5, 60) * 1000, undefined, { signal });
+          n--;
+          continue;
+        }
+        if (source === 'openrouter_in_flight_budget') throw new Error('OpenRouter is still settling earlier requests.');
+        throw new NotReady('no-credit', 'The OpenRouter account is out of credit.');
+      }
       if (code === 404) throw new NotReady('cloud', 'No provider offers this model with zero data retention right now.');
       // Busy or down. The error text can repeat the prompt, so only its number is kept.
       if (n >= 4 || (code < 500 && code !== 429 && code !== 408)) throw new Error(`OpenRouter failed with ${code}.`);
