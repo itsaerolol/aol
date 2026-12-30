@@ -12,6 +12,7 @@ import type { Supervisor } from './recorder.ts';
 import type { Writer } from './writer.ts';
 import { RECORDER_VERSION } from './recorder.ts';
 import { buildDay, buildDays } from './day.ts';
+import { search } from './search.ts';
 import { DAY, dayKey, dayRange } from './time.ts';
 
 const WEB = join(import.meta.dirname, '..', 'web');
@@ -48,7 +49,7 @@ function status(app: App) {
     settings: {
       quiet: config.quiet, blockedSites: config.blockedSites, blockedWindows: config.blockedWindows,
       projectRoots: config.projectRoots, projects: config.projects, agentApps: config.agentApps, keepScreenshots: config.keepScreenshots,
-      audio: config.audio, music: config.music, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
+      audio: config.audio, music: config.music, tools: config.tools, command: `node "${join(import.meta.dirname, 'main.ts')}" mcp`, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
     },
   };
 }
@@ -99,6 +100,7 @@ export function createApp(app: App): Server {
           const seen = Number(app.ledger.get('ingested')) || app.now();
           return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day), songs: app.ledger.plays(...dayRange(day)) });
         }
+        if (url.pathname === '/api/search') return send(200, search(app.ledger, url.searchParams.get('q') ?? '', app.now(), { limit: 40 }));
         // Only what proves a note, by the note's own number. The rest of the recordings can't be asked for.
         if (url.pathname === '/api/proof') {
           const p = app.ledger.proof(Number(url.searchParams.get('id')) || 0);

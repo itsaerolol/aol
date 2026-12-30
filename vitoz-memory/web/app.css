@@ -27,8 +27,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pills button { position: relative; z-index: 1; width: 84px; height: 26px; border: 0; border-radius: 99px; background: none; color: var(--soft); cursor: pointer; font-weight: 550; transition: color .2s; }
 .pills button[aria-selected=true] { color: var(--on-accent); }
 .thumb { position: absolute; top: 3px; left: 3px; width: 84px; height: 26px; border-radius: 99px; background: var(--accent); transition: transform .32s var(--ease); }
-.pills:has(#tab-you[aria-selected=true]) .thumb { transform: translateX(84px); }
-.pills:has(#tab-settings[aria-selected=true]) .thumb { transform: translateX(168px); }
+.pills:has(#tab-search[aria-selected=true]) .thumb { transform: translateX(84px); }
+.pills:has(#tab-you[aria-selected=true]) .thumb { transform: translateX(168px); }
+.pills:has(#tab-settings[aria-selected=true]) .thumb { transform: translateX(252px); }
 
 .btn { height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); cursor: pointer; font-weight: 550; white-space: nowrap; transition: transform .12s, filter .15s; }
 .btn:hover { filter: brightness(1.12); }
@@ -167,6 +168,19 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 90px; }
 .hours .best i { background: var(--accent); }
 .hour-names { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 4px; color: var(--soft); font-size: 12px; }
 
+.ask-bar { display: flex; gap: 8px; margin: 14px 0 10px; }
+.ask-bar input { flex: 1; min-width: 0; height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); font-size: 14px; }
+.ask-bar .btn { height: 38px; padding: 0 16px; border-radius: 11px; }
+.tries .chip { padding: 4px 11px; }
+#view-search { max-width: 720px; margin: 0 auto; }
+#found { display: grid; gap: 12px; margin-top: 18px; }
+#found .range { margin: 0; font-size: 14px; font-weight: 550; }
+.hits { list-style: none; margin: 0; padding: 0; }
+.hits li { padding: 10px 0; } .hits li + li { border-top: 1px solid var(--line); } .hits li:first-child { padding-top: 0; } .hits li:last-child { padding-bottom: 0; }
+.hits p { margin: 0 0 6px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.tag.good { color: var(--good); }
+.command { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.command code { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; background: var(--bg); font-size: 12px; overflow-wrap: anywhere; user-select: all; }
 #view-settings { max-width: 640px; margin: 0 auto; }
 #form { display: grid; gap: 12px; margin-top: 14px; }
 .rows { padding-block: 4px; }

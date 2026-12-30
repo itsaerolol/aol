@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { homeDir, loadConfig, saveConfig } from './config.ts';
+import { homeDir, loadConfig, saveConfig, toolsOn } from './config.ts';
 import { ingest } from './ingest.ts';
 import { Ledger } from './ledger.ts';
 import { screenshotsLeft, Supervisor, sweepScreenshots } from './recorder.ts';
+import { talk } from './mcp.ts';
 import { NowPlaying } from './nowplaying.ts';
 import { type App, createApp } from './server.ts';
 import { MIN, SEC } from './time.ts';
@@ -20,7 +21,7 @@ function log(line: string) {
     try { if (statSync(file).size > 2_000_000) renameSync(file, `${file}.old`); } catch { /* first line */ }
     appendFileSync(file, `${new Date().toISOString()} ${line}\n`);
   } catch { /* never let a log line stop the work */ }
-  if (process.stdout.isTTY) console.log(line);
+  if (process.stdout.isTTY && process.argv[2] !== 'mcp') console.log(line);
 }
 
 const isUp = (port: number) => fetch(`http://127.0.0.1:${port}/ping`, { signal: AbortSignal.timeout(4000) })
@@ -151,7 +152,11 @@ else if (command === 'init') {
   if (arg) { c.recorder = arg; saveConfig(c); }
   console.log(JSON.stringify({ rawDir: c.rawDir, open: `http://vitoz.localhost:${c.port}/?k=${c.key}`, ping: `http://127.0.0.1:${c.port}/ping` }));
 }
+else if (command === 'mcp') {
+  // Read again for each question, so turning it off works at once.
+  await talk({ ledger: () => new Ledger(join(homeDir(), 'vitoz.sqlite'), true), on: toolsOn, now: Date.now, log }, process.stdin, process.stdout);
+}
 else if (command === 'status') await call('/api/status', undefined);
 else if (command === 'pause') await call('/api/pause', { minutes: arg ? Number(arg) : null });
 else if (command === 'resume') await call('/api/resume', {});
-else { console.log('Use: guard, serve, status, pause [minutes], resume'); process.exit(1); }
+else { console.log('Use: guard, serve, status, pause [minutes], resume, mcp'); process.exit(1); }
