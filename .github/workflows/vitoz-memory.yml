@@ -45,3 +45,24 @@ jobs:
           node-version: 24
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File windows\setup.ps1 -NoStart
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File test\windows-smoke.ps1
+  # The first version that ran on a real PC, then this one on top of it, then back.
+  windows-update:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+        working-directory: vitoz-memory
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 2935344cd4f100f6825ec739c4bca9920ee656ce
+          path: before
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File test\windows-update.ps1 -Before "$env:GITHUB_WORKSPACE\before\vitoz-memory"

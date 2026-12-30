@@ -36,7 +36,7 @@ function rig(over = {}, dir = temp()) {
   const s = make();
   const run = async (ms: number, sup = s) => { for (const end = world.t + ms; world.t < end;) { world.t += 10 * SEC; await sup.tick(); } };
   const states = () => ledger.spans(0, Infinity).map((x) => x.state);
-  return { world, config, ledger, s, run, states, make };
+  return { world, config, ledger, s, run, states, make, m };
 }
 
 test('starts, becomes healthy, and turns on the seven day cleanup', async () => {
@@ -265,4 +265,23 @@ test('says so if screenshots stay behind somewhere unexpected', () => {
   assert.equal(screenshotsLeft(dir, NOON), false);
   raw.frame(NOON - 9 * MIN, 'Code.exe', 'x', null, 'click', 1, null, picture);
   assert.equal(screenshotsLeft(dir, NOON), true);
+});
+
+test('a new recorder waits until the one from before is gone, even with the same number', async () => {
+  const { s, run, world, make, m } = rig();
+  await run(MIN);
+  assert.equal(s.state, 'recording');
+  let found: (yes: boolean) => void = () => {};
+  const asked: number[] = [];
+  m.leftover = (pid) => { asked.push(pid); return new Promise((r) => { found = r; }); };
+  const [starts, stops] = [world.starts, world.stops];
+  const next = make(); // the app was closed hard, so the old recorder may still run
+  const tick = next.tick();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual([asked, world.starts], [[1001], starts], 'nothing starts while it looks');
+  found(true);
+  await tick;
+  assert.deepEqual([world.stops, world.starts], [stops + 1, starts + 1], 'first the old one goes, then the new one comes');
+  await run(MIN, next);
+  assert.deepEqual([next.state, world.stops], ['recording', stops + 1], 'and the new one is left alone');
 });

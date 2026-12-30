@@ -22,7 +22,9 @@ async function until<T>(what: string, fn: () => Promise<T> | T, ms = 40000): Pro
     const v = await Promise.resolve().then(fn).catch(() => null);
     if (v) return v as NonNullable<T>;
   }
-  throw new Error(`never happened: ${what}`);
+  // What the app wrote down says more than a timeout.
+  const read = (f: string) => { try { return readFileSync(join(home, f), 'utf8').trim().split('\n').slice(-25).join('\n'); } catch { return 'none'; } };
+  throw new Error(`never happened: ${what}\nstate ${read('state.json')}\nstatus ${JSON.stringify(await status().catch((e) => String(e)))}\nlog\n${read('logs/vitoz.log')}`);
 }
 
 function call(path: string, o: { method?: string; headers?: Record<string, string>; body?: unknown } = {}) {
@@ -147,7 +149,8 @@ test('a crashed app comes back, with one recorder, and keeps the day', async () 
   const serve = (await status()).pid as number;
   const before = (await call('/api/day', { headers: cookie })).json.totals.active;
   process.kill(serve, 'SIGKILL');
-  await until('app back', async () => !alive(old) && (await status()).state === 'recording' && recorderPid() !== old);
+  // Windows can give the new recorder the number of the old one, so the app's own number tells that it is new.
+  await until('app back', async () => { const s = await status(); return s.pid !== serve && s.state === 'recording' && (!alive(old) || recorderPid() === old); });
   assert.ok((await call('/api/day', { headers: cookie })).json.totals.active >= before);
 });
 
