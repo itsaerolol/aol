@@ -22,6 +22,8 @@ export type Machine = {
   bootedAt(): number;
   /** When you signed in to Windows, or null when that can't be told. */
   signedInAt?(): number | null;
+  /** Tells if this process number is truly our recorder. Windows hands old numbers to new programs. */
+  leftover?(pid: number, config: Config): Promise<boolean>;
   start(config: Config, port: number): ChildProcess;
   stop(child: { pid?: number; kill?: (s?: any) => any }): void;
   health(port: number): Promise<Health | null>;
@@ -57,6 +59,11 @@ export function machine(): Machine {
           { windowsHide: true, timeout: 15_000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
         return /^\d{13}$/.test(out) ? Number(out) : null;
       } catch { return null; }
+    },
+    async leftover(pid, config) {
+      if (process.platform !== 'win32') return readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes(config.rawDir);
+      const exe = basename(config.recorder || 'screenpipe.exe').toLowerCase();
+      return new Promise((r) => { execFile('tasklist', ['/FI', `PID eq ${pid}`, '/NH', '/FO', 'CSV'], { windowsHide: true, timeout: 10_000 }, (e, out) => r(!e && out.toLowerCase().includes(`"${exe}"`))); });
     },
     start(config, port) {
       mkdirSync(config.rawDir, { recursive: true });
@@ -153,6 +160,8 @@ export class Supervisor {
   private retentionTry = 0;
   private audioBadSince = 0;
   private busy: Promise<void> | null = null;
+  /** Set while a recorder from the last run is looked for. */
+  private stray: Promise<void> | null = null;
   /** Told to stop but not seen to close yet. */
   private dying = new Map<ChildProcess, number>();
   private config: Config;
@@ -181,7 +190,7 @@ export class Supervisor {
       }
     }
     if (saved?.pause) this.pause = saved.pause;
-    if (saved?.pid) this.killStray(saved.pid);
+    if (saved?.pid) this.stray = this.killStray(Number(saved.pid));
     const now = this.m.now();
     const last = this.ledger.lastSpan();
     const signedIn = this.m.signedInAt?.() ?? null;
@@ -193,18 +202,9 @@ export class Supervisor {
     }
   }
 
-  /** Only ends a leftover that is truly our recorder. Windows hands old process numbers to new programs. */
-  private killStray(pid: number) {
-    const exe = basename(this.config.recorder || 'screenpipe.exe');
-    if (process.platform === 'win32') {
-      execFile('tasklist', ['/FI', `PID eq ${Number(pid)}`, '/NH', '/FO', 'CSV'], { windowsHide: true }, (e, out) => {
-        if (!e && out.toLowerCase().includes(`"${exe.toLowerCase()}"`)) this.m.stop({ pid });
-      });
-    } else {
-      try {
-        if (readFileSync(`/proc/${Number(pid)}/cmdline`, 'utf8').includes(this.config.rawDir)) this.m.stop({ pid });
-      } catch { /* gone */ }
-    }
+  /** Ends a recorder that the last run left behind. A new one waits for this, since Windows can hand it the same number. */
+  private async killStray(pid: number) {
+    try { if (await this.m.leftover?.(pid, this.config)) this.m.stop({ pid }); } catch { /* gone */ } finally { this.stray = null; }
   }
 
   private save() { writeJson(this.file, { pause: this.pause, pid: this.child?.pid ?? null }); }
@@ -321,6 +321,7 @@ export class Supervisor {
       return this.set('attention', 'The recorder is not installed. Run setup again.');
     }
     if (now < this.nextStart) return this.set(this.attention ? 'attention' : 'restarting', this.attention ?? this.detail);
+    await this.stray;
     const port = await this.m.freePort();
     if (this.pause || this.child || this.dying.size) return;
     let child: ChildProcess;
