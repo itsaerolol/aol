@@ -640,6 +640,16 @@ async function fillModels(now) {
   box.value = pick;
 }
 
+async function loadHealth() {
+  const h = await api('/api/health').catch(() => null);
+  if (h) $('checks').replaceChildren(...h.lines.map((x) => {
+    const tone = x.ok === null ? 'rest' : x.ok ? 'good' : 'bad';
+    const li = el('li', tone);
+    li.append(icon(tone), el('b', '', x.name), el('span', '', x.text));
+    return li;
+  }));
+}
+
 function collect() {
   return {
     notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
@@ -689,6 +699,7 @@ function view(name) {
     $(`tab-${v}`).tabIndex = v === name ? 0 : -1;
   }
   if (name === 'settings' && status && $('save-bar').hidden) fill(status.settings);
+  if (name === 'settings') loadHealth();
   if (name === 'day') loadDay().catch(offline);
   if (name === 'search') $('q').focus({ preventScroll: true });
   if (name === 'you') loadYou().catch(offline);

@@ -27,6 +27,9 @@ for ($i = 0; $i -lt 80 -and $state -ne 'recording'; $i++) {
   try { $state = (Invoke-RestMethod "http://127.0.0.1:3737/api/status" -Headers $headers).state } catch { }
 }
 Check "records after sign in ($state)" ($state -eq 'recording')
+$health = (Invoke-RestMethod "http://127.0.0.1:3737/api/health" -Headers $headers).lines
+$health | ForEach-Object { Write-Host "   $($_.name): $($_.text)" }
+Check 'knows when you signed in' ($health[0].text -notmatch '^Not seen yet\.$')
 $windows = @(Ours | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } | Where-Object { $_.MainWindowHandle -ne 0 })
 Check 'no window on screen' ($windows.Count -eq 0)
 

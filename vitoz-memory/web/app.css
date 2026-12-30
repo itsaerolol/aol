@@ -139,6 +139,10 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 90px; }
 .editor textarea { margin: 0; font-size: 14px; line-height: 1.4; }
 .editor-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 8px 0; }
 .editor-foot .wrong { margin-right: auto; color: var(--bad); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.checks li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 2px 10px; align-items: center; }
+.checks b { font-weight: 550; } .checks span { grid-column: 2; color: var(--soft); font-size: 12px; }
+.checks svg { color: var(--faint); } .checks .good svg { color: var(--good); } .checks .bad svg { color: var(--bad); }
 .hidden-notes { list-style: none; margin: 6px 0 0; padding: 0; }
 .hidden-notes li { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 5px 0; color: var(--soft); }
 .hidden-notes .more { flex: none; padding: 0; }

@@ -1,4 +1,4 @@
-import { type ChildProcess, execFile, spawn } from 'node:child_process';
+import { type ChildProcess, execFile, execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
@@ -8,6 +8,7 @@ import { type Config, homeDir, writeJson } from './config.ts';
 import type { Ledger, State } from './ledger.ts';
 import { inQuietHours, MIN, SEC } from './time.ts';
 
+export const CLOSED_BY = 'Something closed Vitoz while you were signed in';
 export const RECORDER_VERSION = '0.4.15';
 
 export type Health = {
@@ -19,6 +20,8 @@ export type Pause = { since: number; until: number | null } | null;
 export type Machine = {
   now(): number;
   bootedAt(): number;
+  /** When you signed in to Windows, or null when that can't be told. */
+  signedInAt?(): number | null;
   start(config: Config, port: number): ChildProcess;
   stop(child: { pid?: number; kill?: (s?: any) => any }): void;
   health(port: number): Promise<Health | null>;
@@ -45,6 +48,16 @@ export function machine(): Machine {
   return {
     now: Date.now,
     bootedAt: () => Date.now() - uptime() * 1000,
+    /** Fast Startup keeps the PC's own clock running through a shutdown. The first programs of your session tell the truth. */
+    signedInAt() {
+      if (process.platform !== 'win32') return null;
+      try {
+        const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+          "$s=(Get-Process -Id $PID).SessionId; Get-Process sihost,explorer,taskhostw,ctfmon -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $s -and $_.StartTime } | Sort-Object StartTime | Select-Object -First 1 | ForEach-Object { ([DateTimeOffset]$_.StartTime).ToUnixTimeMilliseconds() }"],
+          { windowsHide: true, timeout: 15_000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        return /^\d{13}$/.test(out) ? Number(out) : null;
+      } catch { return null; }
+    },
     start(config, port) {
       mkdirSync(config.rawDir, { recursive: true });
       const child = spawn(config.recorder, recorderArgs(config, port), {
@@ -171,9 +184,12 @@ export class Supervisor {
     if (saved?.pid) this.killStray(saved.pid);
     const now = this.m.now();
     const last = this.ledger.lastSpan();
+    const signedIn = this.m.signedInAt?.() ?? null;
+    this.ledger.set('start', JSON.stringify({ at: now, signedIn, away: last ? Math.max(0, now - last.end) : 0 }));
     if (last) {
-      const off = this.m.bootedAt() > last.end;
-      this.ledger.fill(off ? 'off' : 'closed', now, null);
+      const off = Math.max(this.m.bootedAt(), signedIn ?? 0) > last.end;
+      // You were signed in all along, so something ended Vitoz itself.
+      this.ledger.fill(off ? 'off' : 'closed', now, !off && signedIn ? CLOSED_BY : null);
     }
   }
 
