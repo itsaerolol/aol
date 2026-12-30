@@ -399,7 +399,7 @@ export async function readPart(model: Model, part: Part, dropped: Dropped[] = []
   return kept;
 }
 
-const wordsOf = (s: string) => new Set(plain(s).split(' ').filter((w) => w.length > 2 && !SMALL.has(w)));
+export const wordsOf = (s: string) => new Set(plain(s).split(' ').filter((w) => w.length > 2 && !SMALL.has(w)));
 export function alike(a: string, b: string): boolean {
   const [x, y] = [wordsOf(a), wordsOf(b)];
   const both = [...x].filter((w) => y.has(w)).length;

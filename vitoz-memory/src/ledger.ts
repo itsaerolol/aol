@@ -4,7 +4,9 @@ import { dirname } from 'node:path';
 import type { Draft, Group, Kind, Proof } from './notes.ts';
 import type { Parts } from './parts.ts';
 import type { DayHabits } from './habits.ts';
-import { kindOf } from './notes.ts';
+import { alike, isTheirs, kindOf, wordsOf } from './notes.ts';
+import { type Choice, newSalt, type Refused, refuses, scramble, type Verdict, yourWords } from './review.ts';
+import { standOf } from './parts.ts';
 import { DAY, dayKey, SEC } from './time.ts';
 
 export type State =
@@ -14,7 +16,9 @@ export type Block = {
   start: number; end: number; kind: 'active' | 'away';
   app: string; site: string | null; project: string | null; title: string | null;
 };
-export type Note = { id: number; group: Group; kind: Kind; text: string; proofs: Proof[]; parts: Parts | null };
+export type Note = { id: number; group: Group; kind: Kind; text: string; proofs: Proof[]; parts: Parts | null;
+  /** What you said about it, and the AI's own words if you changed them. */
+  verdict: Verdict; was: string | null };
 export type NoteDay = { day: string; whole: boolean; upto: number; model: string; made: number; missed: number };
 export type Song = { song: string; artist: string; app: string };
 export type Played = Song & { start: number; end: number };
@@ -45,6 +49,7 @@ CREATE TABLE IF NOT EXISTS note_parts (day TEXT NOT NULL, hash TEXT NOT NULL, mo
 CREATE TABLE IF NOT EXISTS plays (
   id INTEGER PRIMARY KEY, start INTEGER NOT NULL, end INTEGER NOT NULL, song TEXT NOT NULL, artist TEXT NOT NULL, app TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS plays_end ON plays(end);
+CREATE TABLE IF NOT EXISTS forgotten (id INTEGER PRIMARY KEY, day TEXT NOT NULL, kind TEXT NOT NULL, theirs INTEGER NOT NULL, words TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS habits (day TEXT PRIMARY KEY, data TEXT NOT NULL);
 `;
 
@@ -55,11 +60,13 @@ export class Ledger {
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
-    this.db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;');
+    this.db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;');
     this.db.exec(SCHEMA);
     const columns = (this.db.prepare('PRAGMA table_info(notes)').all() as any[]).map((c) => c.name);
     if (!columns.includes('kind')) this.db.exec("ALTER TABLE notes ADD COLUMN kind TEXT NOT NULL DEFAULT ''");
     if (!columns.includes('parts')) this.db.exec('ALTER TABLE notes ADD COLUMN parts TEXT');
+    if (!columns.includes('verdict')) this.db.exec("ALTER TABLE notes ADD COLUMN verdict TEXT NOT NULL DEFAULT ''");
+    if (!columns.includes('was')) this.db.exec('ALTER TABLE notes ADD COLUMN was TEXT');
     const has = (this.db.prepare('PRAGMA table_info(proofs)').all() as any[]).map((c) => c.name);
     for (const c of ['frame', 'clip', 'saw']) if (!has.includes(c)) this.db.exec(`ALTER TABLE proofs ADD COLUMN ${c} INTEGER`);
   }
@@ -152,13 +159,78 @@ export class Ledger {
     this.db.prepare('INSERT OR REPLACE INTO note_parts(day,hash,model,drafts) VALUES(?,?,?,?)').run(day, hash, model, JSON.stringify(drafts));
   }
 
-  /** The day counts as done only in the same step that saves its notes. */
+  private salt(): string {
+    const have = this.get('salt');
+    if (have) return have;
+    this.set('salt', newSalt());
+    return this.get('salt')!;
+  }
+
+  /** Every note you turned down, from any day. */
+  private refused(): Refused[] {
+    const salt = this.salt();
+    return [
+      ...(this.db.prepare("SELECT day, kind, grp, text FROM notes WHERE verdict='rejected'").all() as any[])
+        .map((n) => ({ day: n.day, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: [] }), theirs: isTheirs(n), words: scramble(salt, wordsOf(n.text)) })),
+      ...(this.db.prepare('SELECT day, kind, theirs, words FROM forgotten').all() as any[]).map((n) => ({ ...n, theirs: !!n.theirs, words: JSON.parse(n.words) })),
+    ];
+  }
+
+  /** Leaves out what you turned down, and what you already kept in your own words. */
+  unseen(day: string, drafts: Draft[]): Draft[] {
+    const [no, salt] = [this.refused(), this.salt()];
+    const yours = this.notes(day).filter((n) => n.verdict === 'kept').flatMap((n) => [n.text, ...(n.was ? [n.was] : [])]);
+    return drafts.filter((d) => !refuses(no, salt, day, { text: d.text, kind: kindOf(d) }) && !yours.some((t) => alike(t, d.text)));
+  }
+
+  /** Your word on one note. Gives back its day, or null when there is no such note or nothing to save. */
+  review(id: number, choice: Choice, text?: unknown): string | null {
+    return this.tx(() => {
+      const n = this.db.prepare('SELECT * FROM notes WHERE id=?').get(id) as any;
+      if (!n) return null;
+      const save = (verdict: Verdict, words: string, was: string | null) => {
+        const parts: Parts | null = n.parts ? JSON.parse(n.parts) : null;
+        if (parts && words !== n.text) Object.assign(parts, { stand: standOf({ group: n.grp, kind: n.kind, text: words, ms: 0, proofs: [] }), who: parts.who.filter((w) => words.includes(w)), things: parts.things.filter((w) => words.includes(w)), where: parts.where && words.includes(parts.where) ? parts.where : null });
+        this.db.prepare('UPDATE notes SET verdict=?, text=?, was=?, parts=? WHERE id=?').run(verdict, words, was, parts && JSON.stringify(parts), id);
+      };
+      if (choice === 'keep') save('kept', n.text, n.was);
+      else if (choice === 'reject') save('rejected', n.text, n.was);
+      else if (choice === 'back') save('', n.was ?? n.text, null);
+      else if (choice === 'edit') {
+        const words = yourWords(text);
+        if (!words) return null;
+        const first = n.was ?? n.text;
+        save('kept', words, words === first ? null : first);
+      } else {
+        const add = this.db.prepare('INSERT INTO forgotten(day,kind,theirs,words) VALUES(?,?,?,?)');
+        const kind = n.kind || kindOf({ group: n.grp, text: n.text, proofs: [] });
+        const gone: string[] = [n.text, ...(n.was ? [n.was] : [])];
+        for (const t of gone) add.run(n.day, kind, isTheirs({ text: t }) ? 1 : 0, JSON.stringify(scramble(this.salt(), wordsOf(t))));
+        this.db.prepare('DELETE FROM notes WHERE id=?').run(id);
+        // The half finished work of that day holds the same note.
+        for (const p of this.db.prepare("SELECT rowid AS id, drafts FROM note_parts WHERE day=? AND hash NOT LIKE '%:%'").all(n.day) as any[]) {
+          const list = JSON.parse(p.drafts);
+          if (Array.isArray(list)) this.db.prepare('UPDATE note_parts SET drafts=? WHERE rowid=?').run(JSON.stringify(list.filter((d: Draft) => !gone.some((t) => alike(t, d?.text ?? '')))), p.id);
+        }
+      }
+      return n.day as string;
+    });
+  }
+
+  /** How often the AI was right, by your own marks. */
+  reviews(): { right: number; fixed: number; wrong: number; left: number } {
+    const r = this.db.prepare("SELECT SUM(verdict='kept' AND was IS NULL) AS yes, SUM(verdict='kept' AND was IS NOT NULL) AS fixed, SUM(verdict='rejected') AS wrong, SUM(verdict='') AS unread FROM notes").get() as any;
+    return { right: r.yes ?? 0, fixed: r.fixed ?? 0, wrong: r.wrong ?? 0, left: r.unread ?? 0 };
+  }
+
+  /** The day counts as done only in the same step that saves its notes. What you said about a note outlives a rewrite. */
   saveNotes(d: NoteDay, drafts: Draft[]) {
     this.tx(() => {
-      this.db.prepare('DELETE FROM notes WHERE day=?').run(d.day);
+      const fresh = this.unseen(d.day, drafts);
+      this.db.prepare("DELETE FROM notes WHERE day=? AND verdict=''").run(d.day);
       const note = this.db.prepare('INSERT INTO notes(day,grp,text,model,made,kind,parts) VALUES(?,?,?,?,?,?,?)');
       const proof = this.db.prepare('INSERT INTO proofs(note,start,end,source,app,site,project,quote,frame,clip,saw) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
-      for (const n of drafts) {
+      for (const n of fresh) {
         const id = note.run(d.day, n.group, n.text, d.model, d.made, kindOf(n), n.parts ? JSON.stringify(n.parts) : null).lastInsertRowid;
         for (const p of n.proofs) proof.run(id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote, p.frame ?? null, p.clip ?? null, p.saw ? 1 : null);
       }
@@ -174,8 +246,8 @@ export class Ledger {
 
   notes(day: string): Note[] {
     const proofs = this.db.prepare('SELECT id,start,end,source,app,site,project,quote,frame,clip,saw FROM proofs WHERE note=? ORDER BY start');
-    return (this.db.prepare('SELECT id, grp, kind, text, parts FROM notes WHERE day=? ORDER BY id').all(day) as any[])
-      .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p, parts: n.parts ? JSON.parse(n.parts) : null }; });
+    return (this.db.prepare('SELECT id, grp, kind, text, parts, verdict, was FROM notes WHERE day=? ORDER BY id').all(day) as any[])
+      .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p, parts: n.parts ? JSON.parse(n.parts) : null, verdict: n.verdict, was: n.was }; });
   }
 
   proof(id: number): { frame: number | null; clip: number | null } | null {
@@ -185,7 +257,7 @@ export class Ledger {
   /** Notes of one kind across days, newest first, with the project their proof points at. */
   recent(kind: Kind, from: string): { day: string; group: Group; text: string; project: string | null }[] {
     return this.db.prepare(`SELECT n.day, n.grp AS "group", n.text, (SELECT p.project FROM proofs p WHERE p.note=n.id AND p.project IS NOT NULL LIMIT 1) AS project
-      FROM notes n WHERE n.kind=? AND n.day>=? ORDER BY n.day DESC, n.id DESC LIMIT 200`).all(kind, from) as any;
+      FROM notes n WHERE n.kind=? AND n.verdict<>'rejected' AND n.day>=? ORDER BY n.day DESC, n.id DESC LIMIT 200`).all(kind, from) as any;
   }
 
   /** The same song seen again within two readings is one play. A short pause does not split it either. */

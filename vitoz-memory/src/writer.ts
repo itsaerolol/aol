@@ -166,7 +166,7 @@ export class Writer {
         job.done++;
         return got ?? [];
       })).flat();
-      const notes = await addParts(model, await choose(model, drafts));
+      const notes = await addParts(model, await choose(model, this.ledger.unseen(day, drafts)));
       const h = habits(this.config, from, upto);
       const played = h ? await games(model, h.apps, h.titles) : [];
       job.stop.signal.throwIfAborted();

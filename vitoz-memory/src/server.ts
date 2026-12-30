@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { Media, typeOf } from './media.ts';
 import { applySettings, type Config, DEFAULT_MODEL, saveConfig, SMALL_MODEL } from './config.ts';
 import type { Ledger } from './ledger.ts';
+import { type Choice, CHOICES } from './review.ts';
 import type { Supervisor } from './recorder.ts';
 import type { Writer } from './writer.ts';
 import { RECORDER_VERSION } from './recorder.ts';
@@ -110,7 +111,7 @@ export function createApp(app: App): Server {
           const now = app.now();
           return send(200, {
             ...about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now)),
-            ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'),
+            ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'), reviews: app.ledger.reviews(),
           });
         }
         return send(404, { error: 'Not found.' });
@@ -143,6 +144,11 @@ export function createApp(app: App): Server {
         if (app.writer.job) return send(409, { error: 'Notes are already being written.' });
         void app.writer.write(day, true);
         return send(200, app.writer.view(day));
+      }
+      if (url.pathname === '/api/note') {
+        if (!CHOICES.includes(input.do)) return send(400, { error: 'That is not something a note can do.' });
+        const day = app.ledger.review(Number(input.id) || 0, input.do as Choice, input.text);
+        return day ? send(200, app.writer.view(day)) : send(input.do === 'edit' ? 400 : 404, { error: input.do === 'edit' ? 'Write something short for this note.' : 'That note is gone.' });
       }
       if (url.pathname === '/api/notes/stop') {
         app.writer.stop();

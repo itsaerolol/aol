@@ -85,6 +85,16 @@ test('gets a model, writes notes for today, and shows the proof', async () => {
   const n = await until('notes', async () => { const x = await notes(); return x.made && x; });
   assert.equal(n.list[0].text, 'Worked on my-app.');
   assert.equal(n.list[0].proofs[0].app, 'VS Code');
+  const { id } = n.list[0];
+  const mine = await post('/api/note', { id, do: 'edit', text: 'Tidied up my-app.' });
+  assert.deepEqual([mine.json.list[0].text, mine.json.list[0].was], ['Tidied up my-app.', 'Worked on my-app.']);
+  assert.equal((await post('/api/note', { id, do: 'edit', text: '' })).code, 400);
+  assert.equal((await post('/api/note', { id, do: 'shout' })).code, 400);
+  assert.equal((await post('/api/note', { id: 999, do: 'keep' })).code, 404);
+  assert.equal((await call('/api/note', { method: 'POST', body: { id, do: 'forget' } })).code, 401);
+  assert.equal((await post('/api/note', { id, do: 'back' })).json.list[0].text, 'Worked on my-app.');
+  assert.equal((await post('/api/note', { id, do: 'reject' })).json.list[0].verdict, 'rejected');
+  assert.equal((await call('/api/about', { headers: cookie })).json.reviews.wrong, 1);
   assert.equal((await post('/api/notes', { day: '2020-01-01' })).code, 400);
   assert.equal((await post('/api/notes', { day: '2999-01-01' })).code, 400);
   assert.equal((await post('/api/notes', { day: 'x' })).code, 400);
