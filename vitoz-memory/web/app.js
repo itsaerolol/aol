@@ -9,6 +9,10 @@ const ICONS = {
   good: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1m3.4 5.3-4 4.3a.8.8 0 0 1-1.1 0L4.6 8.8l1.1-1.1 1.2 1.2 3.4-3.7z',
   bad: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1m-.8 3.5h1.6v4.7H7.200zM8 12.200a1 1 0 1 1 0-2 1 1 0 0 1 0 2',
   warn: 'M8 1.500 15.300 14H.700zM7.200 6v4h1.600V6zm.8 6.900a.9.9 0 1 0 0-1.800.9.9 0 0 0 0 1.800',
+  check: 'M6.300 12.300 2.400 8.400l1.200-1.200 2.700 2.700 6.100-6.200 1.200 1.200z',
+  pen: 'M11.300 1.900l2.800 2.800-1.500 1.500-2.800-2.800zM8.800 4.400l2.800 2.800-6.300 6.300-3.400.6.6-3.400z',
+  cross: 'M4.300 3.200 8 6.900l3.700-3.700 1.100 1.100L9.100 8l3.700 3.700-1.100 1.100L8 9.100l-3.700 3.700-1.100-1.100L6.900 8 3.200 4.300z',
+  bin: 'M6 1.500h4l.6 1.200h3v1.500H2.400V2.700h3zM3.400 5.300h9.200l-.7 9.200H4.100zm2.500 1.500.3 6.200h1.200l-.2-6.200zm3 0-.2 6.200h1.200l.3-6.200z',
   rest: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1M5.500 5h1.700v6H5.500zm3.300 0h1.700v6H8.800z',
 };
 function icon(name) {
@@ -83,6 +87,8 @@ const button = (text, run, cls = 'btn') => { const b = el('button', cls, text); 
 const meter = (part) => { const m = el('div', 'meter'); const i = el('i'); i.style.width = `${Math.round(part * 100)}%`; m.append(i); return m; };
 const act = (path, body = {}) => api(path, body).then(loadDay).catch((e) => { noteError = e.message; drawnNotes = ''; loadDay().catch(offline); });
 let drawnNotes = '';
+let editing = null;
+let showHidden = false;
 let noteError = '';
 const openProofs = new Set();
 
@@ -124,12 +130,93 @@ function proofOf(note, p, i) {
   return [chip, box];
 }
 
+/* What you say about a note */
+const small = (name, label, run, on = false) => {
+  const b = button('', run, `mini${on ? ' on' : ''}`);
+  b.append(icon(name));
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  return b;
+};
+let toastOut = 0;
+function toast(text, undo) {
+  clearTimeout(toastOut);
+  const t = $('toast');
+  t.replaceChildren(el('span', '', text), ...(undo ? [button('Undo', () => { t.hidden = true; undo(); }, 'more')] : []));
+  t.hidden = true;
+  void t.offsetWidth;
+  t.hidden = false;
+  toastOut = setTimeout(() => { t.hidden = true; }, 7000);
+}
+const say = (x, what, text) => api('/api/note', { id: x.id, do: what, text }).then(loadDay);
+const back = (x) => () => say(x, 'back').catch((e) => toast(e.message));
+const leave = (li) => new Promise((done) => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  li.animate([{ height: `${li.offsetHeight}px`, opacity: 1 }, { height: 0, opacity: 0, marginBottom: '-12px' }], { duration: 260, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }).onfinish = done;
+  li.style.overflow = 'hidden';
+});
+
+function editor(x, li) {
+  editing = x.id;
+  const box = el('form', 'editor');
+  const input = el('textarea');
+  input.value = x.text;
+  input.maxLength = 240;
+  input.rows = 2;
+  input.setAttribute('aria-label', 'Your words for this note');
+  const wrong = el('small', 'wrong');
+  wrong.setAttribute('role', 'status');
+  const close = () => { editing = null; drawnNotes = ''; loadDay().catch(offline); };
+  const send = async () => {
+    if (input.value.trim() === x.text) return close();
+    try { editing = null; drawnNotes = ''; await say(x, 'edit', input.value); toast('Saved in your words.', back(x)); } catch (e) { editing = x.id; wrong.textContent = e.message; }
+  };
+  const foot = el('div', 'editor-foot');
+  const save = el('button', 'btn primary', 'Save');
+  foot.append(wrong, button('Cancel', close), save);
+  box.append(input, foot);
+  box.addEventListener('submit', (e) => { e.preventDefault(); send(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  li.querySelector('p').replaceWith(box);
+  li.querySelector('.review')?.remove();
+  input.focus();
+  input.setSelectionRange(x.text.length, x.text.length);
+}
+
+function review(x, li) {
+  const row = el('div', 'review');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Is this note right?');
+  const fail = (e) => toast(e.message);
+  const kept = x.verdict === 'kept';
+  let sure = 0;
+  const forget = small('bin', 'Forget it for good', () => {
+    if (sure) return leave(li).then(() => say(x, 'forget')).then(() => toast('Forgotten. It will not come back.')).catch(fail);
+    sure = setTimeout(() => { sure = 0; forget.classList.remove('sure'); forget.replaceChildren(icon('bin')); }, 4000);
+    forget.classList.add('sure');
+    forget.replaceChildren(icon('bin'), el('span', '', 'Forget for good?'));
+  });
+  row.append(
+    small('check', kept ? 'You said this is right' : 'This is right', () => say(x, kept ? 'back' : 'keep').catch(fail), kept),
+    small('pen', 'Fix the words', () => editor(x, li)),
+    small('cross', 'This is wrong', () => leave(li).then(() => say(x, 'reject')).then(() => toast('Hidden. It will not come back.', back(x))).catch(fail)),
+    forget,
+  );
+  row.querySelector('.mini').setAttribute('aria-pressed', String(kept));
+  return row;
+}
+
 function showNotes(d) {
-  const n = d.notes;
-  const same = JSON.stringify([d.day, n, noteError]);
+  if (editing !== null) return;
+  const n = { ...d.notes, list: d.notes.list.filter((x) => x.verdict !== 'rejected') };
+  const hidden = d.notes.list.filter((x) => x.verdict === 'rejected');
+  const same = JSON.stringify([d.day, n, hidden, showHidden, noteError]);
   if (same === drawnNotes) return;
   drawnNotes = same;
-  $('ai').hidden = !n.on && !n.list.length;
+  $('ai').hidden = !n.on && !n.list.length && !hidden.length;
   const [tools, body] = [[], []];
   const today = d.day === todayKey();
   const fresh = d.end > Date.now() - 7 * 86400000;
@@ -147,7 +234,9 @@ function showNotes(d) {
         const pairs = x.proofs.map((p, i) => proofOf(x, p, i));
         const chips = el('div', 'chips');
         chips.append(el('span', 'tag', x.parts ? TOPICS[x.parts.topic] ?? GROUPS[x.group] : GROUPS[x.group]), ...(x.parts?.date ? [el('span', 'tag when', whenOf(x.parts.date))] : []), ...pairs.map(([c]) => c));
-        li.append(el('p', '', x.text), chips, ...pairs.map(([, b]) => b));
+        const words = el('p', '', x.text);
+        if (x.was) { words.append(el('small', 'soft', 'In your words')); words.title = `The AI wrote: ${x.was}`; }
+        li.append(words, chips, review(x, li), ...pairs.map(([, b]) => b));
         return li;
       }));
       const g = el('div');
@@ -155,6 +244,14 @@ function showNotes(d) {
       grid.append(g);
     }
     body.push(grid);
+  }
+  if (hidden.length) {
+    body.push(button(showHidden ? 'Hide the wrong ones' : `${hidden.length} marked wrong`, () => { showHidden = !showHidden; loadDay().catch(offline); }, 'more'));
+    if (showHidden) {
+      const ul = el('ul', 'hidden-notes');
+      ul.append(...hidden.map((x) => { const li = el('li'); li.append(el('span', '', x.text), button('Bring back', back(x), 'more')); return li; }));
+      body.push(ul);
+    }
   }
   if (noteError) body.push(line(noteError));
 
@@ -180,7 +277,7 @@ function showNotes(d) {
       if (!n.busy) p.append(write('Write them now', 'btn primary'));
       body.push(p);
     } else {
-      if (!n.list.length) body.push(line('Nothing here was sure enough to keep.'));
+      if (!n.list.length && !hidden.length) body.push(line('Nothing here was sure enough to keep.'));
       if (!n.whole && !n.busy) tools.push(write('Update'));
     }
     if (n.problem && n.ready === 'yes') body.push(line(n.problem.text));
@@ -260,6 +357,9 @@ async function loadYou() {
   const sub = (t) => el('h3', '', t);
   const none = (t) => el('p', 'empty', t);
   const cards = [];
+  const r = a.reviews;
+  const seen = r.right + r.fixed + r.wrong;
+  if (seen) cards.push(card('How often notes are right', el('p', '', `${r.right} of ${seen} were right as written.`), rank([['You fixed', r.fixed], ['Wrong', r.wrong], ['Not checked yet', r.left]], (x) => x[0], (x) => `${x[1]}`)));
   const m = a.music;
   cards.push(card('Music', ...(m.songs.length ? [
     sub('When you listen'), clockBars(m.hours, (n) => (n ? long(n) : 'nothing')),
@@ -397,7 +497,7 @@ async function loadDay() {
   clearTimeout(soon);
   if (d.notes.job || d.notes.download !== null) soon = setTimeout(() => loadDay().catch(offline), 1500);
 }
-function go(key) { noteError = ''; day = key; following = key === todayKey(); hideTip(); loadDay().catch(offline); }
+function go(key) { noteError = ''; editing = null; showHidden = false; day = key; following = key === todayKey(); hideTip(); loadDay().catch(offline); }
 
 async function refresh() {
   if (following && day !== todayKey()) day = todayKey(); // midnight passed

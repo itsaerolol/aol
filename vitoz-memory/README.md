@@ -1,10 +1,11 @@
 # Vitoz Memory
 
-A private record of your day on your own PC. This folder holds steps 1 to 3 of the plan.
+A private record of your day on your own PC. This folder holds steps 1 to 4 of the plan.
 
 1. **A recorder you can trust.** Screenpipe, locked to one version, kept alive by a small supervisor.
 2. **Your whole day, with no AI.** Time by project, app and site, with a reason for every gap.
 3. **Notes from an AI.** Up to five short notes each for one-off things, ongoing work, and what stays true about you. Every note links to its proof.
+4. **You have the last word.** Say a note is right, fix its words, turn it down, or forget it for good.
 
 Nothing leaves the PC unless you pick an OpenRouter model. The AI runs in [Ollama](https://ollama.com) on the same PC.
 
@@ -33,6 +34,18 @@ How a note earns its place:
 3. The AI looks a second time, with only the proof in view, and can turn the note down.
 4. A note that fails gets one repair from its own record, then goes through every check again.
 5. The AI then picks the best ones by number. Nothing is rewritten after the checks.
+
+### Your word on a note
+
+| Button | What it does |
+| --- | --- |
+| Right | Keeps the note, also when the day is written again |
+| Fix | Saves your own words. The proof stays, and the old words don't come back |
+| Wrong | Hides it. The same note stays away: a one-off one for a week around that day, the others for good |
+| Forget | Deletes the note and its proof. Only scrambled codes of its words stay, so it can't return |
+
+The recording behind a forgotten note leaves with the raw data, within 7 days.
+The You tab shows how often notes were right, by your own marks.
 
 A group can have fewer than three notes, or none. It never fills up space with guesses.
 
@@ -101,6 +114,7 @@ No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 - `src/evidence.ts` turns a day into numbered records, without secrets or private windows
 - `src/notes.ts` the questions for the AI and the checks on its answers
 - `src/senses.ts` turns a picture, a sound clip, a video or a file into short facts. The page does not use it yet
+- `src/review.ts` your word on a note, and why a refused one can't return
 - `src/writer.ts` decides when notes are written, and picks up where it stopped
 - `src/ollama.ts` the only place that talks to the AI
 - `src/day.ts` builds the day the page shows
