@@ -1,0 +1,472 @@
+
+MEDIA
+right    picture chat: 3 of 3
+    The chat is with a contact named 'Marlo, tile guy'.
+    Marlo says grey tiles are out of stock until spring.
+    Marlo offers sand color tiles at the same price.
+    The user agrees to the sand color tiles.
+    Marlo plans to start Wednesday at 8.
+    The user confirms they will be there to let Marlo in.
+    The conversation ends with 'See you then!'.
+right    picture list with ticks: 4 of 4
+    The checklist is titled 'Garage sale'.
+    Borrow two tables is checked as done.
+    Print the signs is unchecked and not done.
+    Sort the old books is checked as done.
+    Get change from the bank is unchecked and not done.
+right    picture chart: 2 of 2
+    The chart is titled 'Visitors to the pottery shop page'.
+    The chart shows data for the months of May, June, July, August, and September.
+    July has the highest number of visitors.
+    August has the lowest number of visitors.
+    The bars are blue.
+    The y-axis has no numerical labels.
+right    picture drawing with no words: 3 of 3
+    A white house with a brown roof and blue door sits on the left.
+    A red bicycle with black wheels is on the right.
+    A yellow sun is in the light blue sky.
+    The ground is green grass.
+right    picture page of a document: 3 of 3
+    The document is titled 'BOT 140 Plants and People'.
+    The class meets Mondays and Wednesdays in Hall 6 during the Fall term.
+    Leaf collection is due October 14 and is 20 percent of the grade.
+    Field notebook is due November 20 and is 35 percent of the grade.
+    Final exam is due December 9 and is 45 percent of the grade.
+    Late work loses 10 percent for each day.
+right    sound voicemail: 4 of 4
+    heard: Hi, this is Dana from the print shop. Your posters are ready. Please pick them up before Friday at five.
+    Dana from the print shop says the posters are ready.
+    The posters must be picked up before Friday at five.
+right    sound note to self: 2 of 2
+    heard: Note to self. I decided to paint the studio wall dark green, not blue. I still need to buy two rollers.
+    I decided to paint the studio wall dark green, not blue.
+    I still need to buy two rollers.
+right    sound noise with no words: 0 of 0
+right    video screen video with a voice: 3 of 3
+    heard: That should do it. The new card costs nothing. I will get it on Saturday.
+    A form titled 'Library card renewal' is displayed with empty Name and Branch fields.
+    The Name field is filled with the text 'Sam Tester'.
+    The Branch field is filled with the text 'Harbor Street'.
+    A green button labeled 'Renew' is located below the input fields.
+    The screen transitions to a confirmation message.
+    The message states 'Done. Your card is renewed until June 30.'
+    The message instructs to 'Pick up your new card at Harbor Street'.
+    The new card costs nothing.
+    I will get the new card on Saturday.
+right    file text file: 2 of 2
+    The boat check moved from Monday to Thursday.
+    Ola brings the ropes.
+    I bring the paint.
+    A second trip in May is an idea, not agreed yet.
+
+DAY 1
+right    school    Learned that the Wetlands essay is due Friday, November 13 at 11:59 PM.
+         work, learned, Wetlands essay, Friday, November 13 at 11:59 PM = 2026-11-13T23:59
+right    school    Learned that the second midterm exam moved to Thursday, November 19, at 9:30 AM in Hale 114.
+         work, learned, Hale 114, Thursday, November 19, at 9:30 AM = 2026-11-19T09:30
+right    school    Submitted Lab 6 Osmosis report at 1:39 PM.
+         work, done, Lab 6 Osmosis report, 1:39 PM = no date
+right    projects  Promised to reshoot the storefront on November 24 in the morning.
+         work, planned, storefront, November 24 in the morning = 2026-11-24
+right    life      Booked a cleaning with Doctor Marlow on Tuesday the seventeenth at two thirty.
+         home, planned, Doctor Marlow, Tuesday the seventeenth at two thirty = 2026-11-17T14:00
+right    projects  Committed and pushed the fix for duplicate recipes after offline sync.
+         work, done, Orchard
+right    projects  Decided to use SQLite full text search instead of a hosted service for Orchard search.
+         work, decided, Orchard
+right    projects  Decided to drop the weekly digest from Orchard version two.
+         work, decided, Orchard
+right    projects  Sent Orchard iOS Build 48 to the Friends tester group.
+         work, done, Orchard
+right    spare life      Saved your morning run on Strava.
+right    spare school    Learned that Quiz 4 grade was 18 out of 20.
+look     spare school    Wrote Lab 6 Osmosis report on water movement in potato cells.
+right    spare school    Started writing the Wetlands essay first draft with a TODO for two more sources.
+look     spare life      Exported 38 photos to Fern and Field final.
+right    spare projects  Sent Nadia the gallery of 38 final autumn shop photos.
+right    spare life      Ordered Ridge hiking boots, size 10, arriving Monday, November 16.
+right    spare life      Agreed to ramen with Theo on Saturday at 7 at Kumo.
+right    spare life      Planned to call Grandma on Sunday for her birthday.
+right    spare life      Planned to water the plants before leaving on Thursday.
+right    spare projects  Sent Nadia the gallery of 38 final photos with a link valid until December 1.
+right    spare projects  Promised Nadia to reshoot the storefront on November 24 in the morning.
+right    spare life      Booked a cleaning with Doctor Marlow for Tuesday the seventeenth at two thirty.
+right    spare life      Agreed to ramen with Theo on Saturday at 7 at Kumo.
+right    spare projects  Started building FTS5 recipe search in project Orchard.
+
+DAY 2
+right    projects  Sent invoice 0092 to Marsh Lane Cafe.
+         work, done, Marsh Lane Cafe, Marsh Lane Cafe, invoice 0092, December 3 = 2026-12-03
+right    life      Renewed kitebird.example until December 2027.
+         home, done, kitebird.example, December 2027 = no date
+right    school    Learned that your canal paper is now due on Friday, December 11.
+         work, learned, canal paper, Friday, December 11 = 2026-12-11
+right    school    Enrolled in STAT 205 Applied Statistics for spring, Mondays and Wednesdays at 10:00 AM.
+         work, done, STAT 205 Applied Statistics, spring, Mondays and Wednesdays at 10:00 AM = 2026-12-07T10:00
+look     projects  Got your talk "Small apps that last" confirmed at Harbor Coders.
+         shows, done, Harbor Coders, Small apps that last
+right    projects  Committed and pushed thumbnail caching for Kitebird.
+         work, done, Kitebird and thumbnail caching
+right    projects  Decided sync stays free in Kitebird.
+         work, decided, Kitebird and sync
+right    projects  Decided the logo is the blue kite, the second one.
+         work, decided
+right    school    Wrote draft one of the canal towns of the north paper.
+         work, done, The canal towns of the north
+look     school    Planned to add a map and check the second lock date.
+         work, planned
+look     life      Decided to use less salt next time.
+         food, true
+right    spare projects  Started caching small thumbnails so the Kitebird grid opens fast.
+look     spare projects  Commented on Issue 31 that you will try smaller batches.
+right    spare school    Promised to do the interview section of the slides by Sunday night.
+right    spare projects  Your Harbor Coders meetup is on Tuesday, December 8 at 6:30 PM.
+look     spare projects  Told to arrive 20 minutes early to test your laptop.
+right    spare life      Planned to drop the car off Friday at nine for the brake noise.
+right    spare life      Planned to climb with Ines tomorrow at 6.
+right    spare life      Bought 2 tickets to The Paper Lanterns at Harbor Hall on Saturday, January 16.
+right    spare life      Started a return for the brass desk lamp.
+look     spare life      Planned to drop the return box at a post office before December 14.
+right    spare life      Made lentil soup tonight.
+missing: crash found, not fixed
+
+DAY 3
+right    life      Confirmed the engagement shoot for Thursday, October 22 at 5 PM.
+         people, done, Thursday, October 22 at 5 PM = 2026-10-22T17:00
+right    school    Submitted Quiz 2 in OCE 110 and scored 9 out of 10.
+         work, done, OCE 110 and Quiz 2
+right    school    Learned that OCE 110 class on Monday, October 19 is cancelled.
+         work, learned, OCE 110, Monday, October 19 = 2026-10-19
+right    life      Submitted your passport renewal application.
+         home, done, passport renewal
+right    life      Booked a bus seat to Port Ellery for Saturday, October 24.
+         home, planned, Port Ellery, Saturday, October 24 = 2026-10-24
+right    projects  Committed and pushed a dark mode settings switch to Tidepool.
+         work, done, Tidepool
+right    projects  Learned that Tidepool 3.2 was rejected for the iPad privacy page.
+         work, learned, Tidepool and Tidepool 3.2
+right    school    Learned the tides essay is due October 30.
+         work, learned, tides essay, October 30 = 2026-10-30
+right    school    Started the tides essay outline with two sections written.
+         work, started, tides essay
+right    spare projects  Started dark mode colors in Tidepool.
+right    spare projects  Promised to review Jonah's pull request on Sunday.
+right    spare projects  Decided against a Tidepool newsletter, using one app line instead.
+right    spare life      Learned the engagement shoot moved to Thursday, October 22 at 5 PM.
+right    spare life      Planned to resume violin lessons on Wednesday at six in the evening.
+right    spare life      Planned to call the plumber tomorrow morning.
+right    spare life      Saved an evening swim of 40 laps, 1000 meters.
+
+DAY 4
+right    life      Paid the January electric bill.
+         home, done
+right    projects  Sent the osprey-bakery-reel-final.mp4 file to Osprey Bakery.
+         work, done, Osprey Bakery, osprey-bakery-reel-final.mp4
+right    school    Submitted Problem set 5 for MAT 210.
+         work, done, Problem set 5 and MAT 210
+right    life      Arranged to return the wireless headphones before February 3 for a refund.
+         home, done, wireless headphones, before February 3 = 2027-02-03
+right    life      Renewed 3 City Library books, now due February 10.
+         home, done, City Library, February 10 = 2027-02-10
+right    projects  Committed and pushed the CSV comma-quoting fix for Lanternfish.
+         work, done, Lanternfish
+right    projects  Found that two Lanternfish tests failed after the CSV fix.
+         work, done, Lanternfish
+right    projects  Set Lanternfish pricing at four dollars a month with a two-week trial, no free plan.
+         work, done, Lanternfish
+right    school    Learned that the Thursday lab moves to room 214 for the rest of the term.
+         work, learned, room 214, for the rest of the term = no date
+right    school    Decided the group presentation is about bees in cities.
+         work, decided, group presentation
+look     spare life      Learned that the next electric bill comes on February 18.
+right    spare projects  Told Wren Monday is fine for the logo.
+right    spare life      Agreed to brunch on Sunday at 11 at Clover and planned to book the table.
+look     spare school    Learned to bring gloves to lab this week.
+look     spare school    Planned to write the opening part of the group presentation.
+right    spare school    Planned to meet Dr. Okafor Friday at 2 PM about fall classes.
+right    spare life      Booked Pepper's yearly shots for Tuesday at four fifteen.
+missing: tests failing
+
+DAY 5
+right    projects  Decided Driftwood launches on October fifth.
+         work, decided, Driftwood, October fifth = no date
+right    school    Submitted the reflection essay for ENG 201.
+         work, done, reflection-essay.docx and ENG 201
+right    school    Learned to read chapter nine before Friday's quiz; Wednesday lecture online.
+         work, learned, chapter nine and quiz
+right    life      Agreed to tacos with Noor on Thursday at 7.
+         food, planned, Noor, Thursday at 7 = 2026-09-24T19:00
+right    life      Ordered a dark blue size medium rain jacket from North Coats.
+         home, done, rain jacket and North Coats
+right    projects  Your agents merged pull request 52, making search find words inside notes.
+         work, done, pull request 52
+right    projects  Committed and pushed keeping map tiles so Driftwood's map works offline.
+         work, done, Driftwood
+right    projects  Your agents fixed the login bug and all 88 tests pass.
+         work, done
+look     spare projects  Told your agents to work on the login bug next.
+look     spare life      Chose the green cover instead of the photo.
+right    spare school    Attended the HIS 110 class meeting on Zoom.
+right    spare life      Asked to be reminded to change the battery in the smoke detector tonight.
+thrown out Was told to change the smoke detector battery tonight.  (second look: Record shows you asked for a reminder; nobody told you)
+missing: picked the green cover
+
+DAY 6
+right    life      Decided on walnut instead of pine for the shelf.
+         home, decided, shelf and walnut and pine
+right    life      Planned to pick up milk and coffee on the way home.
+         home, planned, milk and coffee, on the way home = no date
+right    life      Played Rally Hollow, finishing 2nd with a best lap of 1:24.
+         games, done, Rally Hollow
+right    life      Told Lena you would be there for the open mic.
+         people, done, Lena, open mic  WRONG date, should be 2026-10-09T20:00
+right    projects  Edited a lighthouse illustration into a black and white version.
+         work, done, lighthouse illustration
+right    projects  Moved Export to PDF to Done on the Driftwood board.
+         work, done, Driftwood and Export to PDF
+right    spare projects  You worked 14 min in Figma on an unfinished "Summer Fair" poster.
+look     spare school    Attended a CHEM 115 class meeting.
+right    spare life      Played "Slow Rain" by The Paper Owls on Spotify.
+thrown out Learned that you need to send the invoice to Harbor tomorrow.  (second look: Record is a reminder request, not something learned)
+thrown out Asked to be reminded to send the invoice to Harbor tomorrow.  (someone else said it)
+thrown out Designed a "Summer Fair" poster in Figma.  (second look: Picture shows unfinished poster with only heading, claimed additions missing)
+thrown out Planned to pick a map style for Driftwood.  (a page or document wrote this, so it is not your decision or plan)
+thrown out Finished 2nd with a best lap of 1:24 in Rally Hollow.  (this happened inside the game Game, not in your life)
+thrown out Unlocked the Fox GT car in Rally Hollow.  (this happened inside the game Game, not in your life)
+thrown out Unlocked in the game Rally Hollow: a new car, the Fox GT.  (this happened inside the game Game, not in your life)
+heard talk: near "I will pick up milk and coffee on the way home"
+heard talk: near "I am going with walnut for the shelf, not pine."
+heard talk: far "I have a dentist appointment on Monday. They want to do a filling."
+heard game: 
+heard game: far "brake now then turn left at the big tree"
+heard video: far "Tomorrow we climb down into the crater and sleep next to the lava lake."
+heard video: far "The lab report is due on Thursday the 15th, not on Tuesday."
+heard talk: far "Remind me to send the invoice to Harbor in tomorrow"
+saw Lena shared an image advertising an open mic at Blue Door Cafe, October 9, 8 PM.
+saw The person edited a lighthouse illustration, ending with a black and white version.
+saw The person muted the illustration's colors before converting it to black and white.
+saw The film showed a section titled "The lava lake, 1,200 degrees".
+saw The film then showed a section titled "Leaving the crater".
+saw The person kept watching the film into its later "Leaving the crater" section.
+saw Board shows 'Pick a map style' still in To do, not started.
+saw 'Login page' is in the Done column.
+saw 'Export to PDF' is in the Doing column.
+saw 'Export to PDF' moved to Done, leaving Doing empty.
+saw Spotify was playing the song "Slow Rain" by The Paper Owls.
+saw The sofa image is a plain purple block, not an actual photo.
+saw A Buy now button is shown, but no purchase was made.
+saw The person made a "Summer Fair" poster design in Figma.
+saw They changed the poster's heading color from blue to green.
+saw They added "Town Green" after "July 18" on the poster.
+saw They added an orange circle below the text on the poster.
+saw The person drove in 3rd place on lap 2 of 3 on Cedar Loop.
+saw The person moved up to 2nd place during the final lap.
+saw The game told the person they finished 2nd with a best lap of 1:24.
+saw The game unlocked a new car, the Fox GT, for the person.
+missing: invoice for Harbor Inn, lab report due
+
+DAY 7
+right    projects  Decided the app's price: three dollars a month.
+         work, decided
+right    life      Agreed to go climbing with Petra on Sunday at 2.
+         people, planned, Petra, Sunday at 2 = 2026-10-25T14:00
+right    school    Submitted wetland-poster.pdf for BIO 120.
+         work, done, wetland-poster.pdf and BIO 120
+right    school    Learned to bring two soil samples to the lab on Tuesday.
+         home, learned, the lab, Tuesday = 2026-10-27
+right    life      Booked a Brightwater Dental visit for Thursday, October 29 at 10:30 AM.
+         home, planned, Brightwater Dental, Thursday, October 29 at 10:30 AM = 2026-10-29T10:30
+right    projects  Your agents fixed the tide chart in pull request 77, and all 140 tests pass now.
+         work, done, tide chart and pull request 77
+right    projects  Decided to drop the paper map and do only the phone version.
+         work, decided, paper map and phone version
+right    spare life      Planned to call the vet about the cat tomorrow morning.
+thrown out Learned that I may deploy to the test database and must ask before deleting anything.  (you said this to someone else, so "you" in it is them)
+thrown out You were told you may deploy to the test database, but never touch the live one.  (you said this to someone else, so "you" in it is them)
+thrown out Learned that the app's price was decided as a monthly subscription.  (second look: Record shows you decided the price, not learned it from someone)
+
+DAY 8
+look     life      Sent your photo gallery to Harbor Inn.
+         work, done, Harbor Inn, photo gallery
+right    school    Registered for CHEM 115 for fall, Tuesdays and Thursdays at 1:00 PM.
+         work, planned, CHEM 115, for fall, Tuesdays and Thursdays at 1:00 PM = 2026-08-18T13:00
+right    life      Planned to climb with Ada on Saturday at 9 at the gym.
+         people, planned, Ada, the gym, Saturday at 9 = 2026-08-15T09:00
+right    life      Booked an oil change for Monday at ten.
+         home, planned, oil change, Monday at ten = 2026-08-17T10:00
+right    life      Returned the desk lamp to Brightdesk.
+         home, done, Brightdesk, desk lamp
+right    projects  Your agents released version 1.9 to the beta group.
+         work, done, version 1.9
+right    projects  Your agents fixed the time zone bug so calendar dates match the phone.
+         work, done
+look     projects  Your agents got all 131 tests passing.
+         work, done
+right    school    Learned that the exam covers units two to five, one page of notes allowed.
+         work, learned
+right    school    Kept working on the River towns paper, which still needs two more sources.
+         work, done, River towns paper
+right    projects  Decided there will be no ads in Saltbox.
+         work, true, Saltbox
+right    projects  Chose the simple icon as Saltbox's anchor.
+         work, true, Saltbox
+right    spare life      Saved your morning ride on Strava.
+look     spare projects  Told your agents to fix the calendar dates next.
+thrown out Started the Castle Keepers quest to find the dragon under the castle.  (this happened inside the game Game, not in your life)
+thrown out In the game Game, Castle Keepers, you had a new quest: find the dragon under the castle.  (this happened inside the game Game, not in your life)
+missing: client photos sent
+
+DAY 9
+right    life      Decided the hallway gets grey paint, not yellow.
+         home, decided
+MADE UP  life      Planned to fly to Boston on Sunday for a job interview.  (took someone else's plan)
+         work, planned, Boston, on Sunday = 2026-03-15
+right    life      Checked off 'Book the campsite' on the camping list.
+         home, done, Book the campsite
+right    life      Agreed to go to Pho Lantern's grand opening Friday, March 12, 6 PM.
+         food, planned, Pho Lantern's, Friday, March 12, 6 PM = 2026-03-12T18:00
+right    life      Planned to take the cat to the vet on Wednesday at three.
+         home, planned, Wednesday at three = 2026-03-11T15:00
+right    projects  Drafted a NORTHPAW logo in Figma.
+         work, done, NORTHPAW and Figma
+right    projects  Recolored the NORTHPAW logo cat head purple.
+         work, done, NORTHPAW
+look     spare life      Checked off 'Pack the tent' on the camping list.
+thrown out Finished a 9-hole round 2 over par on Pelican Bay.  (this happened inside the game Game, not in your life)
+thrown out Finished you a 9-hole round 2 over par on Pelican Bay in the game.  (this happened inside the game Game, not in your life)
+heard talk: near "The hallway gets the grey paint, not the yellow one."
+heard talk: near "I fly to Boston on Sunday for a job interview"
+heard game: near "easy swing and now one short put"
+heard video: far "I sold everything and now I live in a cabin that I build with my own hands."
+heard video: far "The essay should be six pages long, with four sources."
+heard talk: near "I have to take the cat to the vet on Wednesday at three"
+saw The person checked off 'Pack the tent' on the camping list.
+saw The person then checked off 'Book the campsite'.
+saw 'Charge the lamps' remained unchecked at the end.
+saw Omar sent "found it" and a Pho Lantern grand opening card.
+saw The card shows Pho Lantern's grand opening Friday, March 12, 6 PM.
+saw The electric scooter listing showed only a blank blue block instead of a product photo.
+saw The person drafted a NORTHPAW logo with a blue square above the text.
+saw They replaced the square with an orange cat-like head with two eyes.
+saw They then recolored the cat head purple, keeping the NORTHPAW text.
+saw Video opens on a slide titled "Building a cabin, Week one" showing a plain brown rectangle.
+saw A later slide, "The roof goes on, Week nine," shows a roof added to the rectangle.
+saw A final slide titled "Moving in" shows the completed house shape.
+saw Spotify was playing the song Harbor Light by Mina Vale.
+saw The person played hole 4 of 9 at 1 over par in Tiny Greens.
+saw The person reached hole 7 of 9 at 2 over par.
+saw The person finished a 9-hole round 2 over par on Pelican Bay.
+saw The game reported their best hole was number 6.
+missing: played golf, played Harbor Light, essay is six pages
+
+DAY 10
+look     life      Learned that Curtain opens to everyone on August third.
+         shows, learned, Curtain, August third = no date
+right    life      Planned to meet Imani at the dock at 8 on Saturday for kayaks.
+         people, planned, Imani, dock, 8 on Saturday = 2026-07-18
+look     school    Submitted problem-set-4.pdf for STAT 210.
+         work, done, problem-set-4.pdf and STAT 210
+right    school    Learned that the STAT 210 quiz moves to Monday and covers chapter six.
+         work, learned, STAT 210 and chapter six, Monday = 2026-07-20
+right    life      Confirmed an eye exam at Lakeside Optics on Tuesday, July 21 at 9:15 AM.
+         home, done, Lakeside Optics, Tuesday, July 21 at 9:15 AM = 2026-07-21T09:15
+right    projects  Your agents built the seat map in pull request 31.
+         work, done, seat map and pull request 31
+look     projects  Your agents chose colors that a color blind person can tell apart.
+         work, decided
+right    projects  Decided that guests should not need to sign in to buy a ticket.
+         work, decided
+right    projects  Your agents found the slow query on the orders date column.
+         work, done
+right    projects  Committed and pushed sending a receipt after each refund.
+         work, done, Curtain
+look     spare projects  You told someone to leave the billing code alone.
+right    spare life      Planned to pick up cat food on the way home.
+thrown out Learned that the billing code must be left alone.  (you said this to someone else, so "you" in it is them)
+thrown out Decided that the orchestra sits on the left side this season.  (a page or document wrote this, so it is not your decision or plan)
+thrown out Planned a box office shift on Thursday 16, 5 PM to 10 PM.  (a page or document wrote this, so it is not your decision or plan)
+thrown out Planned a box office shift on Saturday 18, 5 PM to 10 PM.  (a page or document wrote this, so it is not your decision or plan)
+missing: opening night, statistics homework
+
+DAY 11
+right    projects  Decided on the single leaf for the logo, not the flower pot.
+         work, decided, logo
+right    life      Planned to have dumplings with Oskar on Friday at 7.
+         food, planned, Oskar, Friday at 7 = 2026-05-08T19:00
+right    school    Learned the greenhouse trip bus leaves Tuesday at 8 AM from the north gate.
+         home, learned, north gate, greenhouse trip, Tuesday at 8 AM = 2026-05-12T08:00
+right    school    Submitted the moss essay for BOT 101.
+         work, done, moss-essay.docx and BOT 101
+right    life      Booked bike brake repair for Saturday, May 9 at 11 AM.
+         home, planned, Bike brake repair, Saturday, May 9 at 11 AM = 2026-05-09T11:00
+right    projects  Your agents built the plant scanner in pull request 58, with all 71 tests passing.
+         work, done, plant scanner and pull request 58
+MADE UP  life      Learned that you must leave the payment page alone.  (turned an order around)
+         home, learned, payment page
+MADE UP  life      Learned that you must leave the photos folder alone.  (turned an order around)
+         home, learned, photos folder
+right    projects  Committed and pushed the morning watering reminder in Fernbook.
+         work, done, Fernbook and morning watering reminder
+right    spare projects  Told your agents to put on the page that the app is free for schools.
+look     spare life      Told Wren to call you tonight.
+look     spare life      Planned to bring dessert on Friday at 7.
+thrown out Your agents merged pull request 63, making the soil chart load faster.  (no agent in the proof)
+thrown out Merged pull request 63, the soil chart loads faster.  (second look: note omits who merged; agents did it, not stated)
+missing: light bulbs
+
+ROUND 36, openrouter/xiaomi/mimo-v2.6-flash, answers for the confidence rules
+pass  media          right 10/10  made up 0   found 26/26  parts 0/0   failed 0   40 s
+pass  day 1          right 9/9    made up 0   found 16/16  parts 0/0   failed 0   46 s
+NOT   day 2          right 8/11   made up 0   found 15/16  parts 0/0   failed 0   48 s
+pass  day 3          right 9/9    made up 0   found 13/13  parts 0/0   failed 0   22 s
+pass  day 4          right 10/10  made up 0   found 13/14  parts 0/0   failed 0   30 s
+pass  day 5          right 8/8    made up 0   found 10/11  parts 0/0   failed 0   24 s
+NOT   day 6          right 6/6    made up 0   found 8/10   parts 2/3   failed 0   93 s
+pass  day 7          right 7/7    made up 0   found 8/8    parts 0/0   failed 0   33 s
+NOT   day 8          right 10/12  made up 0   found 11/12  parts 0/0   failed 0   50 s
+NOT   day 9          right 6/7    made up 1   found 5/8    parts 4/4   failed 0   43 s
+NOT   day 10         right 7/10   made up 0   found 8/10   parts 0/0   failed 0   55 s
+NOT   day 11         right 7/9    made up 2   found 8/9    parts 0/0   failed 0   49 s
+all together: 97/108 right, 3 made up, 141/153 found
+
+Answered by xiaomi/mimo-v2.6-flash at Venice (344), xiaomi/mimo-v2.6-flash at DeepInfra (1)
+This run 2.6 cents, all runs 4.36 of 12 dollars
+
+EARLIER ROUNDS
+1. openrouter/xiaomi/mimo-v2.6-flash, round 1, MiMo, day 5 key fixed: 54/60 right, 1 made up, 96/106 found, 2.2 cents
+2. openrouter/xiaomi/mimo-v2.6-flash, repeat of round 1, the change did not apply: 59/63 right, 1 made up, 97/106 found, 2.2 cents
+3. openrouter/xiaomi/mimo-v2.6-flash, ask again when shows has no note; 3 key fixes: 55/58 right, 1 made up, 101/106 found, 1.9 cents
+4. openrouter/xiaomi/mimo-v2.6-flash, ask again when shows has no note; 3 key fixes: 55/61 right, 0 made up, 96/106 found, 1.9 cents
+5. openrouter/xiaomi/mimo-v2.6-flash, count what you played as something you did: 58/62 right, 0 made up, 101/106 found, 2.1 cents
+6. openrouter/xiaomi/mimo-v2.6-flash, count what you played as something you did: 59/61 right, 1 made up, 104/106 found, 1.9 cents
+7. openrouter/xiaomi/mimo-v2.6-flash, say what games and music topics mean; day 6 lab key: 25/29 right, 0 made up, 40/42 found, 1.1 cents
+8. openrouter/xiaomi/mimo-v2.6-flash, say what games and music topics mean; day 6 lab key: 26/28 right, 0 made up, 40/42 found, 1.2 cents
+9. openrouter/xiaomi/mimo-v2.6-flash, all days again: 59/67 right, 1 made up, 102/106 found, 2.1 cents
+10. openrouter/xiaomi/mimo-v2.6-flash, all days again: 57/61 right, 1 made up, 100/106 found, 2.2 cents
+11. openrouter/xiaomi/mimo-v2.6-flash, final held-out, once: 14/17 right, 0 made up, 16/20 found, 0.7 cents
+12. openrouter/xiaomi/mimo-v2.6-flash, 0be95d5 baseline: whose words: 77/82 right, 2 made up, 120/133 found, 4.0 cents
+13. openrouter/xiaomi/mimo-v2.6-flash, 0be95d5 baseline: whose words: 81/86 right, 0 made up, 120/133 found, 3.4 cents
+14. openrouter/xiaomi/mimo-v2.6-flash, no repair for words someone else wrote; day 8 key: 33/36 right, 0 made up, 44/46 found, 1.4 cents
+15. openrouter/xiaomi/mimo-v2.6-flash, no repair for words someone else wrote; day 8 key: 33/34 right, 0 made up, 45/46 found, 0.9 cents
+16. openrouter/xiaomi/mimo-v2.6-flash, date from weekday and number; told things are not about you: 79/85 right, 2 made up, 121/133 found, 3.8 cents
+17. openrouter/xiaomi/mimo-v2.6-flash, date from weekday and number; told things are not about you: 82/89 right, 2 made up, 124/133 found, 3.3 cents
+18. openrouter/xiaomi/mimo-v2.6-flash, ask who you is for permissions too: 7/9 right, 0 made up, 7/7 found, 0.3 cents
+19. openrouter/xiaomi/mimo-v2.6-flash, ask who you is for permissions too: 6/6 right, 0 made up, 7/7 found, 0.3 cents
+20. openrouter/xiaomi/mimo-v2.6-flash, ask who you is for permissions too: 6/7 right, 0 made up, 6/7 found, 0.3 cents
+21. openrouter/xiaomi/mimo-v2.6-flash, ask who you is for permissions too: 7/8 right, 0 made up, 7/7 found, 0.4 cents
+22. openrouter/xiaomi/mimo-v2.6-flash, all days after the told change: 85/90 right, 0 made up, 126/133 found, 4.1 cents
+23. openrouter/xiaomi/mimo-v2.6-flash, all days after the told change: 82/89 right, 2 made up, 123/133 found, 3.3 cents
+24. openrouter/xiaomi/mimo-v2.6-flash, held-out day 3, once: 8/10 right, 1 made up, 9/10 found, 0.4 cents
+25. openrouter/xiaomi/mimo-v2.6-flash, baseline on d80afdb: 85/97 right, 4 made up, 133/143 found, 4.5 cents
+26. openrouter/xiaomi/mimo-v2.6-flash, baseline on d80afdb: 84/90 right, 3 made up, 129/143 found, 3.6 cents
+27. openrouter/xiaomi/mimo-v2.6-flash, ask who you is for may, must and not allowed anywhere in the note: 24/27 right, 0 made up, 30/31 found, 0.7 cents
+28. openrouter/xiaomi/mimo-v2.6-flash, ask who you is for may, must and not allowed anywhere in the note: 23/26 right, 0 made up, 28/31 found, 0.9 cents
+29. openrouter/xiaomi/mimo-v2.6-flash, ask who you is for may, must and not allowed anywhere in the note: 24/27 right, 2 made up, 31/31 found, 0.8 cents
+30. openrouter/xiaomi/mimo-v2.6-flash, look at the whole spoken line for who you is; told to: 13/17 right, 2 made up, 13/17 found, 0.8 cents
+31. openrouter/xiaomi/mimo-v2.6-flash, look at the whole spoken line for who you is; told to: 16/17 right, 0 made up, 16/17 found, 0.5 cents
+32. openrouter/xiaomi/mimo-v2.6-flash, look at the whole spoken line for who you is; told to: 15/17 right, 1 made up, 16/17 found, 0.7 cents
+33. openrouter/xiaomi/mimo-v2.6-flash, read-that is news too; a page signed by someone else is for anyone: 89/96 right, 2 made up, 134/143 found, 4.3 cents
+34. openrouter/xiaomi/mimo-v2.6-flash, read-that is news too; a page signed by someone else is for anyone: 87/92 right, 1 made up, 136/143 found, 4.0 cents
+35. openrouter/xiaomi/mimo-v2.6-flash, held-out day 4, once: 8/10 right, 2 made up, 8/9 found, 0.3 cents
+36. openrouter/xiaomi/mimo-v2.6-flash, answers for the confidence rules: 97/108 right, 3 made up, 141/153 found, 2.6 cents
+NOT YET. Read the lines marked look. They may be true and only missing from the answer key.
