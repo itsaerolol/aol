@@ -9,6 +9,10 @@ $raw = $null
 $config = Join-Path $base 'config.json'
 if (Test-Path $config) { $raw = (Get-Content $config -Raw | ConvertFrom-Json).rawDir }
 
+# Tailscale keeps an opened port until it is told to close it.
+if ((Test-Path $config) -and (Get-Content $config -Raw | ConvertFrom-Json).phoneOpen) {
+  try { & node --no-warnings (Join-Path $base 'app\src\main.ts') phone off | Out-Null } catch { }
+}
 Remove-KeepAlive
 Stop-Vitoz $base
 foreach ($link in (Get-StartupLink), (Get-MenuLink)) { if (Test-Path $link) { Remove-Item $link } }

@@ -33,8 +33,12 @@ const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 
 const shift = (key, n) => { const [y, m, d] = key.split('-').map(Number); return keyOf(new Date(y, m - 1, d + n)); };
 const todayKey = () => keyOf(new Date());
 
+/** On a phone the page comes over Tailscale, and signs in with its own key. */
+const onPhone = !/(^|\.)localhost$|^127\./.test(location.hostname);
+
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (r.status === 401 && onPhone) location.reload();
   const data = await r.json().catch(() => ({ error: 'Open Vitoz Memory from your Start menu.' }));
   if (!r.ok) throw new Error(data.error);
   return data;
@@ -68,6 +72,7 @@ function showStatus(s) {
   if (s.state !== 'starting') firstStart = null;
   s.warnings.forEach((w) => add(w, 'warn'));
   $('notes').replaceChildren(...notes);
+  if (s.phone) showPhone(s.phone);
 }
 let firstStart = null;
 
@@ -349,6 +354,34 @@ function rank(list, name, more) {
   return ol;
 }
 let drawnYou = '';
+const sayGame = async (name, what) => {
+  const { was } = await api('/api/game', { name, do: what });
+  drawnYou = drawn = '';
+  await loadYou();
+  return () => sayGame(name, was === null ? 'back' : was ? 'yes' : 'no').catch(failed);
+};
+const failed = (e) => { drawnYou = ''; toast(e.message); return loadYou().catch(offline); };
+function gameList(games) {
+  const ol = el('ol', 'rank games');
+  ol.append(...games.map((g) => {
+    const li = el('li');
+    const no = small('cross', `${g.name} is not a game`, () => leave(li).then(() => sayGame(g.name, 'no')).then((undo) => toast('No longer counted as a game.', undo)).catch(failed));
+    li.append(el('b', '', g.name), el('span', 'soft', `${long(g.ms)} on ${g.days === 1 ? '1 day' : `${g.days} days`}`), no);
+    return li;
+  }));
+  return ol;
+}
+/** Apps you can call a game, when Vitoz does not know one. */
+function missing(names) {
+  if (!names.length) return [];
+  const chips = el('div', 'chips');
+  chips.hidden = !missingOpen;
+  chips.append(...names.map((n) => button(n, () => sayGame(n, 'yes').then((undo) => toast(`${n} counts as a game now.`, undo)).catch(failed), 'chip')));
+  const more = button('Is one missing?', () => { missingOpen = !missingOpen; chips.hidden = !missingOpen; more.setAttribute('aria-expanded', String(missingOpen)); }, 'more');
+  more.setAttribute('aria-expanded', String(missingOpen));
+  return [more, chips];
+}
+let missingOpen = false;
 function patternRow(p) {
   const li = el('li');
   const kept = p.verdict === 'kept';
@@ -369,7 +402,7 @@ async function loadYou() {
   const same = JSON.stringify(a);
   if (same === drawnYou) return;
   drawnYou = same;
-  $('you-hint').textContent = a.days ? `Counted from ${a.days === 1 ? '1 day' : `${a.days} days`}.` : 'This fills in as days get their notes and music plays.';
+  $('you-hint').textContent = a.days ? `Counted from ${a.days === 1 ? '1 day' : `${a.days} days`}.` : 'This fills in by itself as you use your PC.';
   const card = (title, ...inside) => { const c = el('section', 'card'); const h = el('div', 'card-head'); h.append(el('h2', '', title)); c.append(h, ...inside); return c; };
   const sub = (t) => el('h3', '', t);
   const none = (t) => el('p', 'empty', t);
@@ -386,7 +419,7 @@ async function loadYou() {
     ...(m.artists.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
     sub('Songs'), rank(m.songs, (x) => x.name, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)),
   ] : [none('No music seen yet.')])));
-  cards.push(card('Games', a.games.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
+  cards.push(card('Games', a.games.length ? gameList(a.games) : none('No games seen yet.'), ...missing(a.maybe)));
   cards.push(card('How you talk', ...(a.talk.words ? [
     el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours, (n) => (n === 1 ? '1 word' : `${n} words`)),
     ...(a.talk.phrases.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
@@ -396,6 +429,11 @@ async function loadYou() {
   const by = new Map();
   for (const x of [...a.ongoing].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
   if (by.size) cards.splice(2, 0, card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])));
+  if (!a.notesOn && !a.facts.length && !by.size) {
+    const box = el('div', 'ask');
+    box.append(el('span', '', 'What you are working on and lasting facts come from AI notes. Those are off.'), button('Open Settings', () => view('settings')));
+    cards.push(card('AI notes', box));
+  }
   $('you').replaceChildren(...cards);
 }
 
@@ -533,6 +571,8 @@ function showDay(d) {
   bars('projects', t.projects, t.active, 'No project seen yet. Add folders or words in Settings.');
   bars('apps', t.apps, t.active, 'No apps yet.');
   bars('sites', t.sites, t.active, 'No sites yet.');
+  $('games-card').hidden = !t.games.length;
+  bars('games', t.games, t.active, '');
 }
 
 const open = new Set();
@@ -607,7 +647,7 @@ function fill(s) {
   form.elements.quietOn.checked = s.quiet.on;
   form.elements.quietFrom.value = s.quiet.from;
   form.elements.quietTo.value = s.quiet.to;
-  for (const k of ['audio', 'keepScreenshots', 'music', 'tools']) form.elements[k].checked = s[k];
+  for (const k of ['audio', 'keepScreenshots', 'music', 'tools', 'phone']) if (form.elements[k]) form.elements[k].checked = s[k];
   for (const k of ['projectRoots', 'blockedSites', 'blockedWindows', 'agentApps']) form.elements[k].value = text(s[k]);
   form.elements.notesOn.checked = s.notes.on;
   form.elements.notesAt.value = s.notes.at;
@@ -621,6 +661,33 @@ function fill(s) {
   $('where').textContent = `Raw data stays in ${s.rawDir} for ${s.rawDays} days. Notes, songs and time totals stay until you delete them.`;
   $('save-bar').hidden = true;
 }
+
+let codeTimer = 0;
+function showPhone(p) {
+  if (onPhone) return;
+  $('phone-box').hidden = !p.on;
+  $('phone-text').textContent = p.state === 'ready' ? 'Open this address on your phone, with Tailscale on.' : p.text ?? 'Asking Tailscale.';
+  $('phone-link').hidden = $('phone-tools').hidden = p.state !== 'ready';
+  $('phone-url').textContent = p.url ?? '';
+  if (p.state !== 'ready') $('phone-code').hidden = true;
+}
+$('phone-get').addEventListener('click', async () => {
+  try {
+    const { code, until } = await api('/api/phone/code', {});
+    const tell = () => {
+      const left = Math.ceil((until - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(codeTimer); $('phone-code').hidden = true; return; }
+      $('phone-left').textContent = `Works once, for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    };
+    $('phone-code').replaceChildren(el('b', '', `${code.slice(0, 3)} ${code.slice(3)}`), Object.assign(el('span', 'soft'), { id: 'phone-left' }));
+    $('phone-code').hidden = false;
+    clearInterval(codeTimer);
+    codeTimer = setInterval(tell, 1000);
+    tell();
+  } catch (e) { toast(e.message); }
+});
+$('phone-out').addEventListener('click', () => api('/api/phone/out', {}).then(() => { $('phone-code').hidden = true; toast('Every phone is signed out.'); }).catch((e) => toast(e.message)));
+if (onPhone) $('phone-card').remove();
 
 const REMOTE = 'openrouter/';
 function modelHint() {
@@ -656,7 +723,7 @@ function collect() {
   return {
     notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
-    audio: form.elements.audio.checked, tools: form.elements.tools.checked, music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
+    audio: form.elements.audio.checked, tools: form.elements.tools.checked, ...(onPhone ? {} : { phone: form.elements.phone.checked }), music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
     projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'), agentApps: read('agentApps'),
     projects: [...$('project-rows').children].map((r) => {
       const [name, words] = r.querySelectorAll('input');

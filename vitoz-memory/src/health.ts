@@ -57,8 +57,10 @@ export function health(ledger: Ledger, config: Config, now: number, live: { stat
 
   if (start?.signedIn && start.signedIn <= start.at) {
     const after = start.at - start.signedIn;
+    // Nothing ran between the last recording and signing in, so the start at sign-in did not happen.
+    if (after >= 10 * MIN && start.at - start.away < start.signedIn) out.push({ ok: false, name: 'Starts by itself', text: `It opened ${long(after)} after you signed in, ${clock(start.at)}.` });
+    else if (after < 10 * MIN) out.push({ ok: true, name: 'Starts by itself', text: `Last time ${long(after)} after you signed in, ${clock(start.at)}.` });
     // Opened hours after signing in means an update or a comeback, which says nothing about signing in.
-    if (after < 10 * MIN) out.push({ ok: true, name: 'Starts by itself', text: `Last time ${long(after)} after you signed in, ${clock(start.at)}.` });
     else out.push({ ok: null, name: 'Starts by itself', text: `Not seen yet. It last opened ${clock(start.at)}, long after you signed in.` });
   } else out.push({ ok: null, name: 'Starts by itself', text: 'Not seen yet.' });
 

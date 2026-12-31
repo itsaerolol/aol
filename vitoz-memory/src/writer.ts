@@ -1,7 +1,8 @@
 import type { Config } from './config.ts';
 import type { Ledger } from './ledger.ts';
 import { dayParts, inParallel, type Part, type Senses } from './evidence.ts';
-import { keep, withGames } from './habits.ts';
+import { addFound, gameNames, said } from './games.ts';
+import { withGames } from './habits.ts';
 import { choose, type Draft, type Dropped, readPart } from './notes.ts';
 import { addParts } from './parts.ts';
 import { Media } from './media.ts';
@@ -153,7 +154,9 @@ export class Writer {
       job.of = parts.length;
       const reader = model;
       // Games come first, because what happens in one is not your day.
-      const { h, played } = await withGames(model, this.config, from, upto, parts);
+      const known = gameNames(this.ledger);
+      const { played } = await withGames(model, this.config, from, upto, parts, known, new Set(Object.entries(said(this.ledger)).filter(([, yes]) => !yes).map(([n]) => n)));
+      addFound(this.ledger, played.map((g) => g.name).filter((n) => !known.has(n)));
       let missed = 0;
       const drafts: Draft[] = (await inParallel(parts, remote ? AT_ONCE : 1, async (p, at) => {
         job.stop.signal.throwIfAborted();
@@ -173,7 +176,6 @@ export class Writer {
       })).flat();
       const notes = await addParts(model, await choose(model, this.ledger.unseen(day, drafts)));
       job.stop.signal.throwIfAborted();
-      if (h) this.ledger.saveHabits(day, keep(day, h, played));
       this.ledger.saveNotes({ day, whole: upto === end && now >= end + SETTLE, upto, model: name, made: this.deps.now(), missed }, notes);
       // Counts only. What you did stays out of the log.
       this.log(`notes for ${day}: ${notes.length} kept, ${drafts.length} proven, ${dropped.length} thrown out, ${parts.length} parts, ${missed} missed, ${senses ? `${senses.tally.looked} pictures and ${senses.tally.videos} clips seen, ${senses.tally.heard} sounds heard, ${senses.tally.missed} not, ` : ''}${remote ? 'on OpenRouter' : `on the ${where}`}, ${Math.round((this.deps.now() - job.began) / SEC)} s`);

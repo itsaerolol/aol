@@ -9,6 +9,7 @@ import type { Ledger, State } from './ledger.ts';
 import { inQuietHours, MIN, SEC } from './time.ts';
 
 export const CLOSED_BY = 'Something closed Vitoz while you were signed in';
+export const NOT_STARTED = 'The PC was on, but Vitoz had not started';
 export const RECORDER_VERSION = '0.4.15';
 
 export type Health = {
@@ -194,11 +195,17 @@ export class Supervisor {
     const now = this.m.now();
     const last = this.ledger.lastSpan();
     const signedIn = this.m.signedInAt?.() ?? null;
+    const before = JSON.parse(this.ledger.get('start') ?? 'null');
+    if (before?.signedIn) this.ledger.splitOff(before.at - before.away, before.signedIn, before.at, NOT_STARTED);
     this.ledger.set('start', JSON.stringify({ at: now, signedIn, away: last ? Math.max(0, now - last.end) : 0 }));
     if (last) {
-      const off = Math.max(this.m.bootedAt(), signedIn ?? 0) > last.end;
+      const up = Math.max(this.m.bootedAt(), signedIn ?? 0);
       // You were signed in all along, so something ended Vitoz itself.
-      this.ledger.fill(off ? 'off' : 'closed', now, !off && signedIn ? CLOSED_BY : null);
+      if (up <= last.end) this.ledger.fill('closed', now, signedIn ? CLOSED_BY : null);
+      else {
+        this.ledger.fill('off', now, null);
+        if (signedIn) this.ledger.splitOff(last.end, signedIn, now, NOT_STARTED);
+      }
     }
   }
 

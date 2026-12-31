@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Block, Ledger } from '../src/ledger.ts';
+import { sayGame } from '../src/games.ts';
 import { patterns, shown } from '../src/patterns.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 
@@ -28,7 +29,7 @@ test('real habits are found, with the days that show them', () => {
       if (w > 0 && w < 6) use(key, 10 + (i % 3) * 0.25, 2, 'Orchard');
       use(key, 18, 1.5, 'Night Garden');
       play(key, 18, 1.4, 'The Paper Owls');
-      if (w === 5) l.saveHabits(key, { day: key, games: [{ name: 'Freighter', ms: 2 * HOUR, from: at(key, 20), to: at(key, 22) }], words: 0, ms: 0, talk: [], phrases: [], typing: [], songs: [] });
+      if (w === 5) { l.replaceHour(at(key, 20), [{ start: at(key, 20), end: at(key, 22), kind: 'active', app: 'Freighter', site: null, project: null, title: null }], []); sayGame(l, 'Freighter', true); }
     }
   });
   const got = texts(l);

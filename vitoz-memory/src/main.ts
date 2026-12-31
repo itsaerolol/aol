@@ -2,12 +2,15 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { homeDir, loadConfig, saveConfig, toolsOn } from './config.ts';
+import { countDays } from './count.ts';
+import { applyGames, lookForGames } from './games.ts';
 import { ingest } from './ingest.ts';
 import { Ledger } from './ledger.ts';
 import { screenshotsLeft, Supervisor, sweepScreenshots } from './recorder.ts';
 import { oldestRaw, sweepOld } from './health.ts';
 import { talk } from './mcp.ts';
 import { NowPlaying } from './nowplaying.ts';
+import { Phone } from './phone.ts';
 import { type App, createApp } from './server.ts';
 import { DAY, HOUR, MIN, SEC } from './time.ts';
 import { Writer } from './writer.ts';
@@ -55,6 +58,7 @@ async function serve() {
     const last = app.ledger.blocks(now - 30 * MIN, now).filter((b) => b.kind === 'active').at(-1);
     return !last || now - last.end > 10 * MIN;
   };
+  app.phone = new Phone(config, log);
   app.writer = new Writer(config, app.ledger, away, log);
   const music = new NowPlaying(config, app.ledger, () => app.supervisor.state === 'recording', log);
   log(`started, page on port ${config.port}`);
@@ -73,6 +77,18 @@ async function serve() {
     } finally {
       reading = false;
     }
+  };
+  let counting = false;
+  const count = async () => {
+    if (counting) return;
+    counting = true;
+    try { await countDays(app.ledger, config, Date.now()); } catch (e) { log(`counting failed: ${(e as Error).message}`); } finally { counting = false; }
+  };
+  const find = async () => {
+    try {
+      const n = await lookForGames(app.ledger);
+      if (n) log(`looked inside ${n} installed games`);
+    } catch (e) { log(`looking for games failed: ${(e as Error).message}`); }
   };
   const tick = () => app.supervisor.tick().catch((e) => log(`tick failed: ${e.message}`));
   const sweep = () => {
@@ -94,9 +110,14 @@ async function serve() {
   };
   app.onSettings = () => { music.tick(); void read(); void app.writer.look(); };
 
+  applyGames(app.ledger);
   await tick();
   sweep();
-  void read();
+  void find().then(read).then(count);
+  setInterval(find, HOUR);
+  setInterval(count, 10 * MIN);
+  void app.phone.sync();
+  setInterval(() => { if (config.phone) void app.phone.sync(); }, 5 * MIN);
   setInterval(tick, 10 * SEC);
   music.tick();
   setInterval(() => music.tick(), MIN);
@@ -153,6 +174,7 @@ async function call(path: string, body: unknown) {
   }).catch(() => null);
   if (!r) { console.log('Vitoz Memory is not running.'); process.exit(1); }
   const s: any = await r.json();
+  if (path === '/api/settings') return console.log([`phone ${s.phone.on ? s.phone.state : 'off'}`, s.phone.text, s.phone.url].filter(Boolean).join('\n'));
   if (s.lines) return console.log(s.lines.map((l: any) => `${l.ok === null ? '..' : l.ok ? 'ok' : '!!'} ${l.name}: ${l.text}`).join('\n'));
   console.log(s.error ?? [s.state, s.detail, ...(s.warnings ?? [])].filter(Boolean).join('\n'));
 }
@@ -172,5 +194,6 @@ else if (command === 'mcp') {
 else if (command === 'status') await call('/api/status', undefined);
 else if (command === 'health') await call('/api/health', undefined);
 else if (command === 'pause') await call('/api/pause', { minutes: arg ? Number(arg) : null });
+else if (command === 'phone') await call('/api/settings', { phone: arg !== 'off' });
 else if (command === 'resume') await call('/api/resume', {});
-else { console.log('Use: guard, serve, status, health, pause [minutes], resume, mcp'); process.exit(1); }
+else { console.log('Use: guard, serve, status, health, pause [minutes], resume, phone [off], mcp'); process.exit(1); }

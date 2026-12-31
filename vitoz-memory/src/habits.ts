@@ -3,6 +3,7 @@ import type { Config } from './config.ts';
 import { appName, isAgent, isBlocked, siteOf } from './classify.ts';
 import { markGames, type Part, plain, scrub, speechRows } from './evidence.ts';
 import { MAX_FRAME, openRaw } from './ingest.ts';
+import type { Played } from './games.ts';
 import type { Model } from './ollama.ts';
 import { dayKey, MIN, parseStamp, SEC } from './time.ts';
 
@@ -57,9 +58,9 @@ export function phrasesOf(texts: string[]): { text: string; count: number }[] {
 }
 
 /** What is kept for good about one day. Counts and names, never what you said or typed. */
-export type DayHabits = { day: string; games: { name: string; ms: number; from: number; to: number }[]; words: number; ms: number; talk: number[]; phrases: { text: string; count: number }[];
+export type DayHabits = { day: string; whole?: boolean; words: number; ms: number; talk: number[]; phrases: { text: string; count: number }[];
   typing: number[]; songs: Play[] };
-export const keep = (day: string, h: Habits, played: Span[]): DayHabits => ({ day, games: played.map(({ name, ms, from, to }) => ({ name, ms, from, to })),
+export const keep = (day: string, h: Habits): DayHabits => ({ day,
   words: h.talk.words, ms: h.talk.ms, talk: h.talk.hours, phrases: h.talk.phrases, typing: h.typing.hours, songs: h.plays });
 
 export type About = { days: number; music: { artists: { name: string; plays: number; ms: number }[]; songs: { name: string; plays: number }[]; hours: number[]; ms: number };
@@ -71,13 +72,13 @@ export function allPlays(days: DayHabits[], heard: Heard[]): Heard[] {
   return [...heard, ...days.filter((d) => !covered.has(d.day)).flatMap((d) => d.songs.map((s) => { const m = /^(.+?) [-–] (.+)$/.exec(s.song); return { start: s.start, end: s.end, artist: m?.[1] ?? '', song: m?.[2] ?? s.song }; }))];
 }
 /** Adds up the last weeks. */
-export function about(days: DayHabits[], heard: Heard[]): About {
+export function about(days: DayHabits[], heard: Heard[], stretches: Played[] = []): About {
   const covered = new Set(heard.map((p) => dayKey(p.start)));
   const plays = allPlays(days, heard);
   const add = <T extends object>(map: Map<string, T>, k: string, first: T, more: (x: T) => void) => { if (!map.has(k)) map.set(k, first); more(map.get(k)!); };
   const artists = new Map<string, { name: string; plays: number; ms: number }>();
   const songs = new Map<string, { name: string; plays: number }>();
-  const played = new Map<string, { name: string; ms: number; days: number; last: number }>();
+  const games = new Map<string, { name: string; ms: number; days: Set<string>; last: number }>();
   const phrases = new Map<string, { text: string; count: number }>();
   const none = () => Array(24).fill(0) as number[];
   const hours = none();
@@ -89,16 +90,16 @@ export function about(days: DayHabits[], heard: Heard[]): About {
     add(songs, name.toLowerCase(), { name, plays: 0 }, (x) => { x.plays++; });
   }
   for (const d of days) {
-    for (const g of d.games) add(played, g.name, { name: g.name, ms: 0, days: 0, last: 0 }, (x) => { x.ms += g.ms; x.days++; x.last = Math.max(x.last, g.to); });
     for (const p of d.phrases) add(phrases, p.text, { text: p.text, count: 0 }, (x) => { x.count += p.count; });
   }
+  for (const g of stretches) add(games, g.name, { name: g.name, ms: 0, days: new Set(), last: 0 }, (x) => { x.ms += g.end - g.start; x.days.add(g.day); x.last = Math.max(x.last, g.end); });
   const sum = (lists: number[][]) => lists.reduce((a, l) => a.map((n, i) => n + (l[i] ?? 0)), none());
   const words = days.reduce((n, d) => n + d.words, 0);
   const ms = days.reduce((n, d) => n + d.ms, 0);
   return {
-    days: new Set([...days.map((d) => d.day), ...covered]).size,
+    days: new Set([...days.map((d) => d.day), ...covered, ...stretches.map((g) => g.day)]).size,
     music: { artists: [...artists.values()].sort((a, b) => b.ms - a.ms).slice(0, 8), songs: [...songs.values()].sort((a, b) => b.plays - a.plays).slice(0, 8), hours, ms: plays.reduce((n, p) => n + p.end - p.start, 0) },
-    games: [...played.values()].sort((a, b) => b.ms - a.ms).slice(0, 8),
+    games: [...games.values()].filter((g) => g.ms >= MIN).sort((a, b) => b.ms - a.ms).slice(0, 8).map((g) => ({ ...g, days: g.days.size })),
     talk: { pace: ms ? Math.round(words / (ms / MIN)) : 0, words, hours: sum(days.map((d) => d.talk)), phrases: [...phrases.values()].sort((a, b) => b.count - a.count).slice(0, 8) },
     typing: { hours: sum(days.map((d) => d.typing)) },
   };
@@ -122,7 +123,7 @@ function read(raw: DatabaseSync, config: Config, from: number, to: number): Habi
   const typing = { count: 0, hours: Array(24).fill(0) as number[], by: new Map<string, number>() };
   rows.forEach((r, i) => {
     const t = parseStamp(r.timestamp);
-    const [app, title, site] = [appName(r.app_name), (r.window_name ?? '').trim(), siteOf(r.browser_url)];
+    const [app, title, site] = [appName(r.app_name, r.window_name), (r.window_name ?? '').trim(), siteOf(r.browser_url)];
     if (!Number.isFinite(t) || isBlocked(config, `${app} ${r.app_name ?? ''}`, title, site)) return;
     const next = i + 1 < rows.length ? parseStamp(rows[i + 1].timestamp) : t + 30 * SEC;
     const ms = Math.max(0, Math.min(next - t, MAX_FRAME));
@@ -169,9 +170,11 @@ export async function games(model: Model, apps: Span[], titles: Map<string, stri
 }
 
 /** Counts the habits, finds the games, and marks what happened in one, so the notes can keep it apart from your life. */
-export async function withGames(model: Model, config: Config, from: number, to: number, parts: Part[]): Promise<{ h: Habits | null; played: Span[] }> {
+export async function withGames(model: Model, config: Config, from: number, to: number, parts: Part[], known = new Set<string>(), never = new Set<string>()): Promise<{ h: Habits | null; played: Span[] }> {
   const h = habits(config, from, to);
-  const played = h ? await games(model, h.apps, h.titles) : [];
+  // What is installed tells most of them. The AI only guesses about the rest.
+  const sure = h?.apps.filter((a) => known.has(a.name)) ?? [];
+  const played = h ? [...sure, ...await games(model, h.apps.filter((a) => !known.has(a.name) && !never.has(a.name)), h.titles)] : [];
   markGames(parts, played.map((g) => g.name));
   return { h, played };
 }

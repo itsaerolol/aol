@@ -37,8 +37,8 @@ export function readFrames(raw: DatabaseSync, from: number, to: number, config: 
     WHERE timestamp >= ? AND timestamp < ? AND COALESCE(focused, 1) = 1 ORDER BY timestamp, id`)
     .all(iso(from), iso(to)) as unknown as Raw[];
   return rows.map((r) => {
-    const app = appName(r.app_name);
     const title = (r.window_name ?? '').trim();
+    const app = appName(r.app_name, title);
     const site = siteOf(r.browser_url);
     const hidden = isBlocked(config, `${app} ${r.app_name ?? ''}`, title, site);
     return {

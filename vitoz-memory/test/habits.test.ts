@@ -86,9 +86,9 @@ test('keeps songs from Windows with their times, and leaves videos and private w
 test('habits of many days add up, and old notes get a kind', () => {
   const ledger = new Ledger(':memory:');
   const hours = (h: number, n: number) => Array.from({ length: 24 }, (_, i) => (i === h ? n : 0));
-  for (const [i, day] of ['2026-11-10', '2026-11-11'].entries()) ledger.saveHabits(day, { day, games: [{ name: 'Freighter', ms: 60_000, from: i, to: i + 1 }], words: 100, ms: 60_000, talk: hours(9, 100), phrases: [{ text: 'to be fair', count: 3 }], typing: hours(20, 5),
+  for (const day of ['2026-11-10', '2026-11-11']) ledger.saveHabits(day, { day, words: 100, ms: 60_000, talk: hours(9, 100), phrases: [{ text: 'to be fair', count: 3 }], typing: hours(20, 5),
     songs: [{ song: 'The Paper Owls - Slow Rain', where: 'Spotify', start: 0, end: 1000 }] });
-  const a = about(ledger.habits('2026-11-01', '2026-11-30'), []);
+  const a = about(ledger.habits('2026-11-01', '2026-11-30'), [], ['2026-11-10', '2026-11-11'].map((day) => ({ day, name: 'Freighter', start: 0, end: 60_000 })));
   assert.deepEqual([a.days, a.games[0].days, a.talk.pace, a.talk.hours[9], a.typing.hours[20], a.talk.phrases[0].count], [2, 2, 100, 200, 10, 6]);
   assert.equal(a.music.artists[0].name, 'The Paper Owls');
   const proofs = [{ start: 1, end: 2, source: 'screen' as const, app: 'VS Code', site: null, project: 'Orchard', quote: 'x' }];

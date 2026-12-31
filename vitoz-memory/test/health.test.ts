@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from 'n
 import { join } from 'node:path';
 import { cutOff, health, oldestRaw, sweepOld } from '../src/health.ts';
 import { Ledger } from '../src/ledger.ts';
-import { CLOSED_BY, type Machine, Supervisor } from '../src/recorder.ts';
+import { CLOSED_BY, type Machine, NOT_STARTED, Supervisor } from '../src/recorder.ts';
 import { DAY, HOUR, MIN, SEC } from '../src/time.ts';
 import { RawDb, temp, testConfig } from './helpers.ts';
 
@@ -78,5 +78,33 @@ test('yesterday needs a reason for every gap', () => {
   assert.deepEqual(line(l, c, 'Yesterday'), { ok: true, name: 'Yesterday', text: '14 h recorded. Every gap has a reason.' });
   l.addSpan({ start: a + 9 * HOUR, end: a + 10 * HOUR, state: 'closed', detail: null });
   assert.equal(line(l, c, 'Yesterday').ok, false);
+  l.close();
+});
+
+test('time after signing in with no Vitoz says so, and an older start gets mended', () => {
+  const dir = temp();
+  const c = testConfig({ recorder: join(dir, 'x.exe') });
+  let t = now - 20 * HOUR;
+  let signed: number | null = t - 30 * SEC;
+  const m = { now: () => t, bootedAt: () => 0, signedInAt: () => signed } as unknown as Machine;
+  const l = new Ledger(join(dir, 'v.sqlite'));
+  const open = () => new Supervisor(c, l, m, join(dir, 'state.json'));
+  open();
+  l.mark('recording', t);
+  l.mark('recording', t += HOUR);
+  const end = t;
+  signed = t + 8 * HOUR;
+  t = now;
+  open();
+  assert.deepEqual(l.spans(end, now).map((s) => [s.start, s.end, s.state, s.detail]), [[end, signed, 'off', null], [signed, now, 'closed', NOT_STARTED]]);
+  assert.equal(line(l, c, 'Starts by itself').ok, false);
+  assert.match(line(l, c, 'Starts by itself').text, /It opened 11 h after you signed in/);
+  // What version 0.8 wrote for the same gap.
+  l.db.exec('DELETE FROM spans WHERE state=\'closed\'');
+  l.db.prepare("UPDATE spans SET end=? WHERE state='off'").run(now);
+  l.mark('recording', now); l.mark('recording', t += 5 * MIN);
+  t += 10 * SEC;
+  open();
+  assert.deepEqual(l.spans(end, now).map((s) => [s.start, s.end, s.state]).sort(), [[end, signed, 'off'], [signed, now, 'closed']]);
   l.close();
 });

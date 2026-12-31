@@ -103,7 +103,7 @@ async function oldChat(raw: DatabaseSync, config: Config, from: number): Promise
   const known = new Set<string>();
   for (let at = from - config.rawDays * DAY; at < from; at += HOUR) {
     for (const r of rows.all(iso(at), iso(Math.min(at + HOUR, from))) as (Front & { text: string })[]) {
-      const [app, site] = [appName(r.app_name), siteOf(r.browser_url)];
+      const [app, site] = [appName(r.app_name, r.window_name), siteOf(r.browser_url)];
       if (!isChat(app, site) && !isAgent(app, (r.window_name ?? '').trim(), site, config.agentApps)) continue;
       for (const line of r.text.split(/\r?\n+/)) {
         if (read.has(line)) continue;
@@ -136,7 +136,7 @@ function screens(raw: DatabaseSync, from: number, to: number, config: Config, pr
     if (r.capture_trigger === 'idle') return;
     const t = parseStamp(r.timestamp);
     if (!Number.isFinite(t)) return;
-    const app = appName(r.app_name);
+    const app = appName(r.app_name, r.window_name);
     const title = (r.window_name ?? '').trim();
     const site = siteOf(r.browser_url);
     // Reading its own page back would let it repeat itself forever.
@@ -214,7 +214,7 @@ async function speech(raw: DatabaseSync, from: number, to: number, config: Confi
   const openAt = (t: number): string | null | false => {
     const f = front.get(iso(t), iso(t - 5 * MIN)) as Front | undefined;
     if (!f) return null;
-    const [app, title] = [appName(f.app_name), (f.window_name ?? '').trim()];
+    const [app, title] = [appName(f.app_name, f.window_name), (f.window_name ?? '').trim()];
     return isBlocked(config, `${app} ${f.app_name ?? ''}`, title, siteOf(f.browser_url)) ? false : scrub([app, title].filter(Boolean).join(', ')).slice(0, 100);
   };
   let rows = speechRows(raw, from, to).filter((r) => r.mic || onCall.some((t) => Math.abs(t - r.start) <= CALL_NEAR));

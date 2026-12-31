@@ -1,4 +1,5 @@
 import type { Block, Ledger, Span, State } from './ledger.ts';
+import { gameNames } from './games.ts';
 import { merge } from './ingest.ts';
 import { dayKey, dayRange, MIN } from './time.ts';
 
@@ -90,7 +91,8 @@ export function buildDay(ledger: Ledger, key: string, now: number) {
   }
   const all = [...segments, ...gaps].sort((a, b) => a.start - b.start);
 
-  const [apps, sites, projects] = [new Map(), new Map(), new Map()] as Map<string, number>[];
+  const [apps, sites, projects, games] = [new Map(), new Map(), new Map(), new Map()] as Map<string, number>[];
+  const known = gameNames(ledger);
   let active = 0;
   let away = 0;
   for (const b of blocks) {
@@ -98,6 +100,7 @@ export function buildDay(ledger: Ledger, key: string, now: number) {
     if (b.kind === 'away') { away += ms; continue; }
     active += ms;
     add(apps, b.app, ms);
+    if (known.has(b.app)) add(games, b.app, ms);
     add(sites, b.site, ms);
     add(projects, b.project, ms);
   }
@@ -106,7 +109,7 @@ export function buildDay(ledger: Ledger, key: string, now: number) {
     day: key, start: from, end: dayEnd, now: to, segments: all,
     totals: {
       active, away, missing: gaps.reduce((n, g) => n + g.end - g.start, 0), mic: spoken('mic'), pc: spoken('pc'),
-      apps: ranked(apps), sites: ranked(sites), projects: ranked(projects),
+      apps: ranked(apps), sites: ranked(sites), projects: ranked(projects), games: ranked(games),
     },
   };
 }
@@ -115,7 +118,7 @@ function explain(from: number, to: number, spans: Span[], since: number): Segmen
   const out: Segment[] = [];
   const push = (start: number, end: number, state: State | null, detail: string | null) => {
     if (end <= start) return;
-    const text = state ? REASONS[state] : 'Before Vitoz was set up';
+    const text = state === 'closed' && detail ? 'Vitoz was closed' : state ? REASONS[state] : 'Before Vitoz was set up';
     const why = state === 'recording' ? HIDDEN : detail;
     const last = out[out.length - 1];
     if (last && last.label === text && last.detail === why) last.end = end;
