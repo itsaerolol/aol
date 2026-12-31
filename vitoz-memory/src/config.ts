@@ -31,6 +31,11 @@ export type Config = {
   notes: NoteSettings;
   /** Lets Claude and other tools on this PC search the notes. What they read can leave the PC with them. */
   tools: boolean;
+  /** Opens the page to your own devices on Tailscale, with a key of their own. */
+  phone: boolean;
+  phoneKey: string;
+  /** Vitoz opened the port in Tailscale, so Vitoz closes it again. */
+  phoneOpen: boolean;
 };
 
 /** Fits an 8 GB card. The small one is for PCs with less. */
@@ -97,6 +102,9 @@ export function defaults(): Config {
     // Off until you ask for them. A wrong note is worse than none.
     notes: { on: false, at: '04:15', model: DEFAULT_MODEL },
     tools: false,
+    phone: false,
+    phoneKey: randomBytes(24).toString('base64url'),
+    phoneOpen: false,
   };
 }
 
@@ -193,7 +201,7 @@ export function applySettings(config: Config, input: any): string | null {
     if (isRemote(model) && !mayUse(model)) return 'That model may keep what it is sent. Pick another one.';
     next.notes = { on: !!on, at, model };
   }
-  for (const k of ['keepScreenshots', 'audio', 'music', 'tools'] as const) {
+  for (const k of ['keepScreenshots', 'audio', 'music', 'tools', 'phone'] as const) {
     if (k in (input ?? {})) next[k] = !!input[k];
   }
   Object.assign(config, next);

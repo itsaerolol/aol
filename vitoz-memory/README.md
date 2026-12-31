@@ -9,7 +9,9 @@ A private record of your day on your own PC. This folder holds steps 1 to 6 of t
 5. **Ask it things.** Search your days in plain words, on the page or from Claude.
 6. **Patterns.** What you tend to do and when, counted by code. Each one stays a guess until you agree.
 
-Nothing leaves the PC unless you turn on search for Claude, or pick an OpenRouter model. The AI runs in [Ollama](https://ollama.com) on the same PC.
+Games, music, talk and typing are counted by code too, with AI notes on or off.
+
+Nothing leaves the PC unless you turn on search for Claude, pick an OpenRouter model, or open the page on your phone. The AI runs in [Ollama](https://ollama.com) on the same PC.
 
 ## Set up on Windows
 
@@ -23,6 +25,20 @@ Run `Setup.cmd` again to update. To remove it, run this. Add `-DeleteData` to er
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\VitozMemory\app\windows\uninstall.ps1"
 ```
+
+## Games
+
+A game is found by what is installed: Steam, Epic Games and Xbox keep lists on the PC, and a few well known ones are built in. No AI, and nothing is sent. The game shows under its own name, also on days before it was found. Wrong or missing? Say so in the Games card on the You tab.
+
+## On your phone
+
+You need [Tailscale](https://tailscale.com) on the PC and the phone, signed in to the same account.
+
+1. Turn on **On your phone** in Settings and save.
+2. Open the address it shows, like `http://desk:3737`, on the phone.
+3. Press **Get a code** on the PC and type it on the phone. It works once, for five minutes.
+
+Vitoz still listens on this PC only. Tailscale carries the page to your own devices, encrypted, with `tailscale serve`. It never uses Funnel, and stays closed if Funnel is on for that port. The phone gets a key of its own. **Sign out phones** ends it.
 
 ## Notes
 
@@ -129,12 +145,15 @@ The You tab shows what you tend to do: when you work on a project, which day you
 npm test            all checks, with a stand in recorder and a stand in AI
 npm run try-notes   scores a real model on three made up days with an answer key. Add --download to get the model
 npm run try-media   scores it on made up pictures, sound, video and files
-node src/main.ts    status, health, pause [minutes], resume, guard, serve, mcp
+node src/main.ts    status, health, pause [minutes], resume, phone [off], guard, serve, mcp
 ```
 
 No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 
 - `src/recorder.ts` decides when to record, watches health, writes down reasons
+- `src/games.ts` finds installed games and gives them their real names
+- `src/count.ts` counts music, talk and typing for each day
+- `src/phone.ts` opens the page to your phone through Tailscale
 - `src/health.ts` measures if the recorder can be trusted
 - `src/ingest.ts` turns raw rows into blocks of time, one hour per transaction
 - `src/evidence.ts` turns a day into numbered records, without secrets or private windows

@@ -7,7 +7,8 @@ import type { DayHabits } from './habits.ts';
 import { alike, isTheirs, kindOf, wordsOf } from './notes.ts';
 import { type Choice, newSalt, type Refused, refuses, scramble, type Verdict, yourWords } from './review.ts';
 import { standOf } from './parts.ts';
-import { DAY, dayKey, SEC } from './time.ts';
+import { INSIDE } from './classify.ts';
+import { DAY, dayKey, MIN, SEC } from './time.ts';
 
 export type State =
   | 'recording' | 'locked' | 'starting' | 'restarting' | 'attention' | 'paused' | 'quiet' | 'asleep' | 'off' | 'closed';
@@ -77,6 +78,7 @@ export class Ledger {
     if (!columns.includes('verdict')) this.db.exec("ALTER TABLE notes ADD COLUMN verdict TEXT NOT NULL DEFAULT ''");
     if (!columns.includes('was')) this.db.exec('ALTER TABLE notes ADD COLUMN was TEXT');
     if (!columns.includes('before')) this.db.exec('ALTER TABLE notes ADD COLUMN before TEXT');
+    this.db.prepare(`UPDATE blocks SET site=NULL WHERE site IN (${INSIDE.map(() => '?').join()})`).run(...INSIDE);
     const has = (this.db.prepare('PRAGMA table_info(proofs)').all() as any[]).map((c) => c.name);
     for (const c of ['frame', 'clip', 'saw']) if (!has.includes(c)) this.db.exec(`ALTER TABLE proofs ADD COLUMN ${c} INTEGER`);
   }
@@ -123,6 +125,17 @@ export class Ledger {
   fill(state: State, now: number, detail: string | null) {
     const last = this.lastSpan();
     if (last && now - last.end > SEC) this.addSpan({ start: last.end, end: now, state, detail });
+  }
+
+  /** The PC was off only until you signed in. What came after is time that Vitoz missed, and it says so. */
+  splitOff(from: number, signedIn: number, to: number, detail: string) {
+    if (signedIn <= from || to - signedIn < 2 * MIN) return;
+    const s = this.db.prepare("SELECT id, start, end FROM spans WHERE state='off' AND start>=? AND start<? AND end>? AND end<=?").get(from - SEC, signedIn, signedIn, to + SEC) as any;
+    if (!s) return;
+    this.tx(() => {
+      this.db.prepare('UPDATE spans SET end=? WHERE id=?').run(signedIn, s.id);
+      this.addSpan({ start: signedIn, end: s.end, state: 'closed', detail });
+    });
   }
 
   spans(from: number, to: number): Span[] {

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Vitoz Memory</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main class="door">
+  <h1>Vitoz Memory</h1>
+  <p class="hint">Get a code on your PC. It is in Settings, under On your phone.</p>
+  <form id="door" class="card">
+    <label for="code">Code</label>
+    <input id="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" required>
+    <p id="wrong" class="wrong" role="alert"></p>
+    <button class="btn primary">Sign in</button>
+  </form>
+</main>
+<script type="module" src="/phone.js"></script>
+</body>
+</html>

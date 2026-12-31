@@ -1,4 +1,6 @@
+import { maybeGames, played, sayGame } from './games.ts';
 import { about } from './habits.ts';
+import type { Phone } from './phone.ts';
 import { SUGGESTED } from './openrouter.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFileSync, statfsSync } from 'node:fs';
@@ -32,7 +34,7 @@ const HEADERS = {
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean; rawLeft?: boolean };
+export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; phone: Phone; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean; rawLeft?: boolean };
 
 function status(app: App) {
   const { supervisor: s, config, ledger } = app;
@@ -48,11 +50,11 @@ function status(app: App) {
   } catch { /* the folder is made on first record */ }
   return {
     state: s.state, detail: s.detail, pause: s.pause, warnings, free, now: app.now(), ingested: Number(ledger.get('ingested')) || null,
-    recorder: RECORDER_VERSION, pid: process.pid, retention: s.retentionOk, audio: s.audioStatus,
+    recorder: RECORDER_VERSION, pid: process.pid, retention: s.retentionOk, audio: s.audioStatus, phone: app.phone.view(),
     settings: {
       quiet: config.quiet, blockedSites: config.blockedSites, blockedWindows: config.blockedWindows,
       projectRoots: config.projectRoots, projects: config.projects, agentApps: config.agentApps, keepScreenshots: config.keepScreenshots,
-      audio: config.audio, music: config.music, tools: config.tools, command: `node "${join(import.meta.dirname, 'main.ts')}" mcp`, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
+      audio: config.audio, music: config.music, tools: config.tools, phone: config.phone, command: `node "${join(import.meta.dirname, 'main.ts')}" mcp`, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
     },
   };
 }
@@ -66,7 +68,10 @@ async function body(req: IncomingMessage): Promise<any> {
   return text ? JSON.parse(text) : {};
 }
 
-/** Only this PC, only with the key, and never on behalf of another site. */
+/** What a phone may load before it is signed in. */
+const DOOR: Record<string, [string, string]> = { '/': ['phone.html', 'text/html; charset=utf-8'], '/phone.js': ['phone.js', 'text/javascript; charset=utf-8'], '/app.css': FILES['/app.css'] };
+
+/** This PC with its key, or your own phone with one of its own. Never on behalf of another site. */
 export function createApp(app: App): Server {
   return createServer(async (req, res) => {
     const send = (code: number, data: unknown, type = 'application/json') => {
@@ -77,18 +82,33 @@ export function createApp(app: App): Server {
       const { port } = app.config;
       const hosts = [`127.0.0.1:${port}`, `localhost:${port}`, `vitoz.localhost:${port}`];
       const host = (req.headers.host ?? '').toLowerCase();
-      if (!hosts.includes(host)) return send(403, { error: 'Wrong address.' });
+      const remote = app.phone?.hosts.includes(host) ?? false;
+      if (!hosts.includes(host) && !remote) return send(403, { error: 'Wrong address.' });
       const url = new URL(req.url ?? '/', `http://${host}`);
       if (url.pathname === '/ping') return send(200, { app: 'vitoz-memory' });
 
       const given = url.searchParams.get('k');
-      if (req.method === 'GET' && url.pathname === '/' && given && same(given, app.config.key)) {
+      if (req.method === 'GET' && url.pathname === '/' && !remote && given && same(given, app.config.key)) {
         res.writeHead(303, { ...HEADERS, location: '/', 'set-cookie': `vitoz=${app.config.key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
         return res.end();
       }
       const cookie = /(?:^|;\s*)vitoz=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '';
       const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
-      if (!same(cookie, app.config.key) && !same(bearer, app.config.key)) {
+      const own = req.headers.origin ? req.headers.origin === `http://${host}` : !remote && (!!bearer || req.headers['sec-fetch-site'] === 'same-origin');
+      const json = /^application\/json/.test(req.headers['content-type'] ?? '');
+      if (remote) {
+        const phone = /(?:^|;\s*)vitoz_phone=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '';
+        if (!app.phone.allowed(phone)) {
+          const door = req.method === 'GET' ? DOOR[url.pathname] : undefined;
+          if (door) return send(200, readFileSync(join(WEB, door[0])), door[1]);
+          if (req.method !== 'POST' || url.pathname !== '/api/phone/in') return send(401, { error: 'Sign in again.' });
+          if (!own || !json) return send(403, { error: 'Wrong site.' });
+          const r = app.phone.enter((await body(req).catch(() => ({})))?.code);
+          if ('error' in r) return send(403, r);
+          res.setHeader('set-cookie', `vitoz_phone=${r.key}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000`);
+          return send(200, {});
+        }
+      } else if (!same(cookie, app.config.key) && !same(bearer, app.config.key)) {
         return send(401, 'Open Vitoz Memory from your Start menu.', 'text/plain; charset=utf-8');
       }
 
@@ -116,16 +136,16 @@ export function createApp(app: App): Server {
         if (url.pathname === '/api/about') {
           const now = app.now();
           return send(200, {
-            ...about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now)),
+            ...about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now), played(app.ledger, now - 30 * DAY, now)),
+            maybe: maybeGames(app.ledger, now - 30 * DAY, now), notesOn: app.config.notes.on,
             ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'), reviews: app.ledger.reviews(), patterns: shown(app.ledger, now),
           });
         }
         return send(404, { error: 'Not found.' });
       }
       if (req.method !== 'POST') return send(405, { error: 'Not allowed.' });
-      const own = req.headers.origin ? req.headers.origin === `http://${host}` : !!bearer || req.headers['sec-fetch-site'] === 'same-origin';
       if (!own) return send(403, { error: 'Wrong site.' });
-      if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return send(415, { error: 'JSON only.' });
+      if (!json) return send(415, { error: 'JSON only.' });
       let input: any;
       try { input = await body(req); } catch { return send(400, { error: 'That could not be read.' }); }
 
@@ -166,6 +186,20 @@ export function createApp(app: App): Server {
         app.ledger.sayPattern(String(input.key), p?.text ?? '', verdict);
         return send(200, {});
       }
+      if (url.pathname === '/api/game') {
+        const yes = { yes: true, no: false, back: null }[String(input.do)];
+        if (yes === undefined || typeof input.name !== 'string' || !input.name.trim() || input.name.length > 200) return send(400, { error: 'That is not something a game can do.' });
+        return send(200, { was: sayGame(app.ledger, input.name, yes) });
+      }
+      // Only this PC lets phones in or out.
+      if (url.pathname.startsWith('/api/phone/')) {
+        if (remote) return send(403, { error: 'Do this on your PC.' });
+        if (url.pathname === '/api/phone/code') {
+          const c = app.phone.newCode();
+          return c ? send(200, c) : send(409, { error: 'Tailscale is not ready yet.' });
+        }
+        if (url.pathname === '/api/phone/out') { app.phone.forget(); return send(200, {}); }
+      }
       if (url.pathname === '/api/notes/stop') {
         app.writer.stop();
         return send(200, {});
@@ -177,11 +211,14 @@ export function createApp(app: App): Server {
       if (url.pathname === '/api/settings') {
         const watched = () => JSON.stringify([app.config.blockedSites, app.config.blockedWindows, app.config.audio]);
         const before = watched();
+        const phone = app.config.phone;
+        if (remote) delete input.phone;
         const error = applySettings(app.config, input);
         if (error) return send(400, { error });
         saveConfig(app.config);
         if (watched() !== before) app.supervisor.restart();
         app.onSettings?.();
+        if (app.config.phone !== phone) await app.phone.sync();
         return send(200, status(app));
       }
       return send(404, { error: 'Not found.' });

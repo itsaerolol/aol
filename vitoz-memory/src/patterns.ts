@@ -1,4 +1,5 @@
 import type { Ledger } from './ledger.ts';
+import { played } from './games.ts';
 import { allPlays } from './habits.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from './time.ts';
 
@@ -84,10 +85,9 @@ export function patterns(ledger: Ledger, now: number): Pattern[] {
     if (p.artist) { if (!artists.has(p.artist)) artists.set(p.artist, new Map()); count(artists.get(p.artist)!, p); }
   }
   const games = new Map<string, Use>();
-  for (const d of habits) for (const g of d.games) {
+  for (const g of played(ledger, from, to)) {
     if (!games.has(g.name)) games.set(g.name, new Map());
-    // Only the total and the ends are kept, so the time counts where the game began.
-    count(games.get(g.name)!, { start: g.from, end: g.from + Math.min(g.ms, HOUR) });
+    count(games.get(g.name)!, g);
   }
 
   const out: Pattern[] = [];

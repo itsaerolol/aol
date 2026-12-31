@@ -14,13 +14,26 @@ const NAMES: Record<string, string> = {
   systemsettings: 'Settings', acrobat: 'Acrobat', unity: 'Unity', unrealeditor: 'Unreal Editor',
 };
 
-export function appName(raw: string | null): string {
+/** Names that are apps for sure, by their file name or the name shown. */
+export const plainName = new Set([...Object.values(NAMES), 'Unknown app']);
+export const KNOWN = (exe: string) => exe in NAMES;
+
+let game: (exe: string, title: string) => string | null = () => null;
+/** The games on this PC, so that a game shows under its own name and not the name of its file. */
+export const useGames = (find: typeof game) => { game = find; };
+
+export function appName(raw: string | null, title: string | null = ''): string {
   const base = (raw ?? '').trim().replace(/\.exe$/i, '');
   if (!base) return 'Unknown app';
   const known = NAMES[base.toLowerCase()];
   if (known) return known;
+  const played = game(base.toLowerCase(), title ?? '');
+  if (played) return played;
   return base === base.toLowerCase() ? base.charAt(0).toUpperCase() + base.slice(1) : base;
 }
+
+/** Pages that apps show inside themselves. Nobody visits these. */
+export const INSIDE = ['steamloopback.host', 'xpui.app.spotify.com'];
 
 export function siteOf(url: string | null): string | null {
   if (!url) return null;
@@ -28,6 +41,7 @@ export function siteOf(url: string | null): string | null {
     const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[^/]+:\d+/.test(url) ? url : `https://${url}`);
     if (!/^https?:$/.test(u.protocol) || !u.hostname) return null;
     const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    if (INSIDE.includes(host)) return null;
     return ['localhost', '127.0.0.1', '[::1]'].includes(host) && u.port ? `${host}:${u.port}` : host;
   } catch {
     return null;

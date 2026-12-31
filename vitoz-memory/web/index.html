@@ -61,6 +61,7 @@
       <div class="side">
         <section class="card"><div class="card-head"><h2>Projects</h2></div><div id="projects"></div></section>
         <section class="card"><div class="card-head"><h2>Apps</h2></div><div id="apps"></div></section>
+        <section class="card" id="games-card" hidden><div class="card-head"><h2>Games</h2></div><div id="games"></div></section>
         <section class="card"><div class="card-head"><h2>Sites</h2></div><div id="sites"></div></section>
       </div>
     </div>
@@ -101,6 +102,10 @@
       <section class="card rows">
         <label class="row"><span><b>Let Claude search your memory</b><small>Claude and other tools on this PC can ask about your notes, your time and your songs. What they read can leave the PC with them. They get no quotes, pictures, sound or window titles, and they can't change anything.</small></span><input type="checkbox" class="switch" name="tools"></label>
         <div class="field" id="connect" hidden><b>Connect Claude Code</b><small>Run this once in a terminal.</small><div class="command"><code id="command"></code><button type="button" id="copy" class="btn">Copy</button></div></div>
+      </section>
+      <section class="card rows" id="phone-card">
+        <label class="row"><span><b>On your phone</b><small>Opens this page on your own devices through Tailscale, never on the open internet. Each phone signs in once with a code from here.</small></span><input type="checkbox" class="switch" name="phone"></label>
+        <div class="field" id="phone-box" hidden><small id="phone-text"></small><div class="command" id="phone-link" hidden><code id="phone-url"></code></div><p class="code" id="phone-code" aria-live="polite" hidden></p><div class="phone-tools" id="phone-tools"><button type="button" id="phone-get" class="btn">Get a code</button><button type="button" id="phone-out" class="btn">Sign out phones</button></div></div>
       </section>
       <section class="card">
         <div class="card-head"><h2>Projects</h2><button type="button" id="add-project" class="btn">Add project</button></div>
