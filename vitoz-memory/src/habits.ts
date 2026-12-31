@@ -62,13 +62,15 @@ export type DayHabits = { day: string; games: { name: string; ms: number; from: 
 export const keep = (day: string, h: Habits, played: Span[]): DayHabits => ({ day, games: played.map(({ name, ms, from, to }) => ({ name, ms, from, to })),
   words: h.talk.words, ms: h.talk.ms, talk: h.talk.hours, phrases: h.talk.phrases, typing: h.typing.hours, songs: h.plays });
 
-export type About = { days: number; music: { artists: { name: string; plays: number; ms: number }[]; songs: { name: string; plays: number }[]; hours: number[]; ms: number };
+export type About = { days: number; music: { artists: { name: string; plays: number; ms: number }[]; songs: { name: string; plays: number }[]; hours: number[]; ms: number; skips: number };
   games: { name: string; ms: number; days: number; last: number }[]; talk: { pace: number; words: number; hours: number[]; phrases: { text: string; count: number }[] }; typing: { hours: number[] } };
 /** Adds up the last weeks. */
-export function about(days: DayHabits[], heard: { start: number; end: number; song: string; artist: string }[]): About {
-  // Windows' own list is better. Titles from the screen only fill the days it does not cover.
-  const covered = new Set(heard.map((p) => dayKey(p.start)));
-  const plays = [...heard, ...days.filter((d) => !covered.has(d.day)).flatMap((d) => d.songs.map((s) => { const m = /^(.+?) [-–] (.+)$/.exec(s.song); return { start: s.start, end: s.end, artist: m?.[1] ?? '', song: m?.[2] ?? s.song }; }))];
+export function about(days: DayHabits[], heard: { start: number; end: number; song: string; artist: string; ms_played?: number | null; skipped?: number | null }[]): About {
+  // Clean plays win. Titles from the screen only fill the days those plays do not cover.
+  const clean = heard.map((p) => ({ start: Number(p.start), end: Number(p.end), song: String(p.song ?? ''), artist: String(p.artist ?? ''), ms: Number(p.ms_played) || Math.max(0, Number(p.end) - Number(p.start)), skipped: !!p.skipped }))
+    .filter((p) => p.song && Number.isFinite(p.start) && Number.isFinite(p.end));
+  const covered = new Set(clean.map((p) => dayKey(p.start)));
+  const plays = [...clean, ...days.filter((d) => !covered.has(d.day)).flatMap((d) => (d.songs ?? []).map((s) => { const m = /^(.+?) [-–] (.+)$/.exec(s.song); return { start: s.start, end: s.end, artist: m?.[1] ?? '', song: m?.[2] ?? s.song, ms: Math.max(0, s.end - s.start), skipped: false }; }))];
   const add = <T extends object>(map: Map<string, T>, k: string, first: T, more: (x: T) => void) => { if (!map.has(k)) map.set(k, first); more(map.get(k)!); };
   const artists = new Map<string, { name: string; plays: number; ms: number }>();
   const songs = new Map<string, { name: string; plays: number }>();
@@ -76,23 +78,26 @@ export function about(days: DayHabits[], heard: { start: number; end: number; so
   const phrases = new Map<string, { text: string; count: number }>();
   const none = () => Array(24).fill(0) as number[];
   const hours = none();
+  let skips = 0;
   for (const p of plays) {
-    const ms = p.end - p.start;
-    hours[new Date(p.start).getHours()] += ms;
+    const ms = p.ms;
+    const hour = new Date(p.start).getHours();
+    if (hour >= 0 && hour < 24) hours[hour] += ms;
+    if (p.skipped) skips++;
     if (p.artist) add(artists, p.artist.toLowerCase(), { name: p.artist, plays: 0, ms: 0 }, (x) => { x.plays++; x.ms += ms; });
     const name = [p.song, p.artist && `by ${p.artist}`].filter(Boolean).join(' ');
     add(songs, name.toLowerCase(), { name, plays: 0 }, (x) => { x.plays++; });
   }
   for (const d of days) {
-    for (const g of d.games) add(played, g.name, { name: g.name, ms: 0, days: 0, last: 0 }, (x) => { x.ms += g.ms; x.days++; x.last = Math.max(x.last, g.to); });
-    for (const p of d.phrases) add(phrases, p.text, { text: p.text, count: 0 }, (x) => { x.count += p.count; });
+    for (const g of d.games ?? []) add(played, g.name, { name: g.name, ms: 0, days: 0, last: 0 }, (x) => { x.ms += g.ms; x.days++; x.last = Math.max(x.last, g.to); });
+    for (const p of d.phrases ?? []) add(phrases, p.text, { text: p.text, count: 0 }, (x) => { x.count += p.count; });
   }
-  const sum = (lists: number[][]) => lists.reduce((a, l) => a.map((n, i) => n + (l[i] ?? 0)), none());
-  const words = days.reduce((n, d) => n + d.words, 0);
-  const ms = days.reduce((n, d) => n + d.ms, 0);
+  const sum = (lists: (number[] | undefined)[]) => lists.reduce((a, l) => a.map((n, i) => n + (l?.[i] ?? 0)), none());
+  const words = days.reduce((n, d) => n + (d.words ?? 0), 0);
+  const ms = days.reduce((n, d) => n + (d.ms ?? 0), 0);
   return {
     days: new Set([...days.map((d) => d.day), ...covered]).size,
-    music: { artists: [...artists.values()].sort((a, b) => b.ms - a.ms).slice(0, 8), songs: [...songs.values()].sort((a, b) => b.plays - a.plays).slice(0, 8), hours, ms: plays.reduce((n, p) => n + p.end - p.start, 0) },
+    music: { artists: [...artists.values()].sort((a, b) => b.ms - a.ms).slice(0, 8), songs: [...songs.values()].sort((a, b) => b.plays - a.plays).slice(0, 8), hours, ms: plays.reduce((n, p) => n + p.ms, 0), skips },
     games: [...played.values()].sort((a, b) => b.ms - a.ms).slice(0, 8),
     talk: { pace: ms ? Math.round(words / (ms / MIN)) : 0, words, hours: sum(days.map((d) => d.talk)), phrases: [...phrases.values()].sort((a, b) => b.count - a.count).slice(0, 8) },
     typing: { hours: sum(days.map((d) => d.typing)) },

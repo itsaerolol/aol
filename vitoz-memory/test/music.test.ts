@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Ledger } from '../src/ledger.ts';
 import { importHistory, parseSpotifyHistory, parseTakeout } from '../src/import.ts';
 import { NowPlaying } from '../src/nowplaying.ts';
-import { createApp } from '../src/server.ts';
+import { aboutPayload, createApp } from '../src/server.ts';
 import { authorizeUrl, pkce, redirectUri, SCOPES, Spotify } from '../src/spotify.ts';
 import { EVERY, naturalEnd, serviceOf, Sessions, skipAt } from '../src/session.ts';
 import { testConfig, temp } from './helpers.ts';
@@ -142,6 +142,31 @@ test('old play rows stay when the music columns are added', () => {
   ledger.close();
 });
 
+test('You payload builds from a DB that already has the new music tables', () => {
+  const ledger = new Ledger(':memory:');
+  const now = Date.now();
+  ledger.db.prepare('INSERT INTO plays(start,end,song,artist,app,source,service,ms_played,skipped) VALUES(?,?,?,?,?,?,?,?,?)')
+    .run(now - 120_000, now - 60_000, 'Slow Rain', 'The Paper Owls', 'Spotify', 'session', 'spotify', 60_000, 1);
+  ledger.saveHabits('2026-12-01', { day: '2026-12-01', games: [], words: 10, ms: 1000, talk: Array(24).fill(0), phrases: [], typing: Array(24).fill(0), songs: [] });
+  ledger.savePlaylist({ id: 'spotify:night', service: 'spotify', name: 'Night', owner: null, snapshot: null, synced: now }, [
+    { playlist: 'spotify:night', pos: 0, track_id: 'spotify:track:abc', song: 'Slow Rain', artist: 'The Paper Owls', album: 'Night', duration_ms: 180_000, genres: null },
+  ]);
+  ledger.saveLiked([{ service: 'spotify', track_id: 'spotify:track:abc', song: 'Slow Rain', artist: 'The Paper Owls', album: 'Night', duration_ms: 180_000, added: now, genres: null }]);
+  ledger.saveTops([{ span: 'short_term', kind: 'track', rank: 1, item_id: 'spotify:track:abc', name: 'Slow Rain', artist: 'The Paper Owls', genres: null, synced: now }]);
+  const payload = aboutPayload({ ledger, now: () => now, spotify: { status: () => ({ clientId: true, connected: true, problem: null, lastSync: now, redirect: '', missing: [] }) } as any });
+  assert.equal(payload.music.songs[0].name, 'Slow Rain by The Paper Owls');
+  assert.equal(payload.music.skips, 1);
+  assert.equal(payload.library.playlists[0].name, 'Night');
+  assert.equal(payload.library.liked, 1);
+  assert.equal(payload.library.tops[0].name, 'Slow Rain');
+  assert.doesNotThrow(() => JSON.stringify(payload));
+  ledger.library = () => { throw new Error('library failed'); };
+  const partial = aboutPayload({ ledger, now: () => now, spotify: { status: () => { throw new Error('spotify failed'); } } as any });
+  assert.equal(partial.music.songs[0].name, 'Slow Rain by The Paper Owls');
+  assert.deepEqual(partial.library.playlists, []);
+  ledger.close();
+});
+
 test('Spotify login uses PKCE, a loopback redirect, and no client secret', () => {
   const { challenge, state } = pkce();
   const url = new URL(authorizeUrl('abcd1234abcd1234abcd1234abcd1234', 3737, challenge, state));
@@ -198,8 +223,44 @@ test('Spotify callback on 127.0.0.1 finishes login started from vitoz.localhost'
       req.end();
     });
     assert.equal(done.code, 303);
-    assert.equal(done.location, `http://vitoz.localhost:${port}/?spotify=ok`);
+    const back = new URL(done.location);
+    assert.equal(back.origin, `http://vitoz.localhost:${port}`);
+    assert.equal(back.searchParams.get('spotify'), 'ok');
+    assert.ok(back.searchParams.get('open'));
+    assert.equal(back.searchParams.get('k'), null);
+    assert.doesNotMatch(done.location, new RegExp(config.key));
     assert.equal(spotify.connected, true);
+    const opened = await new Promise<{ code: number; location: string; cookie: string }>((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path: `${back.pathname}${back.search}`, headers: { host: `vitoz.localhost:${port}` } }, (res) => {
+        res.resume();
+        resolve({ code: res.statusCode!, location: String(res.headers.location ?? ''), cookie: String(res.headers['set-cookie'] ?? '') });
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(opened.code, 303);
+    assert.equal(opened.location, '/?spotify=ok');
+    assert.match(opened.cookie, /vitoz=/);
+    const page = await new Promise<{ code: number }>((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path: '/?spotify=ok', headers: { host: `vitoz.localhost:${port}`, cookie: `vitoz=${config.key}` } }, (res) => {
+        res.resume();
+        resolve({ code: res.statusCode! });
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(page.code, 200);
+    const bare = await new Promise<{ code: number; text: string }>((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path: '/', headers: { host: `127.0.0.1:${port}` } }, async (res) => {
+        let text = '';
+        for await (const c of res) text += c;
+        resolve({ code: res.statusCode!, text });
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(bare.code, 401);
+    assert.match(bare.text, /Start menu/);
     const again = await new Promise<{ location: string }>((resolve, reject) => {
       const req = request({ host: '127.0.0.1', port, path: `/spotify/callback?code=abc&state=${state}`, headers: { host: `127.0.0.1:${port}` } }, (res) => {
         res.resume();
@@ -210,6 +271,7 @@ test('Spotify callback on 127.0.0.1 finishes login started from vitoz.localhost'
     });
     assert.match(again.location, /spotify=err/);
     assert.match(again.location, /vitoz\.localhost/);
+    assert.doesNotMatch(again.location, new RegExp(config.key));
   } finally {
     globalThis.fetch = realFetch;
     server.close();

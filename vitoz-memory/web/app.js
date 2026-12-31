@@ -253,7 +253,12 @@ function rank(list, name, more) {
 }
 let drawnYou = '';
 async function loadYou() {
-  const a = await api('/api/about');
+  let a;
+  try { a = await api('/api/about'); }
+  catch (e) {
+    $('you-hint').textContent = e.message;
+    return;
+  }
   const same = JSON.stringify(a);
   if (same === drawnYou) return;
   drawnYou = same;
@@ -262,23 +267,27 @@ async function loadYou() {
   const sub = (t) => el('h3', '', t);
   const none = (t) => el('p', 'empty', t);
   const cards = [];
-  const m = a.music;
-  cards.push(card('Music', ...(m.songs.length ? [
-    sub('When you listen'), clockBars(m.hours, (n) => (n ? long(n) : 'nothing')),
-    ...(m.artists.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
+  const add = (build) => { try { const c = build(); if (c) cards.push(c); } catch { cards.push(card('Could not show this', none('The rest of the page is still here.'))); } };
+  const m = a.music ?? { songs: [], artists: [], hours: Array(24).fill(0), skips: 0 };
+  add(() => card('Music', ...((m.songs ?? []).length ? [
+    sub('When you listen'), clockBars(m.hours ?? Array(24).fill(0), (n) => (n ? long(n) : 'nothing')),
+    ...(m.artists?.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
     sub('Songs'), rank(m.songs, (x) => x.name, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)),
-    ...(a.library?.playlists?.length ? [sub('Playlists'), rank(a.library.playlists.slice(0, 8), (x) => x.name, (x) => x.service)] : []),
+    ...(m.skips ? [el('p', 'soft', m.skips === 1 ? '1 skip.' : `${m.skips} skips.`)] : []),
+    ...(a.library?.playlists?.length ? [sub('Playlists'), rank(a.library.playlists.slice(0, 8), (x) => x.name, (x) => x.service || '')] : []),
   ] : [none('No music seen yet.')])));
-  cards.push(card('Games', a.games.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
-  cards.push(card('How you talk', ...(a.talk.words ? [
-    el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours, (n) => (n === 1 ? '1 word' : `${n} words`)),
-    ...(a.talk.phrases.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
+  add(() => card('Games', a.games?.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
+  add(() => card('How you talk', ...(a.talk?.words ? [
+    el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours ?? Array(24).fill(0), (n) => (n === 1 ? '1 word' : `${n} words`)),
+    ...(a.talk.phrases?.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
   ] : [none('No speech counted yet.')])));
-  cards.push(card('When you type', a.typing.hours.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
-  if (a.facts.length) cards.push(card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))));
-  const by = new Map();
-  for (const x of [...a.ongoing].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
-  if (by.size) cards.splice(1, 0, card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])));
+  add(() => card('When you type', a.typing?.hours?.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
+  add(() => a.facts?.length ? card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))) : null);
+  add(() => {
+    const by = new Map();
+    for (const x of [...(a.ongoing ?? [])].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
+    return by.size ? card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])) : null;
+  });
   $('you').replaceChildren(...cards);
 }
 

@@ -381,7 +381,7 @@ export class Ledger {
   library() {
     return {
       playlists: this.db.prepare('SELECT id,service,name,owner,synced FROM playlists ORDER BY name').all(),
-      liked: (this.db.prepare('SELECT COUNT(*) AS n FROM liked').get() as any).n as number,
+      liked: Number((this.db.prepare('SELECT COUNT(*) AS n FROM liked').get() as any).n) || 0,
       tops: this.db.prepare('SELECT span,kind,rank,name,artist,genres FROM tops ORDER BY kind, span, rank').all(),
     };
   }
@@ -392,7 +392,9 @@ export class Ledger {
   }
 
   habits(from: string, to: string): DayHabits[] {
-    return (this.db.prepare('SELECT data FROM habits WHERE day>=? AND day<=? ORDER BY day').all(from, to) as any[]).map((r) => JSON.parse(r.data));
+    return (this.db.prepare('SELECT data FROM habits WHERE day>=? AND day<=? ORDER BY day').all(from, to) as any[]).flatMap((r) => {
+      try { return [JSON.parse(r.data)]; } catch { return []; }
+    });
   }
 
   /** Window titles can hold private words, so they leave with the raw data. */
