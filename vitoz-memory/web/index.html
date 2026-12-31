@@ -34,80 +34,102 @@
   <div id="notes" class="notes" aria-live="polite"></div>
 
   <section id="view-day" role="tabpanel" aria-labelledby="tab-day">
-    <div class="day-head">
-      <button id="prev" class="btn icon" aria-label="Day before"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <h1 id="day-title"></h1>
-      <button id="next" class="btn icon" aria-label="Day after"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="page-head day-head">
+      <div class="day-nav">
+        <button id="prev" class="btn icon" aria-label="Day before"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h1 id="day-title"></h1>
+        <button id="next" class="btn icon" aria-label="Day after"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
       <button id="today" class="btn" hidden>Today</button>
     </div>
     <div id="stats" class="stats"></div>
     <section class="card" id="ai" aria-labelledby="ai-title" hidden>
-      <div class="card-head"><h2 id="ai-title">Notes</h2><div id="ai-tools" class="ai-tools"></div></div>
+      <div class="card-head"><div><h2 id="ai-title">Notes</h2><p class="card-sub">What stood out, with proof</p></div><div id="ai-tools" class="ai-tools"></div></div>
       <div id="ai-body" aria-live="polite"></div>
     </section>
     <section class="card" id="songs-card" aria-labelledby="songs-title" hidden>
-      <div class="card-head"><h2 id="songs-title">Music</h2><span id="songs-sum" class="soft"></span></div>
+      <div class="card-head"><div><h2 id="songs-title">Music</h2><p class="card-sub" id="songs-sum"></p></div></div>
       <ol id="songs" class="songs"></ol>
       <button type="button" id="songs-more" class="more" hidden></button>
     </section>
     <section class="card">
-      <div class="card-head"><h2>Timeline</h2><div id="legend" class="legend"></div></div>
+      <div class="card-head"><div><h2>Timeline</h2><p class="card-sub">Where the day went</p></div><div id="legend" class="legend"></div></div>
       <div id="strip" class="strip"></div>
       <div id="ticks" class="ticks" aria-hidden="true"></div>
     </section>
     <div class="cols">
-      <section class="card"><div class="card-head"><h2>Your day</h2></div><ol id="list" class="list"></ol></section>
+      <section class="card"><div class="card-head"><div><h2>Your day</h2><p class="card-sub">Stretches of work, away, and gaps</p></div></div><ol id="list" class="list"></ol></section>
       <div class="side">
-        <section class="card"><div class="card-head"><h2>Projects</h2></div><div id="projects"></div></section>
-        <section class="card"><div class="card-head"><h2>Apps</h2></div><div id="apps"></div></section>
-        <section class="card"><div class="card-head"><h2>Sites</h2></div><div id="sites"></div></section>
+        <section class="card"><div class="card-head"><div><h2>Projects</h2><p class="card-sub">Share of active time</p></div></div><div id="projects"></div></section>
+        <section class="card"><div class="card-head"><div><h2>Apps</h2><p class="card-sub">Share of active time</p></div></div><div id="apps"></div></section>
+        <section class="card"><div class="card-head"><div><h2>Sites</h2><p class="card-sub">Share of active time</p></div></div><div id="sites"></div></section>
       </div>
     </div>
   </section>
 
   <section id="view-you" role="tabpanel" aria-labelledby="tab-you" hidden>
-    <h1>You</h1>
-    <p class="hint" id="you-hint"></p>
-    <div id="you" class="you"></div>
+    <div class="page-head">
+      <div>
+        <h1>You</h1>
+        <p class="hint" id="you-hint"></p>
+      </div>
+      <div class="range" id="you-range" role="group" aria-label="Time range">
+        <button type="button" data-days="7" aria-pressed="false">7 days</button>
+        <button type="button" data-days="30" aria-pressed="true">30 days</button>
+      </div>
+    </div>
+    <div id="you-kpis" class="stats you-kpis"></div>
+    <div id="you" class="you-grid"></div>
   </section>
 
   <section id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-    <h1>Settings</h1>
+    <div class="page-head">
+      <div>
+        <h1>Settings</h1>
+        <p class="hint">Everything stays on this PC. Save when you are done.</p>
+      </div>
+    </div>
     <form id="form" autocomplete="off">
-      <section class="card rows">
-        <label class="row"><span><b>Quiet hours</b><small>Nothing is recorded between these times.</small></span><input type="checkbox" class="switch" name="quietOn"></label>
-        <div class="row" id="quiet-times"><span>From</span><span class="times"><input type="time" name="quietFrom" aria-label="Quiet hours start"><span>to</span><input type="time" name="quietTo" aria-label="Quiet hours end"></span></div>
-        <label class="row"><span><b>Remember music</b><small>Spotify and YouTube Music, as Windows reports them: start, pause, skip, and the window in front. Not while paused or in quiet hours.</small></span><input type="checkbox" class="switch" name="music"></label>
-        <label class="row"><span><b>Record sound</b><small>Your mic and what plays on the PC, turned into text here.</small></span><input type="checkbox" class="switch" name="audio"></label>
-        <label class="row"><span><b>Keep screenshots</b><small>Off deletes each picture after a minute. A picture can catch a private window on another monitor.</small></span><input type="checkbox" class="switch" name="keepScreenshots"></label>
-      </section>
-      <section class="card" id="music-setup">
-        <div class="card-head"><h2>Spotify and history</h2></div>
-        <p class="hint">Live plays come from Windows. Spotify playlists, liked songs and top lists come from your own Spotify app. Old history comes from the exports you download. Nothing is sent anywhere else.</p>
-        <label class="field"><b>Spotify client ID</b><small>From the Spotify developer dashboard. Redirect URI: <span id="spotify-redirect">http://127.0.0.1:3737/spotify/callback</span></small><input name="spotifyClientId" spellcheck="false" autocomplete="off"></label>
-        <p class="hint" id="spotify-state"></p>
-        <div class="row"><button type="button" id="spotify-login" class="btn">Connect Spotify</button><button type="button" id="spotify-sync" class="btn">Sync now</button><button type="button" id="spotify-off" class="btn">Disconnect</button></div>
-        <label class="field"><b>Import history</b><small>Folder, zip, or JSON from Spotify Extended streaming history or Google Takeout YouTube Music.</small><input name="importPath" spellcheck="false"></label>
-        <div class="row"><button type="button" id="import-history" class="btn">Import</button></div>
-        <p class="hint" id="import-state"></p>
-      </section>
-      <section class="card rows">
-        <label class="row"><span><b>Write notes</b><small>An AI reads your day and writes a few short notes. It runs on this PC unless you pick an OpenRouter model.</small></span><input type="checkbox" class="switch" name="notesOn"></label>
-        <label class="row" data-notes><span><b>Start at</b><small>It runs while you are away. If the PC was off, it catches up later.</small></span><input type="time" name="notesAt"></label>
-        <label class="row" data-notes><span><b>AI model</b><small id="model-hint"></small></span><select name="notesModel"></select></label>
-        <label class="field" data-notes><b>Where your AI agents write</b><small>One app or window title per line. Work done there is noted as theirs. Claude, ChatGPT, Codex and apps ending in Bot are known already.</small><textarea name="agentApps" rows="2" spellcheck="false"></textarea></label>
-      </section>
-      <section class="card">
-        <div class="card-head"><h2>Projects</h2><button type="button" id="add-project" class="btn">Add project</button></div>
-        <p class="hint">Folder names are matched for you. Add a project to match your own words too.</p>
-        <div id="project-rows"></div>
-        <label class="field"><b>Project folders</b><small>One per line. Every folder inside counts as a project.</small><textarea name="projectRoots" rows="2" spellcheck="false"></textarea></label>
-      </section>
-      <section class="card">
-        <div class="card-head"><h2>Never record</h2></div>
-        <label class="field"><b>Sites</b><small>One per line. Everything under a site is covered.</small><textarea name="blockedSites" rows="8" spellcheck="false"></textarea></label>
-        <label class="field"><b>Apps and window titles</b><small>One per line. Any window with these words is skipped.</small><textarea name="blockedWindows" rows="8" spellcheck="false"></textarea></label>
-      </section>
+      <div class="settings-grid">
+        <section class="card rows">
+          <div class="card-head"><div><h2>Recording</h2><p class="card-sub">When and what is saved</p></div></div>
+          <label class="row"><span><b>Quiet hours</b><small>Nothing is recorded between these times.</small></span><input type="checkbox" class="switch" name="quietOn"></label>
+          <div class="row" id="quiet-times"><span>From</span><span class="times"><input type="time" name="quietFrom" aria-label="Quiet hours start"><span>to</span><input type="time" name="quietTo" aria-label="Quiet hours end"></span></div>
+          <label class="row"><span><b>Remember music</b><small>Spotify and YouTube Music, as Windows reports them: start, pause, skip, and the window in front. Not while paused or in quiet hours.</small></span><input type="checkbox" class="switch" name="music"></label>
+          <label class="row"><span><b>Record sound</b><small>Your mic and what plays on the PC, turned into text here.</small></span><input type="checkbox" class="switch" name="audio"></label>
+          <label class="row"><span><b>Keep screenshots</b><small>Off deletes each picture after a minute. A picture can catch a private window on another monitor.</small></span><input type="checkbox" class="switch" name="keepScreenshots"></label>
+        </section>
+        <section class="card" id="music-setup">
+          <div class="card-head"><div><h2>Spotify and history</h2><p class="card-sub">Library and old plays, still local</p></div></div>
+          <p class="hint">Live plays come from Windows. Spotify playlists, liked songs and top lists come from your own Spotify app. Old history comes from the exports you download. Nothing is sent anywhere else.</p>
+          <label class="field"><b>Spotify client ID</b><small>From the Spotify developer dashboard. Redirect URI: <span id="spotify-redirect">http://127.0.0.1:3737/spotify/callback</span></small><input name="spotifyClientId" spellcheck="false" autocomplete="off"></label>
+          <p class="hint" id="spotify-state"></p>
+          <div class="actions"><button type="button" id="spotify-login" class="btn">Connect Spotify</button><button type="button" id="spotify-sync" class="btn">Sync now</button><button type="button" id="spotify-off" class="btn">Disconnect</button></div>
+          <label class="field"><b>Import history</b><small>Folder, zip, or JSON from Spotify Extended streaming history or Google Takeout YouTube Music.</small><input name="importPath" spellcheck="false"></label>
+          <div class="actions"><button type="button" id="import-history" class="btn">Import</button></div>
+          <p class="hint" id="import-state"></p>
+        </section>
+        <section class="card rows">
+          <div class="card-head"><div><h2>Notes</h2><p class="card-sub">Optional AI on this PC</p></div></div>
+          <label class="row"><span><b>Write notes</b><small>An AI reads your day and writes a few short notes. It runs on this PC unless you pick an OpenRouter model.</small></span><input type="checkbox" class="switch" name="notesOn"></label>
+          <label class="row" data-notes><span><b>Start at</b><small>It runs while you are away. If the PC was off, it catches up later.</small></span><input type="time" name="notesAt"></label>
+          <label class="row" data-notes><span><b>AI model</b><small id="model-hint"></small></span><select name="notesModel"></select></label>
+          <label class="field" data-notes><b>Where your AI agents write</b><small>One app or window title per line. Work done there is noted as theirs. Claude, ChatGPT, Codex and apps ending in Bot are known already.</small><textarea name="agentApps" rows="2" spellcheck="false"></textarea></label>
+        </section>
+        <section class="card">
+          <div class="card-head"><div><h2>Projects</h2><p class="card-sub">Match folders and your own words</p></div><button type="button" id="add-project" class="btn">Add project</button></div>
+          <p class="hint">Folder names are matched for you. Add a project to match your own words too.</p>
+          <div id="project-rows"></div>
+          <label class="field"><b>Project folders</b><small>One per line. Every folder inside counts as a project.</small><textarea name="projectRoots" rows="2" spellcheck="false"></textarea></label>
+        </section>
+        <section class="card span-2">
+          <div class="card-head"><div><h2>Never record</h2><p class="card-sub">Private sites and windows stay out</p></div></div>
+          <div class="split">
+            <label class="field"><b>Sites</b><small>One per line. Everything under a site is covered.</small><textarea name="blockedSites" rows="8" spellcheck="false"></textarea></label>
+            <label class="field"><b>Apps and window titles</b><small>One per line. Any window with these words is skipped.</small><textarea name="blockedWindows" rows="8" spellcheck="false"></textarea></label>
+          </div>
+        </section>
+      </div>
       <p class="hint" id="where"></p>
       <div class="save-bar" id="save-bar" hidden><span id="save-note" role="status"></span><button type="button" id="undo" class="btn">Undo</button><button class="btn primary">Save</button></div>
     </form>

@@ -53,16 +53,18 @@ const emptyAbout = () => about([], []);
 const piece = <T>(read: () => T, fallback: T): T => { try { return read(); } catch { return fallback; } };
 
 /** The You page. One bad part is left empty so the rest can still show. */
-export function aboutPayload(app: Pick<App, 'ledger' | 'spotify' | 'now'>) {
+export function aboutPayload(app: Pick<App, 'ledger' | 'spotify' | 'now'>, days = 30) {
   const now = app.now();
-  const core = piece(() => about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now)), emptyAbout());
+  const span = days === 7 ? 7 : 30;
+  const core = piece(() => about(app.ledger.habits(dayKey(now - (span - 1) * DAY), dayKey(now)), app.ledger.plays(now - span * DAY, now)), emptyAbout());
   return {
     ...core,
+    range: span,
     library: piece(() => app.ledger.library(), { playlists: [], liked: 0, tops: [] }),
     lastImport: piece(() => app.ledger.lastImport(), null),
     spotify: piece(() => app.spotify.status(), { clientId: false, connected: false, problem: null, lastSync: null, redirect: '', missing: [] }),
-    ongoing: piece(() => app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), []),
-    facts: piece(() => app.ledger.recent('about', '0000-00-00'), []),
+    ongoing: piece(() => app.ledger.recent('ongoing', dayKey(now - (span - 1) * DAY)), []),
+    facts: piece(() => app.ledger.recent('about', dayKey(now - (span - 1) * DAY)), []),
   };
 }
 
@@ -172,7 +174,10 @@ export function createApp(app: App): Server {
           return file ? send(200, file, typeOf(file.toString('base64', 0, 18))!.replace('/mp3', '/mpeg')) : send(404, { error: 'That recording is gone.' });
         }
         if (url.pathname === '/api/models') return send(200, { models: await app.writer.deps.models(), suggested: [DEFAULT_MODEL, SMALL_MODEL, ...SUGGESTED] });
-        if (url.pathname === '/api/about') return send(200, aboutPayload(app));
+        if (url.pathname === '/api/about') {
+          const days = Number(url.searchParams.get('days') || 30);
+          return send(200, aboutPayload(app, days === 7 ? 7 : 30));
+        }
         return send(404, { error: 'Not found.' });
       }
       if (req.method !== 'POST') return send(405, { error: 'Not allowed.' });
