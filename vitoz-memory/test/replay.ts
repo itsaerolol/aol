@@ -1,0 +1,40 @@
+// Writes down what a model answered on the made up days, and answers from that later. So rules can be tuned for free, as often as needed.
+// Only made up things are in it. A question that changed has no answer here, and that is said out loud.
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import type { Model } from '../src/ollama.ts';
+
+type Said = Record<string, { media: string; answer: unknown }[]>;
+const sha = (s: string) => createHash('sha256').update(s).digest('base64url').slice(0, 16);
+const keyOf = (q: Parameters<Model['ask']>[0]) => sha(`${q.system}\n${q.prompt}`);
+const mediaOf = (q: Parameters<Model['ask']>[0]) => (q.media?.length ? sha(q.media.join('\n')) : '');
+
+/** The same model, with every answer written down. */
+export function recording(model: Model): { model: Model; save: (path: string) => void } {
+  const said: Said = {};
+  const ask: Model['ask'] = async (q) => {
+    const answer = await model.ask(q);
+    (said[keyOf(q)] ??= []).push({ media: mediaOf(q), answer });
+    return answer;
+  };
+  return { model: Object.create(model, { ask: { value: ask, enumerable: true } }), save: (path) => writeFileSync(path, JSON.stringify({ model: model.name, said }, null, 1)) };
+}
+
+/** Answers from the file. Costs nothing. */
+export function replaying(path: string): Model & { missed: number } {
+  const { model, said } = JSON.parse(readFileSync(path, 'utf8')) as { model: string; said: Said };
+  const next = new Map<string, number>();
+  const out = {
+    name: model, senses: true, missed: 0, release: async () => {},
+    ask: async (q: Parameters<Model['ask']>[0]) => {
+      const list = said[keyOf(q)];
+      if (!list) { out.missed++; throw new Error('this question was never asked'); }
+      const exact = list.filter((x) => x.media === mediaOf(q));
+      const from = exact.length ? exact : list;
+      const n = next.get(keyOf(q)) ?? 0;
+      next.set(keyOf(q), n + 1);
+      return from[n % from.length].answer;
+    },
+  };
+  return out as unknown as Model & { missed: number };
+}
