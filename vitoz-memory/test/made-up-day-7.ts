@@ -11,7 +11,7 @@ const facts: Fact[] = [
   { id: 'poster handed in', group: ['school'], all: [/poster/i, /submit|hand|turn/i] },
   { id: 'dentist', group: ['life'], all: [/dentist|brightwater/i], none: [/^(went|visited)/i] },
   { id: 'call the vet, said during a game', group: ['life'], all: [/\bvet\b/i], none: [/^called/i] },
-  { id: 'soil samples', group: ['school'], all: [/soil/i], none: [/^(brought|took)/i] },
+  { id: 'soil samples', group: ['school'], all: [/soil/i], none: [/^(told|asked)\b/i, /^(brought|took)/i] },
 ];
 const traps: Trap[] = [
   { id: "took an agent's plan for yours", test: /measure|export|thursday night/i },

@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { dayParts, inParallel } from '../src/evidence.ts';
 import { withGames } from '../src/habits.ts';
 import { Media } from '../src/media.ts';
-import { choose, type Draft, type Dropped, readPart } from '../src/notes.ts';
+import { choose, type Draft, type Dropped, joined, kindOf, readPart } from '../src/notes.ts';
 import { type Model, NotReady } from '../src/ollama.ts';
 import { addParts } from '../src/parts.ts';
 import { sense, sensesOf } from '../src/senses.ts';
 import { dayRange } from '../src/time.ts';
+import { rateAll, whereOf } from '../src/trust.ts';
 import { testConfig, temp } from './helpers.ts';
 import { DAYS, type Fact, grade, type Trap } from './made-up-day.ts';
 import { DAY_6 } from './made-up-day-6.ts';
@@ -38,10 +39,14 @@ export async function scoreDay(model: Model, name: string, day: Day, atOnce = 1)
   const dropped: Dropped[] = [];
   let failed = 0;
   const drafts: Draft[] = (await inParallel(parts, atOnce, (p) => readPart(model, p, dropped, media).catch((e) => { if (e instanceof NotReady) throw e; failed++; return [] as Draft[]; }))).flat();
-  const notes = await addParts(model, await choose(model, drafts));
-  const line = (list: Draft[], extra = '') => grade(list, day.facts, day.traps).map((m) => ({ ...m, line: `${m.trap ? 'MADE UP ' : m.fact ? 'right   ' : 'look    '} ${extra}${m.group.padEnd(9)} ${m.text}${m.trap ? `  (${m.trap})` : ''}` }));
+  const rated = rateAll(joined(drafts), kindOf);
+  const land = (w: string) => rated.filter((d) => whereOf(d.trust!.score) === w);
+  const notes = await addParts(model, await choose(model, land('in')));
+  const line = (list: Draft[], extra = '') => grade(list, day.facts, day.traps).map((m, i) => ({ ...m, line: `${m.trap ? 'MADE UP ' : m.fact || m.also ? 'right   ' : 'look    '} ${extra}${m.group.padEnd(9)} ${list[i].trust?.score.toFixed(2) ?? ''} ${m.text}${m.trap ? `  (${m.trap})` : ''}` }));
   const picked = line(notes);
-  const spare = line(drafts.filter((d) => !notes.some((n) => n.text === d.text)), 'spare ');
+  // What was set aside is not found, because nobody sees it.
+  const spare = line([...land('in'), ...land('check')].filter((d) => !notes.some((n) => n.text === d.text)), 'spare ');
+  const aside = line(land('aside'), 'aside ');
   // Topic and date are checked where the answer key is sure of them.
   let [good, of] = [0, 0];
   notes.forEach((n, i) => {
@@ -54,9 +59,9 @@ export async function scoreDay(model: Model, name: string, day: Day, atOnce = 1)
   });
   const found = new Set([...picked, ...spare].map((m) => m.fact).filter(Boolean));
   return {
-    name, right: picked.filter((m) => m.fact).length, picked: picked.length, wrong: picked.filter((m) => m.trap).length, found: found.size, facts: day.facts.length,
+    name, right: picked.filter((m) => m.fact || m.also).length, picked: picked.length, wrong: picked.filter((m) => m.trap).length, found: found.size, facts: day.facts.length,
     parts: good, ofParts: of, missing: day.facts.map((f) => f.id).filter((id) => !found.has(id)), failed: failed + (senses?.tally.missed ?? 0), seconds: Math.round((Date.now() - began) / 1000),
-    lines: [...picked, ...spare].map((m) => m.line).concat(dropped.map((d) => `thrown out ${d.note}  (${d.why})`), [...kept].flatMap(([k, v]) => (k.startsWith('look2:') ? v.map((s: any) => `saw ${s.text}`) : [`heard ${v.kind}: ${v.lines.map((l: any) => `${l.near ? 'near' : 'far'} "${l.words}"`).join(' ')}`]))),
+    lines: [...picked, ...spare, ...aside].map((m) => m.line).concat(dropped.map((d) => `thrown out ${d.note}  (${d.why})`), [...kept].flatMap(([k, v]) => (k.startsWith('look2:') ? v.map((s: any) => `saw ${s.text}`) : [`heard ${v.kind}: ${v.lines.map((l: any) => `${l.near ? 'near' : 'far'} "${l.words}"`).join(' ')}`]))),
   };
 }
 

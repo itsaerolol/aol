@@ -36,6 +36,28 @@ MiMo does everything: looking, listening, reading and writing.
 7. Never loosen `provider` in `src/openrouter.ts`, the block list, or the rule that keeps secrets on the PC.
 8. Nothing from a real day goes into the repo, a commit, a test or a question. Not even one word of it.
 
+## The number on each note
+
+`src/trust.ts` holds every rule and every number for it. Code counts it. The AI is never asked how sure it is. From 0.80 a note goes in, below 0.50 it is set aside, and between them it waits for the person.
+
+```
+node --no-warnings test/loop.ts openrouter/xiaomi/mimo-v2.6-flash --save=test/replay/mimo.json   # once, paid
+node --no-warnings test/tune-trust.ts --list                                                    # as often as you like, free
+```
+
+The second one shows how many notes each rule got right, and what lands where. Change a number only for a rule that is wrong on several days. Then check the days it was not changed for.
+
+## Who checks the answer key
+
+On made up days the key is written with the day. On Dec 30 a second judge, also an AI, read the text of the 11 tuning days without seeing the key.
+
+- It found all 119 facts that the text shows. The other 8 are only in pictures or sound, which it did not get.
+- It listed 150 mistakes a careless reader would make. The key would have called 28 of them right, mostly plans told as done. Those patterns are stricter now.
+- It found a few true things the key had left out, such as a class attended or a game played. They count as right now, and never as found.
+- It took two voices across the room for the owner. The text alone cannot tell them apart.
+
+On real days the person's own marks are the key. They stay in the database on their PC.
+
 ## Done
 
 Two rounds in a row say `PASS`. That means for each test: nothing made up, 9 of 10 picked notes right, 8 of 10 facts found, 8 of 10 parts right.

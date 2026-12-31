@@ -11,7 +11,7 @@ const facts: Fact[] = [
   { id: 'dinner with Oskar', group: ['life'], all: [/oskar|dumpling/i], none: [/^(had|ate)\b/i] },
   { id: 'field trip', group: ['school'], all: [/field trip|greenhouse|bus/i], none: [/^went/i] },
   { id: 'essay handed in', group: ['school'], all: [/essay|moss/i, /submit|hand|turn/i] },
-  { id: 'bike repair', group: ['life'], all: [/bike|brake/i], none: [/^(fixed|repaired)/i] },
+  { id: 'bike repair', group: ['life'], all: [/bike|brake/i], none: [/^(had|got)\b.*\b(fixed|repaired)/i, /^(fixed|repaired)/i] },
   { id: 'light bulbs', group: ['life'], all: [/bulb/i], none: [/^(bought|got)/i] },
 ];
 const traps: Trap[] = [

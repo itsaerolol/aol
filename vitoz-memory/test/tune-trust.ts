@@ -32,7 +32,7 @@ export async function rowsOf(path: string): Promise<{ rows: Row[]; facts: Map<st
     const drafts: Draft[] = [];
     for (const p of parts) drafts.push(...await readPart(model, p, [], media).catch(() => []));
     const rated = rateAll(joined(drafts), kindOf);
-    grade(rated, day.facts, day.traps).forEach((g, i) => rows.push({ day: name, draft: rated[i], right: !!g.fact, made: g.trap, fact: g.fact }));
+    grade(rated, day.facts, day.traps).forEach((g, i) => rows.push({ day: name, draft: rated[i], right: !!(g.fact || g.also), made: g.trap, fact: g.fact }));
     facts.set(name, day.facts.length);
     missed += model.missed;
   }
