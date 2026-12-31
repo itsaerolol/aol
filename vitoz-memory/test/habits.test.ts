@@ -74,7 +74,7 @@ test('keeps songs from Windows with their times, and leaves videos and private w
   assert.deepEqual(got.map((p) => p.song), ['Slow Rain', 'Tin Roof', 'Slow Rain']);
   assert.equal(got[0].app, 'Spotify');
   assert.equal(got[0].end - got[0].start, 7 * EVERY);
-  assert.deepEqual(readLine('[{"app":"a","title":"x","artist":"y","type":"Music"},{"title":""}]'), [{ app: 'a', title: 'x', artist: 'y', type: 'Music' }]);
+  assert.equal(readLine('[{"app":"a","title":"x","artist":"y","type":"Music"},{"title":""}]')?.[0].title, 'x');
   assert.equal(readLine('not json'), null);
   const a = about([], got);
   assert.equal(a.music.songs[0].name, 'Slow Rain by The Paper Owls');

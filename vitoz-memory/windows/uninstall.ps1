@@ -11,7 +11,10 @@ if (Test-Path $config) { $raw = (Get-Content $config -Raw | ConvertFrom-Json).ra
 
 Remove-KeepAlive
 Stop-Vitoz $base
-foreach ($link in (Get-StartupLink), (Get-MenuLink)) { if (Test-Path $link) { Remove-Item $link } }
+foreach ($link in (Get-StartupLink), (Get-MenuLink), (Get-MenuShortcut)) { if (Test-Path $link) { Remove-Item $link } }
+if ($DeleteData) {
+  try { powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'secrets.ps1') -Action delete -Name spotify } catch { }
+}
 foreach ($dir in 'app', 'recorder') { $p = Join-Path $base $dir; if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
 
 if (-not $DeleteData) {

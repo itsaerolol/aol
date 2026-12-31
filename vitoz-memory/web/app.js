@@ -211,7 +211,9 @@ function showSongs(list) {
   $('songs-sum').textContent = `${list.length} ${list.length === 1 ? 'song' : 'songs'}, ${long(list.reduce((n, s) => n + s.end - s.start, 0))}`;
   $('songs').replaceChildren(...(allSongs ? list : list.slice(-6)).map((s) => {
     const li = el('li');
-    li.append(el('time', '', clock(s.start)), el('b', '', s.song), el('span', 'soft', s.artist || s.app));
+    const skip = s.skipped ? `skipped at ${s.skip_pct != null ? `${s.skip_pct}%` : long(s.skip_ms || 0)}` : '';
+    const where = [s.artist || s.app, s.foreground_app, skip].filter(Boolean).join(' · ');
+    li.append(el('time', '', clock(s.start)), el('b', '', s.song), el('span', 'soft', where));
     return li;
   }));
   $('songs-more').hidden = list.length <= 6;
@@ -251,7 +253,12 @@ function rank(list, name, more) {
 }
 let drawnYou = '';
 async function loadYou() {
-  const a = await api('/api/about');
+  let a;
+  try { a = await api('/api/about'); }
+  catch (e) {
+    $('you-hint').textContent = e.message;
+    return;
+  }
   const same = JSON.stringify(a);
   if (same === drawnYou) return;
   drawnYou = same;
@@ -260,22 +267,27 @@ async function loadYou() {
   const sub = (t) => el('h3', '', t);
   const none = (t) => el('p', 'empty', t);
   const cards = [];
-  const m = a.music;
-  cards.push(card('Music', ...(m.songs.length ? [
-    sub('When you listen'), clockBars(m.hours, (n) => (n ? long(n) : 'nothing')),
-    ...(m.artists.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
+  const add = (build) => { try { const c = build(); if (c) cards.push(c); } catch { cards.push(card('Could not show this', none('The rest of the page is still here.'))); } };
+  const m = a.music ?? { songs: [], artists: [], hours: Array(24).fill(0), skips: 0 };
+  add(() => card('Music', ...((m.songs ?? []).length ? [
+    sub('When you listen'), clockBars(m.hours ?? Array(24).fill(0), (n) => (n ? long(n) : 'nothing')),
+    ...(m.artists?.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
     sub('Songs'), rank(m.songs, (x) => x.name, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)),
+    ...(m.skips ? [el('p', 'soft', m.skips === 1 ? '1 skip.' : `${m.skips} skips.`)] : []),
+    ...(a.library?.playlists?.length ? [sub('Playlists'), rank(a.library.playlists.slice(0, 8), (x) => x.name, (x) => x.service || '')] : []),
   ] : [none('No music seen yet.')])));
-  cards.push(card('Games', a.games.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
-  cards.push(card('How you talk', ...(a.talk.words ? [
-    el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours, (n) => (n === 1 ? '1 word' : `${n} words`)),
-    ...(a.talk.phrases.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
+  add(() => card('Games', a.games?.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
+  add(() => card('How you talk', ...(a.talk?.words ? [
+    el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours ?? Array(24).fill(0), (n) => (n === 1 ? '1 word' : `${n} words`)),
+    ...(a.talk.phrases?.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
   ] : [none('No speech counted yet.')])));
-  cards.push(card('When you type', a.typing.hours.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
-  if (a.facts.length) cards.push(card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))));
-  const by = new Map();
-  for (const x of [...a.ongoing].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
-  if (by.size) cards.splice(1, 0, card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])));
+  add(() => card('When you type', a.typing?.hours?.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
+  add(() => a.facts?.length ? card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))) : null);
+  add(() => {
+    const by = new Map();
+    for (const x of [...(a.ongoing ?? [])].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
+    return by.size ? card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])) : null;
+  });
   $('you').replaceChildren(...cards);
 }
 
@@ -430,6 +442,11 @@ function fill(s) {
   form.elements.quietFrom.value = s.quiet.from;
   form.elements.quietTo.value = s.quiet.to;
   for (const k of ['audio', 'keepScreenshots', 'music']) form.elements[k].checked = s[k];
+  form.elements.spotifyClientId.value = s.spotifyClientId ?? '';
+  if (status?.spotify?.redirect) $('spotify-redirect').textContent = status.spotify.redirect;
+  $('spotify-state').textContent = status?.spotify?.connected ? `Spotify is connected.${status.spotify.lastSync ? ` Last sync ${new Date(status.spotify.lastSync).toLocaleString()}.` : ''}` : (status?.spotify?.problem || 'Spotify is not connected.');
+  const last = status?.lastImport;
+  $('import-state').textContent = last ? `Last import: ${last.added} added, ${last.matched} matched live plays, ${last.seen} read.` : '';
   for (const k of ['projectRoots', 'blockedSites', 'blockedWindows', 'agentApps']) form.elements[k].value = text(s[k]);
   form.elements.notesOn.checked = s.notes.on;
   form.elements.notesAt.value = s.notes.at;
@@ -467,6 +484,7 @@ function collect() {
     notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
     audio: form.elements.audio.checked, music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
+    spotifyClientId: form.elements.spotifyClientId.value.trim(),
     projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'), agentApps: read('agentApps'),
     projects: [...$('project-rows').children].map((r) => {
       const [name, words] = r.querySelectorAll('input');
@@ -499,6 +517,27 @@ form.addEventListener('submit', async (e) => {
 });
 $('undo').addEventListener('click', () => fill(status.settings));
 $('add-project').addEventListener('click', () => { projectRow().querySelector('input').focus(); changed(); });
+$('spotify-login').addEventListener('click', async () => {
+  try {
+    if (form.elements.spotifyClientId.value.trim() !== (status.settings.spotifyClientId ?? '')) await api('/api/settings', collect());
+    const r = await api('/api/spotify/login', {});
+    window.open(r.url, 'spotify-login');
+  } catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('spotify-sync').addEventListener('click', async () => {
+  try { const s = await api('/api/spotify/sync', {}); $('spotify-state').textContent = s.connected ? 'Spotify sync finished.' : 'Spotify is not connected.'; }
+  catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('spotify-off').addEventListener('click', async () => {
+  try { await api('/api/spotify/disconnect', {}); $('spotify-state').textContent = 'Spotify is not connected.'; }
+  catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('import-history').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/import', { path: form.elements.importPath.value.trim() });
+    $('import-state').textContent = `${r.added} added, ${r.matched} matched live plays, ${r.kept} already stored, ${r.seen} read.`;
+  } catch (err) { $('import-state').textContent = err.message; }
+});
 
 /* Frame */
 const VIEWS = ['day', 'you', 'settings'];
@@ -557,6 +596,13 @@ const theme = (t) => { document.documentElement.dataset.theme = t; localStorage.
 theme(localStorage.getItem('theme') ?? 'dark');
 $('theme').addEventListener('click', () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
-refresh();
+const spotifyBack = new URLSearchParams(location.search);
+refresh().then(() => {
+  if (!spotifyBack.has('spotify') || !status) return;
+  view('settings');
+  fill(status.settings);
+  $('spotify-state').textContent = spotifyBack.get('spotify') === 'ok' ? 'Spotify is connected.' : (spotifyBack.get('why') || 'Spotify was not connected.');
+  history.replaceState(null, '', '/');
+});
 setInterval(() => { if (!document.hidden) refresh(); }, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
