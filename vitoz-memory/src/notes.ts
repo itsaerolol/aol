@@ -14,7 +14,9 @@ export type Proof = Pick<Item, 'start' | 'end' | 'source' | 'app' | 'site' | 'pr
   /** The picture or the sound clip that shows it. "saw" means the words are a model's, about that picture. */
   frame?: number | null; clip?: number | null; saw?: boolean | number | null;
   /** What kind of proof it is, and if a video or a game was open meanwhile. Code reads both off the record. */
-  how?: How; busy?: boolean };
+  how?: How; busy?: boolean; unsure?: boolean;
+  /** The proof with the line before and after it. A "yes, at 7" only makes sense with its question. */
+  around?: string };
 /** One-off things pass. Ongoing work goes on for days. What is about you stays true. They are never mixed. */
 export const KINDS = ['once', 'ongoing', 'about'] as const;
 export type Kind = typeof KINDS[number];
@@ -269,6 +271,13 @@ export function invented(note: string, proof: string): string | null {
 
 export type Dropped = { note: string; why: string; item?: Item; group?: Group; kind?: Kind };
 
+/** The proof, with the line before and after it. */
+function nearby(item: Item, q: string): string | undefined {
+  const all = item.source === 'screen' ? item.text.split('\n') : item.text.split(/(?<=[.!?])\s+/);
+  const has = all.map((l, i) => (plain(l) && (plain(l).includes(q) || q.includes(plain(l))) ? i : -1)).filter((i) => i >= 0);
+  return has.length ? all.slice(Math.max(0, has[0] - 1), has.at(-1)! + 2).join('\n').slice(0, 600) : undefined;
+}
+
 /** Turns one answer into drafts, and throws out anything without real proof. */
 export function accept(answer: any, items: Item[], dropped: Dropped[] = []): Draft[] {
   const out: Draft[] = [];
@@ -309,7 +318,8 @@ export function accept(answer: any, items: Item[], dropped: Dropped[] = []): Dra
     const clip = item.clips?.reduce((a, b) => (near(b.text) > near(a.text) ? b : a)).id;
     const frame = saw?.id ?? (item.frames?.[line] || undefined);
     const end = Math.max(item.end, start);
-    out.push({ ...(KINDS.includes(n.kind) ? { kind: n.kind } : {}), group: n.group, text: /[.!?]$/.test(text) ? text : `${text}.`, ms: item.ms, proofs: [{ start, end, source, app, site, project, quote: quote.slice(0, 240), ...(frame ? { frame } : {}), ...(clip ? { clip } : {}), ...(saw ? { saw: true } : {}), how: howOf(item, quote, saw), ...(item.during || item.game ? { busy: true } : {}) }] });
+    const around = saw ? undefined : nearby(item, q);
+    out.push({ ...(KINDS.includes(n.kind) ? { kind: n.kind } : {}), group: n.group, text: /[.!?]$/.test(text) ? text : `${text}.`, ms: item.ms, proofs: [{ start, end, source, app, site, project, quote: quote.slice(0, 240), ...(frame ? { frame } : {}), ...(clip ? { clip } : {}), ...(saw ? { saw: true } : {}), how: howOf(item, quote, saw), ...(around ? { around } : {}), ...(item.during || item.game ? { busy: true } : {}), ...(item.clips?.find((c) => c.id === clip)?.unsure ? { unsure: true } : {}) }] });
   }
   return out;
 }

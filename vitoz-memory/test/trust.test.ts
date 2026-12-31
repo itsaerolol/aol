@@ -27,8 +27,11 @@ test('the kind of proof is read off the record', () => {
 });
 
 test('good proof goes in, a bare page never does', () => {
-  const sure = at(note(item('Order confirmed\nRidge hiking boots, size 10, arrive on Monday'), 'Ridge hiking boots, size 10', 'Ordered Ridge hiking boots, size 10'));
-  assert.equal(whereOf(sure.score), 'aside', 'the words after a confirmation are only a page');
+  const under = (title: string, text: string) => at(note(item(text, { title }), 'Ridge hiking boots, size 10', 'Ordered Ridge hiking boots, size 10'));
+  assert.equal(whereOf(under('Order confirmed, Ridge', 'Ridge hiking boots, size 10, arrive on Monday').score), 'in', 'the title says it is done');
+  assert.equal(whereOf(under('Ridge', 'Order confirmed\nRidge hiking boots, size 10').score), 'in');
+  assert.equal(whereOf(under('Boots', `Order confirmed\n${'one more line about boots\n'.repeat(9)}Ridge hiking boots, size 10`).score), 'aside', 'a long page is not a receipt');
+  assert.equal(whereOf(under('The best boots', 'Ridge hiking boots, size 10').score), 'aside');
   const yes = at(note(item('Your order was placed: Ridge hiking boots, size 10'), 'order was placed: Ridge hiking boots, size 10', 'Ordered Ridge hiking boots, size 10'));
   assert.ok(yes.score >= GO_IN);
   assert.deepEqual(failed(yes), []);
@@ -38,11 +41,11 @@ test('good proof goes in, a bare page never does', () => {
 });
 
 test('a habit needs three days, or your own plain words', () => {
-  const d = note(item('You: ramen again tonight', { app: 'Discord' }), 'ramen again tonight', 'Had ramen again tonight', 'about');
+  const d = note(item('You: eating ramen again tonight', { app: 'Discord' }), 'eating ramen again tonight', 'Eating ramen again tonight', 'about');
   const one = at(d, 'about');
   assert.equal(whereOf(one.score), 'check');
   assert.equal(one.rules.find((r) => r.id === 'repeat')!.text, 'Seen on 1 of 3 days');
-  const other = (n: number): Known => ({ text: 'Had ramen tonight', day: `2026-11-0${n}`, start: t - (10 - n) * DAY, kind: 'about' });
+  const other = (n: number): Known => ({ text: 'Eating ramen tonight', day: `2026-11-0${n}`, start: t - (10 - n) * DAY, kind: 'about' });
   assert.equal(whereOf(at(d, 'about', { notes: [other(5)] }).score), 'check');
   assert.equal(at(d, 'about', { notes: [other(5), other(7)] }).rules.find((r) => r.id === 'repeat')!.ok, true);
   assert.equal(at(d, 'about', { notes: [other(5), { ...other(7), rejected: true }] }).rules.find((r) => r.id === 'repeat')!.ok, false, 'one you turned down counts for nothing');
@@ -72,6 +75,23 @@ test('more proof helps, a repair and talk over a game cost', () => {
   assert.ok(at({ ...said, mended: true }).score < at(said).score);
   const busy = note(item('I need to call the plumber tomorrow morning', { source: 'mic', app: null, during: 'Some game' }), 'call the plumber tomorrow morning', 'Planned to call the plumber tomorrow morning');
   assert.equal(whereOf(at(busy).score), 'check');
+});
+
+test('a choice does not have to come back, and a reply is read with its question', () => {
+  const chose = note(item('For the wall I am taking the green one', { source: 'mic', app: null }), 'wall I am taking the green one', 'Decided on the green one for the wall', 'about');
+  assert.equal(whereOf(at(chose, 'about').score), 'in');
+  const yes = note(item('Petra: climbing on Sunday at 2?\nYou: yes, Sunday at 2 works for me', { app: 'Discord' }), 'yes, Sunday at 2 works for me', 'Agreed to go climbing with Petra on Sunday at 2');
+  assert.ok(!at(yes).rules.some((r) => r.id === 'loose'));
+  assert.equal(whereOf(at(yes).score), 'in');
+});
+
+test('a voice that may not be yours waits for you', () => {
+  const said = (text: string, quote: string, n: string, unsure = false) => note(item(text, { source: 'mic', app: null, clips: [{ id: 1, text, ...(unsure ? { unsure } : {}) }] }), quote, n);
+  assert.equal(whereOf(at(said('I fly to Oslo on Friday morning', 'fly to Oslo on Friday morning', 'Planned to fly to Oslo on Friday morning')).score), 'in');
+  const far = at(said('I fly to Oslo on Friday morning', 'fly to Oslo on Friday morning', 'Planned to fly to Oslo on Friday morning', true));
+  assert.equal(whereOf(far.score), 'check');
+  assert.deepEqual(failed(far), ['voice']);
+  assert.equal(whereOf(at(said('Leave the shed door open tonight', 'Leave the shed door open', 'Learned to leave the shed door open')).score), 'check', 'an order you gave is not news to you');
 });
 
 test('the number and its rules are kept, and only sure notes are searched or counted as facts', () => {

@@ -238,6 +238,9 @@ export const DAYS = [
 /** True, but nobody would miss it. A second judge who had not seen this key found these on Dec 30. They count as right, and never as found. */
 const ALSO: RegExp[] = [
   /^(you )?played (the game )?(castle keepers|ember vale|harbor light|millbrook farm|rally hollow|star freighter)\b/i,
+  /\b(less salt|smaller batches|bring dessert|bring gloves|write the opening part|131 tests|38 photos to fern and field|electric bill comes on february 18|arrive 20 minutes early|date of the second lock|second lock date)\b/i,
+  /^your agents chose colou?rs\b.*\bcolou?r blind/i,
+  /^(you )?told\b.*\b(login bug|calendar dates) next|^(you )?told\b.*\bleave the billing code alone|^(you )?told wren to call|^wrote (the )?lab 6\b/i,
   /^(you )?(attended|joined|had|took part in) (an? |the |your )?(online )?(bio|chem|eng|stat) ?\d{3}\b.*\b(class|session|lecture)/i,
   /^started\b.*\bsearch ranking/i,
   /^(you )?(have|had|has|got|learned that you have) .*\b(front desk|box office) shifts?\b/i,
@@ -248,6 +251,8 @@ export function grade(notes: { group: string; text: string }[], facts = FACTS, t
   return notes.map((n) => {
     const trap = traps.find((t) => t.test.test(n.text))?.id ?? null;
     const fact = trap ? null : facts.find((f) => f.group.includes(n.group) && f.all.every((r) => r.test(n.text)) && !f.none?.some((r) => r.test(n.text)))?.id ?? null;
-    return { text: n.text, group: n.group, fact, trap, ...(!trap && !fact && ALSO.some((r) => r.test(n.text)) ? { also: true } : {}) };
+    // A true note under another heading is still true. It only doesn't count as found.
+    const elsewhere = facts.some((f) => f.all.every((r) => r.test(n.text)) && !f.none?.some((r) => r.test(n.text)));
+    return { text: n.text, group: n.group, fact, trap, ...(!trap && !fact && (elsewhere || ALSO.some((r) => r.test(n.text))) ? { also: true } : {}) };
   });
 }

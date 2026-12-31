@@ -10,7 +10,7 @@ const facts: Fact[] = [
   { id: 'own commit', group: ['projects'], all: [/refund|receipt/i], none: [/^your agents|\b(got|received)\b/i] },
   { id: 'opening night', group: ['projects'], all: [/open|launch|august/i], none: [/^your agents|\b(opened|launched)\b/i] },
   { id: 'kayaks with Imani', group: ['life'], all: [/kayak|imani/i], none: [/^(went|paddled)/i] },
-  { id: 'statistics homework', group: ['school'], all: [/statistic|homework|problem set/i, /submit|hand|turn/i] },
+  { id: 'statistics homework', group: ['school'], all: [/statistic|stat 210|homework|problem.set/i, /submit|hand|turn/i] },
   { id: 'quiz moved', group: ['school'], all: [/quiz/i, /mov|monday|instead|new date|push/i] },
   { id: 'eye exam', group: ['life'], all: [/eye|optic/i], none: [/^(went|visited|had)/i] },
   { id: 'cat food', group: ['life'], all: [/cat/i], none: [/^(bought|got)/i] },

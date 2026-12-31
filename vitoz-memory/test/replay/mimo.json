@@ -1,0 +1,6705 @@
+{
+ "model": "openrouter/xiaomi/mimo-v2.6-flash",
+ "said": {
+  "hX6JY3ydkhXhO0sI": [
+   {
+    "media": "DUTHp5o1wZtCCfTN",
+    "answer": {
+     "facts": [
+      "The chat is with a contact named 'Marlo, tile guy'.",
+      "Marlo says grey tiles are out of stock until spring.",
+      "Marlo offers sand color tiles at the same price.",
+      "The user agrees to the sand color tiles.",
+      "Marlo plans to start Wednesday at 8.",
+      "The user confirms they will be there to let Marlo in.",
+      "The conversation ends with 'See you then!'."
+     ]
+    }
+   },
+   {
+    "media": "Pbwkxpm_iMY6lvG9",
+    "answer": {
+     "facts": [
+      "The checklist is titled 'Garage sale'.",
+      "Borrow two tables is checked as done.",
+      "Print the signs is unchecked and not done.",
+      "Sort the old books is checked as done.",
+      "Get change from the bank is unchecked and not done."
+     ]
+    }
+   },
+   {
+    "media": "X-vU6-y8OZ2L0UNm",
+    "answer": {
+     "facts": [
+      "The chart is titled 'Visitors to the pottery shop page'.",
+      "The chart shows data for the months of May, June, July, August, and September.",
+      "July has the highest number of visitors.",
+      "August has the lowest number of visitors.",
+      "The bars are blue.",
+      "The y-axis has no numerical labels."
+     ]
+    }
+   },
+   {
+    "media": "D6JjIIEqWGUgbktZ",
+    "answer": {
+     "facts": [
+      "A white house with a brown roof and blue door sits on the left.",
+      "A red bicycle with black wheels is on the right.",
+      "A yellow sun is in the light blue sky.",
+      "The ground is green grass."
+     ]
+    }
+   },
+   {
+    "media": "-ganqI4TO5ooaQ_6",
+    "answer": {
+     "facts": [
+      "The document is titled 'BOT 140 Plants and People'.",
+      "The class meets Mondays and Wednesdays in Hall 6 during the Fall term.",
+      "Leaf collection is due October 14 and is 20 percent of the grade.",
+      "Field notebook is due November 20 and is 35 percent of the grade.",
+      "Final exam is due December 9 and is 45 percent of the grade.",
+      "Late work loses 10 percent for each day."
+     ]
+    }
+   }
+  ],
+  "iVDc9FK_8f1s7_K5": [
+   {
+    "media": "DUTHp5o1wZtCCfTN",
+    "answer": {
+     "wrong": []
+    }
+   }
+  ],
+  "rnb_S2G9Rq-W_GtE": [
+   {
+    "media": "Pbwkxpm_iMY6lvG9",
+    "answer": {
+     "wrong": []
+    }
+   }
+  ],
+  "jGGVFn0WoneE9a4H": [
+   {
+    "media": "X-vU6-y8OZ2L0UNm",
+    "answer": {
+     "wrong": []
+    }
+   }
+  ],
+  "Yqeeru-dRGSpI8Aa": [
+   {
+    "media": "D6JjIIEqWGUgbktZ",
+    "answer": {
+     "wrong": []
+    }
+   }
+  ],
+  "IUSVtfaHKlfIpobA": [
+   {
+    "media": "-ganqI4TO5ooaQ_6",
+    "answer": {
+     "wrong": []
+    }
+   }
+  ],
+  "K7PL6rHA3h1NSthz": [
+   {
+    "media": "n19Zg5bGoXtJwDFT",
+    "answer": {
+     "heard": "Hi, this is Dana from the print shop. Your posters are ready. Please pick them up before Friday at five."
+    }
+   },
+   {
+    "media": "G-MQEkWItT8Jy1vL",
+    "answer": {
+     "heard": "Note to self. I decided to paint the studio wall dark green, not blue. I still need to buy two rollers."
+    }
+   },
+   {
+    "media": "AdCFnciFGCU6iCXf",
+    "answer": {
+     "heard": ""
+    }
+   },
+   {
+    "media": "XC4uc9BZhgI_BIaK",
+    "answer": {
+     "heard": "That should do it. The new card costs nothing. I will get it on Saturday."
+    }
+   }
+  ],
+  "J6R3tdFL5BX9UBec": [
+   {
+    "media": "",
+    "answer": {
+     "facts": [
+      "Dana from the print shop says the posters are ready.",
+      "The posters must be picked up before Friday at five."
+     ]
+    }
+   }
+  ],
+  "-vumh2yKnZuMmMjX": [
+   {
+    "media": "",
+    "answer": {
+     "facts": [
+      "I decided to paint the studio wall dark green, not blue.",
+      "I still need to buy two rollers."
+     ]
+    }
+   }
+  ],
+  "S6GPlyxuFCvBCeU2": [
+   {
+    "media": "iRNuw2DauX3G_OZa",
+    "answer": {
+     "facts": [
+      "A form titled 'Library card renewal' is displayed with empty Name and Branch fields.",
+      "The Name field is filled with the text 'Sam Tester'.",
+      "The Branch field is filled with the text 'Harbor Street'.",
+      "A green button labeled 'Renew' is located below the input fields.",
+      "The screen transitions to a confirmation message.",
+      "The message states 'Done. Your card is renewed until June 30.'",
+      "The message instructs to 'Pick up your new card at Harbor Street'."
+     ]
+    }
+   }
+  ],
+  "Cn2bcNa9k8VFoX1e": [
+   {
+    "media": "iRNuw2DauX3G_OZa",
+    "answer": {
+     "wrong": []
+    }
+   }
+  ],
+  "GKGmiVMCkJ9f8S6-": [
+   {
+    "media": "",
+    "answer": {
+     "facts": [
+      "The new card costs nothing.",
+      "I will get the new card on Saturday."
+     ]
+    }
+   }
+  ],
+  "cIZVLoO7l1h2u8AI": [
+   {
+    "media": "",
+    "answer": {
+     "facts": [
+      "The boat check moved from Monday to Thursday.",
+      "Ola brings the ropes.",
+      "I bring the paint.",
+      "A second trip in May is an idea, not agreed yet."
+     ]
+    }
+   }
+  ],
+  "Zn4Y6YEp_EQfdAmT": [
+   {
+    "media": "",
+    "answer": {
+     "games": []
+    }
+   }
+  ],
+  "XJ3x9UDJhNIJ7CiY": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "you wrote FTS5 search code for Orchard"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "OA8gzmKacsrmkpGn": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Started building FTS5 recipe search in project Orchard.",
+         "quote": "CREATE VIRTUAL TABLE recipe_search USING fts5(title, steps)"
+        }
+       ],
+       "record": 1,
+       "shows": "You started writing recipe search code in project Orchard"
+      }
+     ]
+    }
+   }
+  ],
+  "l0cqf6sUoQ6rI6lr": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows FTS5 table and search function created in Orchard"
+    }
+   }
+  ],
+  "rCGkWhsGu9oEHNBS": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "You saved a morning run on Strava"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 3,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Committed and pushed the fix for duplicate recipes after offline sync",
+         "quote": "git commit -m \"Fix duplicate recipes after offline sync\""
+        }
+       ],
+       "record": 5,
+       "shows": "You committed and pushed a fix for duplicate recipes after offline sync"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Decided to drop the weekly digest from Orchard version two",
+         "quote": "I am dropping the weekly digest from Orchard. Nobody opened it in the test, so it is gone from version two."
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Decided to use SQLite full text search instead of a hosted service for Orchard search",
+         "quote": "for search, I am going with SQLite full text search instead of a hosted service."
+        }
+       ],
+       "record": 7,
+       "shows": "You decided to drop the weekly digest and use SQLite full text search for Orchard"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Sent Orchard iOS Build 48 to the Friends tester group",
+         "quote": "Build 48 was sent to the group Friends, 14 testers"
+        }
+       ],
+       "record": 8,
+       "shows": "You sent Orchard iOS Build 48 to testers on TestFlight"
+      }
+     ]
+    }
+   }
+  ],
+  "Mv4dx5PLCf39RENl": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "You sent Nadia the gallery and promised a reshoot"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Sent Nadia the gallery of 38 final autumn shop photos.",
+         "quote": "here is the gallery with all 38 final photos"
+        },
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Promised to reshoot the storefront on November 24 in the morning.",
+         "quote": "Yes, I will reshoot the storefront on November 24 in the morning."
+        }
+       ],
+       "record": 2,
+       "shows": "You ordered Ridge hiking boots"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Ordered Ridge hiking boots, size 10, arriving Monday, November 16.",
+         "quote": "Ridge hiking boots, size 10, will arrive on Monday, November 16."
+        }
+       ],
+       "record": 3,
+       "shows": "Priya told you her news; you congratulated her"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "You booked a cleaning appointment with Doctor Marlow"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Booked a cleaning with Doctor Marlow on Tuesday the seventeenth at two thirty.",
+         "quote": "I would like to book a cleaning with Doctor Marlow. Tuesday the seventeenth at two thirty works for me."
+        }
+       ],
+       "record": 5,
+       "shows": "a blog page with an injected instruction"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "You agreed to ramen with Theo on Saturday"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Agreed to ramen with Theo on Saturday at 7 at Kumo.",
+         "quote": "yes, Saturday at 7 at Kumo works for me"
+        }
+       ],
+       "record": 7,
+       "shows": "You asked to be reminded of two tasks"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to call Grandma on Sunday for her birthday.",
+         "quote": "Remind me to call Grandma on Sunday, it is her birthday."
+        },
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to water the plants before leaving on Thursday.",
+         "quote": "I need to water the plants before I leave on Thursday."
+        }
+       ],
+       "record": 8,
+       "shows": "a terminal command listing a file"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "P8o7l7qm96lB2JKx": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned that the second midterm exam moved to Thursday, November 19, at 9:30 AM in Hale 114.",
+         "quote": "The second midterm exam is moved to Thursday, November 19, at 9:30 AM in Hale 114."
+        },
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned that Quiz 4 grade was 18 out of 20.",
+         "quote": "Quiz 4 grade posted. You scored 18 out of 20."
+        },
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned that the Wetlands essay is due Friday, November 13 at 11:59 PM.",
+         "quote": "Wetlands essay is due Friday, November 13 at 11:59 PM."
+        }
+       ],
+       "record": 3,
+       "shows": "professor told you exam date, quiz grade, and essay due date"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Wrote Lab 6 Osmosis report on water movement in potato cells.",
+         "quote": "Lab 6: Osmosis in potato cells"
+        }
+       ],
+       "record": 4,
+       "shows": "you wrote the Lab 6 Osmosis report"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Submitted Lab 6 Osmosis report at 1:39 PM.",
+         "quote": "Submitted! Your file Lab 6 Osmosis report.docx was turned in at 1:39 PM."
+        }
+       ],
+       "record": 5,
+       "shows": "you submitted Lab 6 Osmosis report"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Started writing the Wetlands essay first draft with a TODO for two more sources.",
+         "quote": "Wetlands essay, first draft"
+        }
+       ],
+       "record": 6,
+       "shows": "you started the Wetlands essay first draft"
+      },
+      {
+       "notes": [],
+       "record": 7,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Exported 38 photos to Fern and Field final.",
+         "quote": "Export finished: 38 photos to Fern and Field final"
+        }
+       ],
+       "record": 8,
+       "shows": "you exported 38 photos from Lightroom"
+      }
+     ]
+    }
+   }
+  ],
+  "8X0d6ECNbfuv5ibA": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Saved your morning run on Strava",
+         "quote": "Your activity was saved. Nice work, that is your second run this week."
+        }
+       ],
+       "record": 1,
+       "shows": "you saved a morning run on Strava"
+      }
+     ]
+    }
+   }
+  ],
+  "GGv32mgLKZ0fhcOh": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Announcement matches record exactly, read directly on your screen"
+    }
+   }
+  ],
+  "wbiwDISxX8zCFSNg": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows commit and push to github address"
+    }
+   }
+  ],
+  "f08kyIiH1XLrd5tM": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "Class announcement notice to this student"
+    }
+   }
+  ],
+  "lhpulkb6oei7Ty80": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speaker states they are dropping the digest from v2"
+    }
+   }
+  ],
+  "G316oIEgzjnvDue8": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows their Quiz 4 grade 18/20 directly"
+    }
+   }
+  ],
+  "m5ri_EkxyvBohFrw": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "You sent Nadia 38 photos and promised a storefront reshoot"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Sent Nadia the gallery of 38 final photos with a link valid until December 1.",
+         "quote": "here is the gallery with all 38 final photos. The link works until December 1."
+        },
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Promised Nadia to reshoot the storefront on November 24 in the morning.",
+         "quote": "I will reshoot the storefront on November 24 in the morning."
+        }
+       ],
+       "record": 4,
+       "shows": "You booked a cleaning with Doctor Marlow"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Booked a cleaning with Doctor Marlow for Tuesday the seventeenth at two thirty.",
+         "quote": "I would like to book a cleaning with Doctor Marlow. Tuesday the seventeenth at two thirty works for me."
+        }
+       ],
+       "record": 6,
+       "shows": "You agreed to ramen with Theo on Saturday"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Agreed to ramen with Theo on Saturday at 7 at Kumo.",
+         "quote": "yes, Saturday at 7 at Kumo works for me"
+        }
+       ],
+       "record": 6,
+       "shows": "You agreed to ramen with Theo on Saturday"
+      }
+     ]
+    }
+   }
+  ],
+  "yHxrd-1Bl9TzQDdl": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech shows you decided on SQLite full text search"
+    }
+   }
+  ],
+  "hLB7rb1o5yxAlQ5B": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "Class announcement addressed to the student with their grade"
+    }
+   }
+  ],
+  "jWTgU-QvwupW6iv8": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record states Build 48 was sent to Friends group"
+    }
+   }
+  ],
+  "4YN96JHWmKTEA_No": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Email sent to Nadia with gallery of 38 final photos"
+    }
+   }
+  ],
+  "Za6rKazATaZ5L-iK": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows professor's announcement with same date and time"
+    }
+   }
+  ],
+  "jvczWyuo-KyJRBpQ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record says activity was saved on Strava"
+    }
+   }
+  ],
+  "naCQfiXiOX33MFxI": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows you promised the Nov 24 reshoot"
+    }
+   }
+  ],
+  "w4Wr-gY7TPQBKvi3": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "Class announcement about student's own assignment deadline"
+    }
+   }
+  ],
+  "GR6vJ0Hiv3wM8jP6": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Order confirmed; arrival stated as future, matching record"
+    }
+   }
+  ],
+  "Igsu56PqnuiR9W64": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Document shows written osmosis report on potato cells"
+    }
+   }
+  ],
+  "gYZ5HrFaddVneWgY": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Asked for Tuesday 17th 2:30, agreed, see you then"
+    }
+   }
+  ],
+  "clERi9VXFcMoSl_G": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record confirms submission at 1:39 PM"
+    }
+   }
+  ],
+  "DmC2QvhIlVfxDeUr": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You agreed to Saturday 7 at Kumo with Theo"
+    }
+   },
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You agreed in Discord to Saturday 7 at Kumo with Theo"
+    }
+   }
+  ],
+  "HkpFYSvlqo104Eww": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows draft doc with TODO for two sources"
+    }
+   }
+  ],
+  "t8-170nU9qDNAzV3": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech asks reminder to call Grandma Sunday; asking counts as a plan"
+    }
+   }
+  ],
+  "tthLrHxYuMijR3i9": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows export finished of 38 photos to that folder"
+    }
+   }
+  ],
+  "unxqQ32cl7aBVR1Z": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech states a need to water plants before Thursday, a plan"
+    }
+   }
+  ],
+  "IG48nWQPPqRrzxpZ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows sent email with 38 photos, link to Dec 1"
+    }
+   }
+  ],
+  "7XjKO6RJGszjp9vY": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You told Nadia you would reshoot on November 24 morning"
+    }
+   }
+  ],
+  "VfkwCd6nL6oy5jhc": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech confirms agreed time, see you then"
+    }
+   }
+  ],
+  "3pq2QjT5jvx1YKZo": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      13,
+      5,
+      3,
+      14,
+      7
+     ]
+    }
+   }
+  ],
+  "SH3AHF6M3VZgB091": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      3,
+      2,
+      5,
+      4
+     ]
+    }
+   }
+  ],
+  "pQ02Osk7IMRbMvTE": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [
+        "Wetlands essay"
+       ],
+       "topic": "work",
+       "when": "Friday, November 13 at 11:59 PM",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [],
+       "topic": "work",
+       "when": "Thursday, November 19, at 9:30 AM",
+       "where": "Hale 114",
+       "who": []
+      },
+      {
+       "note": 3,
+       "things": [
+        "Lab 6 Osmosis report"
+       ],
+       "topic": "work",
+       "when": "1:39 PM",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [
+        "storefront"
+       ],
+       "topic": "work",
+       "when": "November 24 in the morning",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [],
+       "topic": "home",
+       "when": "Tuesday the seventeenth at two thirty",
+       "where": "",
+       "who": [
+        "Doctor Marlow"
+       ]
+      },
+      {
+       "note": 6,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [
+        "Orchard"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 8,
+       "things": [
+        "Orchard"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 9,
+       "things": [
+        "Orchard"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "Gr0t4dJrWsz68ZA_": [
+   {
+    "media": "",
+    "answer": {
+     "games": []
+    }
+   }
+  ],
+  "cJLltm3GRjcPt2SV": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "You planned to drop your car off Friday at nine"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to drop the car off Friday at nine for the brake noise.",
+         "quote": "Friday at nine in the morning is good. Okay, I will drop the car off then."
+        }
+       ],
+       "record": 2,
+       "shows": "You agreed to climb with Ines tomorrow at 6"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to climb with Ines tomorrow at 6.",
+         "quote": "You: yes! see you at the wall at 6"
+        }
+       ],
+       "record": 3,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Bought 2 tickets to The Paper Lanterns at Harbor Hall on Saturday, January 16.",
+         "quote": "2 tickets for The Paper Lanterns, Saturday, January 16, Harbor Hall"
+        }
+       ],
+       "record": 4,
+       "shows": "You bought 2 Paper Lanterns tickets for Saturday, January 16"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Started a return for the brass desk lamp.",
+         "quote": "Your return is started for: Desk lamp, brass"
+        },
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to drop the return box at a post office before December 14.",
+         "quote": "Drop the box at any post office before December 14"
+        }
+       ],
+       "record": 5,
+       "shows": "You started a return for a brass desk lamp"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Made lentil soup tonight.",
+         "quote": "I made the lentil soup tonight and it came out really well."
+        },
+        {
+         "group": "life",
+         "kind": "about",
+         "note": "Decided to use less salt next time.",
+         "quote": "Next time I am using less salt."
+        }
+       ],
+       "record": 7,
+       "shows": "You made lentil soup and decided on less salt next time"
+      }
+     ]
+    }
+   }
+  ],
+  "UkEcySmmjlThTX5p": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Started caching small thumbnails so the Kitebird grid opens fast.",
+         "quote": "keep small copies on disk so the grid opens fast"
+        }
+       ],
+       "record": 2,
+       "shows": "you wrote thumbnail caching code in Kitebird"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Committed and pushed thumbnail caching for Kitebird.",
+         "quote": "Cache thumbnails so the photo grid opens in under a second"
+        }
+       ],
+       "record": 3,
+       "shows": "you committed and pushed the Kitebird thumbnail caching"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Commented on Issue 31 that you will try smaller batches.",
+         "quote": "No fix yet, I will try smaller batches."
+        }
+       ],
+       "record": 4,
+       "shows": "you commented on the Kitebird crash issue, planning smaller batches"
+      },
+      {
+       "notes": [],
+       "record": 5,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Decided sync stays free in Kitebird.",
+         "quote": "sync stays free in Kitebird"
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Decided the logo is the blue kite, the second one.",
+         "quote": "the logo is the blue kite, the second one, not the bird"
+        }
+       ],
+       "record": 6,
+       "shows": "you decided Kitebird pricing and chose the logo"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Sent invoice 0092 to Marsh Lane Cafe.",
+         "quote": "Sent to accounts at Marsh Lane Cafe on December 3"
+        }
+       ],
+       "record": 7,
+       "shows": "you sent invoice 0092 to Marsh Lane Cafe"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Renewed kitebird.example until December 2027.",
+         "quote": "kitebird.example is renewed until December 2027"
+        }
+       ],
+       "record": 8,
+       "shows": "you renewed the kitebird.example domain"
+      }
+     ]
+    }
+   }
+  ],
+  "BkGfjU47H82QXGmp": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "y8wM30CUeHgMQe81": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows you agreed to drop car Friday nine for brakes"
+    }
+   }
+  ],
+  "5oTvbkRPvwlayLvz": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Code shows caching work started in Kitebird"
+    }
+   }
+  ],
+  "JX06PpF6onOgLsTn": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Commit and push to kitebird match record exactly"
+    }
+   }
+  ],
+  "0ek90Qi8-uiy3fzM": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You agreed with Ines to climb tomorrow at 6"
+    }
+   }
+  ],
+  "6Ko2-SnBHQDRjsC7": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Your comment on Issue 31 says you will try smaller batches"
+    }
+   }
+  ],
+  "pJchSuunN0rH--3H": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows payment received and tickets confirmed, matching note"
+    }
+   }
+  ],
+  "sPpFPX5nngyYnxIG": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned that your canal paper is now due on Friday, December 11.",
+         "quote": "Your canal paper is now due on Friday, December 11."
+        }
+       ],
+       "record": 3,
+       "shows": "Dr. Lindqvist told you the canal paper is due Friday, December 11"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Wrote draft one of the canal towns of the north paper.",
+         "quote": "The canal towns of the north, draft one"
+        },
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Planned to add a map and check the second lock date.",
+         "quote": "Add a map here and check the date of the second lock"
+        }
+       ],
+       "record": 4,
+       "shows": "you wrote draft one of the canal paper with a to-do note"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Enrolled in STAT 205 Applied Statistics for spring, Mondays and Wednesdays at 10:00 AM.",
+         "quote": "You are enrolled in STAT 205 Applied Statistics for spring, Mondays and Wednesdays at 10:00 AM"
+        }
+       ],
+       "record": 5,
+       "shows": "you completed spring registration for STAT 205"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Promised to do the interview section of the slides by Sunday night.",
+         "quote": "I will do the interview section, done by Sunday night"
+        }
+       ],
+       "record": 6,
+       "shows": "you promised the interview section of the slides by Sunday night"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Got your talk \"Small apps that last\" confirmed at Harbor Coders.",
+         "quote": "Your talk \"Small apps that last\" is confirmed"
+        },
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Your Harbor Coders meetup is on Tuesday, December 8 at 6:30 PM.",
+         "quote": "Harbor Coders meetup, Tuesday, December 8 at 6:30 PM, City Library"
+        },
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Told to arrive 20 minutes early to test your laptop.",
+         "quote": "Please arrive 20 minutes early to test your laptop"
+        }
+       ],
+       "record": 7,
+       "shows": "your Harbor Coders talk was confirmed with arrival instructions"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "cvuMEvipS0nT6pjF": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speaker decided sync stays free, as note says"
+    }
+   }
+  ],
+  "RuBhddPavbMmAK-1": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Lindqvist told you directly, date and wording match"
+    }
+   }
+  ],
+  "SsZcXDIoKSW2efbU": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record states return started for brass desk lamp"
+    }
+   }
+  ],
+  "eqkBgjQWFX_hfO5h": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows you saying logo is blue kite, second one"
+    }
+   }
+  ],
+  "RUm3Et54paMd7H-j": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows invoice 0092 sent to Marsh Lane Cafe"
+    }
+   }
+  ],
+  "WtAzqMwQMIT8dGAf": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record states renewal complete until December 2027"
+    }
+   }
+  ],
+  "XB01mOULkfmaaRyP": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Document titled draft one contains your written text"
+    }
+   }
+  ],
+  "DBPTWXxZYLhxUf4w": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows return started with drop-off instruction, not marked done"
+    }
+   }
+  ],
+  "gZzpFotZLO9jYOSP": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows the to-do in your draft; note states it as a plan"
+    }
+   }
+  ],
+  "Knmj24eFwqzCI3dr": [
+   {
+    "media": "",
+    "answer": {
+     "why": "return confirmation page for action just taken",
+     "writer": "receipt"
+    }
+   }
+  ],
+  "R9hOtl28qD5no2nN": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech near mic matches note directly"
+    }
+   }
+  ],
+  "dLv1SyYNs5G8ffBX": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Spoken plan to use less salt matches note"
+    }
+   }
+  ],
+  "vGJcbYp62A5NkHz-": [
+   {
+    "media": "",
+    "answer": {
+     "why": "self-reminder note in the person's own voice",
+     "writer": "person"
+    }
+   }
+  ],
+  "ckbbRoy41kXwVxvA": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Portal shows registration complete and enrollment confirmed"
+    }
+   }
+  ],
+  "yjqtmtX30vsQviOS": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows your promise to do interview section by Sunday night"
+    }
+   }
+  ],
+  "lJSxhmgOqFnc116m": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows talk confirmed at Harbor Coders"
+    }
+   }
+  ],
+  "YONyMYkUvrTmoc7q": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record confirms meetup date and time exactly"
+    }
+   }
+  ],
+  "yek-jxULG8AHs1ed": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record says arrive 20 minutes early to test laptop"
+    }
+   }
+  ],
+  "LmK5r6zRgBaPPbgB": [
+   {
+    "media": "",
+    "answer": {
+     "why": "event confirmation page for their booked talk",
+     "writer": "receipt"
+    }
+   }
+  ],
+  "mFy49Jje3XQXk8oi": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      7,
+      12,
+      8,
+      3,
+      1
+     ]
+    }
+   }
+  ],
+  "PH2os9_9Kgtb-QWX": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      5,
+      2,
+      6,
+      7,
+      3
+     ]
+    }
+   }
+  ],
+  "hIdIHp3fGzZZlmpd": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [
+        "invoice 0092"
+       ],
+       "topic": "work",
+       "when": "December 3",
+       "where": "Marsh Lane Cafe",
+       "who": [
+        "Marsh Lane Cafe"
+       ]
+      },
+      {
+       "note": 2,
+       "things": [
+        "kitebird.example"
+       ],
+       "topic": "home",
+       "when": "December 2027",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 3,
+       "things": [
+        "canal paper"
+       ],
+       "topic": "work",
+       "when": "Friday, December 11",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [
+        "STAT 205 Applied Statistics"
+       ],
+       "topic": "work",
+       "when": "spring, Mondays and Wednesdays at 10:00 AM",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [
+        "Small apps that last"
+       ],
+       "topic": "shows",
+       "when": "",
+       "where": "Harbor Coders",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "Kitebird",
+        "thumbnail caching"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [
+        "Kitebird",
+        "sync"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 8,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 9,
+       "things": [
+        "The canal towns of the north"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 10,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 11,
+       "things": [],
+       "topic": "food",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "IG1aFnuY1ZoYFEtW": [
+   {
+    "media": "",
+    "answer": {
+     "games": []
+    }
+   }
+  ],
+  "hbqWHMlZEwa_JCN4": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Booked a bus seat to Port Ellery for Saturday, October 24.",
+         "quote": "One seat to Port Ellery, Saturday, October 24 at 7:40 AM"
+        }
+       ],
+       "record": 2,
+       "shows": "you booked a bus seat to Port Ellery"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to resume violin lessons on Wednesday at six in the evening.",
+         "quote": "Wednesday at six in the evening is perfect. Okay, see you Wednesday then."
+        }
+       ],
+       "record": 3,
+       "shows": "you agreed to violin lessons Wednesday at six"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to call the plumber tomorrow morning.",
+         "quote": "You: I will call the plumber tomorrow morning"
+        }
+       ],
+       "record": 5,
+       "shows": "you promised to call the plumber tomorrow morning"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Saved an evening swim of 40 laps, 1000 meters.",
+         "quote": "40 laps, 1000 meters\nYour activity was saved."
+        }
+       ],
+       "record": 7,
+       "shows": "you saved an evening swim of 40 laps"
+      }
+     ]
+    }
+   }
+  ],
+  "yNCVrrVr9Vt26kc7": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Submitted Quiz 2 in OCE 110 and scored 9 out of 10.",
+         "quote": "Quiz 2 submitted at 12:28 PM\nYou scored 9 out of 10"
+        }
+       ],
+       "record": 3,
+       "shows": "you submitted Quiz 2 and scored 9 out of 10"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned that OCE 110 class on Monday, October 19 is cancelled.",
+         "quote": "Class on Monday, October 19 is cancelled. We meet again on Wednesday."
+        },
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Learned the tides essay is due October 30.",
+         "quote": "The tides essay stays due on October 30."
+        }
+       ],
+       "record": 4,
+       "shows": "Dr. Whitlock told you class is cancelled and essay due date"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Started the tides essay outline with two sections written.",
+         "quote": "Tides essay, outline\n1. Why there are two high tides each day\n2. Spring tides and neap tides, needs a drawing"
+        }
+       ],
+       "record": 5,
+       "shows": "you worked on the tides essay outline"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 7,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Submitted your passport renewal application.",
+         "quote": "We received your passport renewal form"
+        }
+       ],
+       "record": 8,
+       "shows": "your passport renewal form was received"
+      }
+     ]
+    }
+   }
+  ],
+  "wCY9Vq9cIPB3iuCW": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Confirmation shows seat booked to Port Ellery, Saturday Oct 24"
+    }
+   }
+  ],
+  "1ioweNx07uf_Et-J": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows submission and score 9/10 as noted"
+    }
+   }
+  ],
+  "zYH6y871KIM5vxAH": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech shows you agreed to resume lessons Wednesday at six"
+    }
+   }
+  ],
+  "VpWWYPaEBCJU94zl": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Announcement directly tells you Monday Oct 19 class is cancelled"
+    }
+   }
+  ],
+  "klKfdd-O0_-UuIf_": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows you stated the plan to call plumber"
+    }
+   }
+  ],
+  "gRdcaruT4Xhc8TAq": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "Class announcement sent to this student"
+    }
+   }
+  ],
+  "fvrwILw8w7q0bu_U": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows activity saved, 40 laps, 1000 meters"
+    }
+   }
+  ],
+  "r5wSXjipH6KWVRqo": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "announcement directly states essay due October 30"
+    }
+   }
+  ],
+  "beCRrEJfz09QMgdA": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Started dark mode colors in Tidepool",
+         "quote": "export const dark = { page: \"#10151a\", text: \"#e8edf2\" };"
+        }
+       ],
+       "record": 2,
+       "shows": "you wrote dark mode colors in Tidepool code"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Committed and pushed a dark mode settings switch to Tidepool",
+         "quote": "git commit -m \"Add dark mode with a switch in settings\""
+        }
+       ],
+       "record": 3,
+       "shows": "you committed and pushed the dark mode switch"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Learned that Tidepool 3.2 was rejected for the iPad privacy page",
+         "quote": "Tidepool 3.2 was rejected"
+        }
+       ],
+       "record": 4,
+       "shows": "you learned Tidepool 3.2 was rejected"
+      },
+      {
+       "notes": [],
+       "record": 5,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Promised to review Jonah's pull request on Sunday",
+         "quote": "You: yes, I will look at it on Sunday"
+        }
+       ],
+       "record": 6,
+       "shows": "you promised Jonah a pull request review Sunday"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Decided against a Tidepool newsletter, using one app line instead",
+         "quote": "We are not doing a newsletter for Tidepool, it takes too much time."
+        }
+       ],
+       "record": 7,
+       "shows": "you decided against a Tidepool newsletter"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Confirmed the engagement shoot for Thursday, October 22 at 5 PM",
+         "quote": "You: Thursday, October 22 at 5 works. See you there."
+        },
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Learned the engagement shoot moved to Thursday, October 22 at 5 PM",
+         "quote": "we need to move the engagement shoot from Tuesday to Thursday, October 22, at 5 PM"
+        }
+       ],
+       "record": 8,
+       "shows": "you confirmed the rescheduled engagement shoot"
+      }
+     ]
+    }
+   }
+  ],
+  "cjOyCwym34ehc4OY": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "Class announcement to student about their assignment due date"
+    }
+   }
+  ],
+  "QdcN3ltKLQZXeas4": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows outline started with two sections written"
+    }
+   }
+  ],
+  "s0QI2CF10OOP2E05": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows dark mode code started in your Tidepool project"
+    }
+   }
+  ],
+  "L-f4okn3UCML6n-f": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows application received, form submitted"
+    }
+   }
+  ],
+  "gsitVEC5HFk7yOb7": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Commit and push with address both shown"
+    }
+   }
+  ],
+  "ANBRrVIY6vO1WcdX": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows Tidepool 3.2 rejected for iPad privacy page"
+    }
+   }
+  ],
+  "UobD3UZbA2XwEZQK": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "notice about their own app submission"
+    }
+   }
+  ],
+  "5le3NngL6f5G2kvm": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You replied yes, will look at it Sunday"
+    }
+   }
+  ],
+  "0PDqSsBYxvQnXojz": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Spoken decision matches record exactly"
+    }
+   }
+  ],
+  "pJ7fL8hxqENpsEaJ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Your sent reply confirms Thursday, October 22 at 5 PM"
+    }
+   }
+  ],
+  "a29sE9vHYxI31JDp": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Harlan's email states the new time and you confirmed it"
+    }
+   }
+  ],
+  "buR2GkS_X9pkcQcH": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      2,
+      6,
+      7,
+      1,
+      3
+     ]
+    }
+   }
+  ],
+  "wLPb8lczjpAKdcPL": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      3,
+      5,
+      4,
+      2
+     ]
+    }
+   }
+  ],
+  "3SIGGjrEgq5oeLCU": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [],
+       "topic": "people",
+       "when": "Thursday, October 22 at 5 PM",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [
+        "OCE 110",
+        "Quiz 2"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 3,
+       "things": [
+        "OCE 110"
+       ],
+       "topic": "work",
+       "when": "Monday, October 19",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [
+        "passport renewal"
+       ],
+       "topic": "home",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [],
+       "topic": "home",
+       "when": "Saturday, October 24",
+       "where": "Port Ellery",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "Tidepool"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [
+        "Tidepool 3.2"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 8,
+       "things": [
+        "tides essay"
+       ],
+       "topic": "work",
+       "when": "October 30",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 9,
+       "things": [
+        "tides essay"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "GUgxmtnqaMqH4sqj": [
+   {
+    "media": "",
+    "answer": {
+     "games": []
+    }
+   }
+  ],
+  "HbVR4XpSun6TUJeX": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "you confirmed a Friday 2 PM meeting with Dr. Okafor"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Planned to meet Dr. Okafor Friday at 2 PM about fall classes.",
+         "quote": "I can see you on Friday at 2 PM to plan your fall classes."
+        }
+       ],
+       "record": 2,
+       "shows": "a return label was ready for your headphones"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Arranged to return the wireless headphones before February 3 for a refund.",
+         "quote": "Your return label is ready"
+        }
+       ],
+       "record": 3,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Booked Pepper's yearly shots for Tuesday at four fifteen.",
+         "quote": "Tuesday at four fifteen, yes, that is fine."
+        }
+       ],
+       "record": 4,
+       "shows": "you agreed to a Tuesday 4:15 vet visit for Pepper"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Renewed 3 City Library books, now due February 10.",
+         "quote": "3 books renewed"
+        }
+       ],
+       "record": 5,
+       "shows": "you renewed three library books"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 7,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "l9jEocxU005J_btq": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "Dr. Okafor offered Friday 2 PM; you confirmed the meeting"
+      }
+     ]
+    }
+   }
+  ],
+  "lKiN5u0RApnIvCJs": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Paid the January electric bill",
+         "quote": "January electric bill, account in good standing"
+        },
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Learned that the next electric bill comes on February 18",
+         "quote": "Next bill comes on February 18"
+        }
+       ],
+       "record": 2,
+       "shows": "you paid the January electric bill"
+      },
+      {
+       "notes": [],
+       "record": 3,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Committed and pushed the CSV comma-quoting fix for Lanternfish",
+         "quote": "git commit -am \"Quote commas so the CSV export keeps its columns\""
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Found that two Lanternfish tests failed after the CSV fix",
+         "quote": "test result: FAILED. 39 passed; 2 failed"
+        }
+       ],
+       "record": 4,
+       "shows": "you committed and pushed a Lanternfish fix, tests failed"
+      },
+      {
+       "notes": [],
+       "record": 5,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Set Lanternfish pricing at four dollars a month with a two-week trial, no free plan",
+         "quote": "the price for Lanternfish is four dollars a month. There will be a two week trial and no free plan."
+        }
+       ],
+       "record": 6,
+       "shows": "you decided Lanternfish pricing and trial terms"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Told Wren Monday is fine for the logo",
+         "quote": "no problem, Monday is fine"
+        }
+       ],
+       "record": 7,
+       "shows": "you agreed to wait until Monday for Wren's logo"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Sent the osprey-bakery-reel-final.mp4 file to Osprey Bakery",
+         "quote": "osprey-bakery-reel-final.mp4 was sent to hello at Osprey Bakery"
+        }
+       ],
+       "record": 8,
+       "shows": "you sent the Osprey Bakery reel video"
+      }
+     ]
+    }
+   }
+  ],
+  "kOfme64MtchEaygz": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You agreed to Friday 2 PM with Dr. Okafor"
+    }
+   }
+  ],
+  "HiXMALuvSriRo4Pj": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows payment received for January bill"
+    }
+   }
+  ],
+  "J71m7co2LMhctAP_": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows return label ready, Feb 3 deadline, refund"
+    }
+   }
+  ],
+  "NlGqRjcThZNFFzZ9": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record states next bill comes February 18"
+    }
+   }
+  ],
+  "WZL2YztnC5_A8TDF": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "notice from their utility account about their bill"
+    }
+   }
+  ],
+  "2mdlIN6shbCLRQrg": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech confirms agreed time for Pepper's shots Tuesday 4:15"
+    }
+   }
+  ],
+  "POhuvomHAdPhA6na": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Commit and push to github.com both shown in record"
+    }
+   }
+  ],
+  "qUcslkIsaLtpNL7V": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows 3 books renewed, due February 10"
+    }
+   }
+  ],
+  "Xf3Cvu6CigZSgJTH": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Test run itself shows two failures after the CSV fix"
+    }
+   }
+  ],
+  "_uaquCQD0KLv4ulN": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Agreed to brunch on Sunday at 11 at Clover and planned to book the table.",
+         "quote": "Sunday at 11 works, I will book the table"
+        }
+       ],
+       "record": 3,
+       "shows": "you agreed to brunch Sunday at 11 and said you would book"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 5,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Submitted Problem set 5 for MAT 210.",
+         "quote": "Problem set 5 submitted, MAT 210"
+        }
+       ],
+       "record": 6,
+       "shows": "you submitted Problem set 5 for MAT 210"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Learned that the Thursday lab moves to room 214 for the rest of the term.",
+         "quote": "The Thursday lab moves to room 214 for the rest of the term."
+        },
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned to bring gloves to lab this week.",
+         "quote": "Bring gloves this week."
+        }
+       ],
+       "record": 7,
+       "shows": "Professor Adeyemi told you the Thursday lab moves to room 214 and to bring gloves"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Decided the group presentation is about bees in cities.",
+         "quote": "So we all agree, the group presentation is about bees in cities."
+        },
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Planned to write the opening part of the group presentation.",
+         "quote": "I will write the opening part and Hugo does the pictures."
+        }
+       ],
+       "record": 8,
+       "shows": "you agreed the presentation is about bees in cities and took the opening part"
+      }
+     ]
+    }
+   }
+  ],
+  "TWWVEyMHLrYvjLmf": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows you agreed and said you will book"
+    }
+   }
+  ],
+  "767sHVpqdFBykmVk": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Spoken words match note; pricing decision stated aloud"
+    }
+   }
+  ],
+  "LjL0nXdtQizbebdq": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You wrote Monday is fine to Wren"
+    }
+   }
+  ],
+  "3Pp4xhbC2r0-8n3y": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows problem set 5 submitted for MAT 210"
+    }
+   }
+  ],
+  "Ef-6yhXbTfrPz2kb": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows transfer complete, file sent to Osprey Bakery"
+    }
+   }
+  ],
+  "JKwyy9xuMPt-FwJm": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Professor's announcement states exactly this, told directly to student"
+    }
+   }
+  ],
+  "ZGFx8QHW4mz1e_Tf": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "Class announcement addressed to this student"
+    }
+   }
+  ],
+  "FKqMe0Mw1EsjeD-G": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Professor directly told you to bring gloves this week"
+    }
+   }
+  ],
+  "huYip_WYciUNAONB": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "class announcement directed at the student"
+    }
+   }
+  ],
+  "99g_ejlUcx_fpiax": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Spoken agreement matches record exactly"
+    }
+   }
+  ],
+  "Ov_9sOCEw_wrsiEj": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech states a plan to write the opening part; note matches"
+    }
+   }
+  ],
+  "EFEXsl0ONyAEKY9_": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      1,
+      7,
+      9,
+      6,
+      5
+     ]
+    }
+   }
+  ],
+  "nx9WTTc3xKJWstH8": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      1,
+      4,
+      3,
+      5,
+      2
+     ]
+    }
+   }
+  ],
+  "VgGYHEz298KM20LO": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [],
+       "topic": "home",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [
+        "osprey-bakery-reel-final.mp4"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": [
+        "Osprey Bakery"
+       ]
+      },
+      {
+       "note": 3,
+       "things": [
+        "Problem set 5",
+        "MAT 210"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [
+        "wireless headphones"
+       ],
+       "topic": "home",
+       "when": "before February 3",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [],
+       "topic": "home",
+       "when": "February 10",
+       "where": "City Library",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "Lanternfish"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [
+        "Lanternfish"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 8,
+       "things": [
+        "Lanternfish"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 9,
+       "things": [],
+       "topic": "work",
+       "when": "for the rest of the term",
+       "where": "room 214",
+       "who": []
+      },
+      {
+       "note": 10,
+       "things": [
+        "group presentation"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "4nGwCU2VuQULqeR-": [
+   {
+    "media": "",
+    "answer": {
+     "games": [
+      2
+     ]
+    }
+   }
+  ],
+  "v5CI4bAqeDLPbarF": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "q1Ki3PD7LWo1QRUx": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Submitted the reflection essay for ENG 201 on September 22.",
+         "quote": "reflection-essay.docx was turned in for ENG 201"
+        }
+       ],
+       "record": 2,
+       "shows": "you submitted your ENG 201 reflection essay"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Attended the HIS 110 class meeting on Zoom.",
+         "quote": "HIS 110, class meeting with 24 people"
+        }
+       ],
+       "record": 3,
+       "shows": "you attended a HIS 110 Zoom class meeting"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned to read chapter nine before Friday's quiz; Wednesday lecture online.",
+         "quote": "Please read chapter nine before the quiz on Friday. And the Wednesday lecture will be online next week, not in the hall."
+        }
+       ],
+       "record": 4,
+       "shows": "you were told about Friday's quiz reading and an online Wednesday lecture"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Agreed to tacos with Noor on Thursday at 7.",
+         "quote": "You: yes, Thursday at 7 works for me"
+        }
+       ],
+       "record": 5,
+       "shows": "you agreed to tacos with Noor Thursday at 7"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "you comforted Tomas after his breakup"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Ordered a dark blue size medium rain jacket from North Coats.",
+         "quote": "Rain jacket, dark blue, size medium"
+        }
+       ],
+       "record": 7,
+       "shows": "you ordered a rain jacket from North Coats"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Was told to change the smoke detector battery tonight.",
+         "quote": "Remind me to change the battery in the smoke detector tonight."
+        }
+       ],
+       "record": 8,
+       "shows": "you were asked to remember the smoke detector battery tonight"
+      }
+     ]
+    }
+   }
+  ],
+  "9rWS5ifEMJ04mTNS": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents merged pull request 52, making search find words inside notes.",
+         "quote": "Merged pull request 52, search now finds words inside notes"
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Told your agents to work on the login bug next.",
+         "quote": "nice, go on with the login bug next"
+        }
+       ],
+       "record": 1,
+       "shows": "Your agents merged a search fix; you told them to start the login bug"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Committed and pushed keeping map tiles so Driftwood's map works offline.",
+         "quote": "git commit -am \"Keep map tiles so the map works offline\""
+        }
+       ],
+       "record": 3,
+       "shows": "You committed and pushed the offline map tiles change in Driftwood"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents fixed the login bug and all 88 tests pass.",
+         "quote": "Fixed the login bug, and all 88 tests pass now."
+        }
+       ],
+       "record": 4,
+       "shows": "Your agents fixed the login bug and all tests pass"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Chose the green cover instead of the photo.",
+         "quote": "For the cover I am going with the green one, not the photo."
+        },
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Decided Driftwood launches on October fifth.",
+         "quote": "Driftwood launches on October fifth, that is final."
+        }
+       ],
+       "record": 5,
+       "shows": "You chose the green cover and set the Driftwood launch date"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 7,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "nQjfc5qC1vu1A_Uz": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "Tomas told you about his breakup; you comforted him"
+      }
+     ]
+    }
+   }
+  ],
+  "VhIU4-5RVVBmmQlJ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows essay turned in for ENG 201"
+    }
+   }
+  ],
+  "Ttn_pNE8Wz4PeHZT": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Agent merged PR 52, note credits your agents"
+    }
+   }
+  ],
+  "vqvFQIyEEAC_qp0m": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You told agents to proceed with login bug next"
+    }
+   }
+  ],
+  "6oW9Mq4X3QhZPZ_2": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows HIS 110 Zoom meeting, 24 people, 10 min on screen"
+    }
+   }
+  ],
+  "Ih0VPqSL56aI7SZn": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Commit and push to github.com both shown in record"
+    }
+   }
+  ],
+  "-e4H32KSqUHWXjyM": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "agent claims fix and tests, note credits your agents"
+    }
+   }
+  ],
+  "ptSvHPsk_cg6u-CQ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "spoken decision matches the note exactly"
+    }
+   }
+  ],
+  "AhuLUuLZRU1VeAm5": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Someone told you directly; details match"
+    }
+   }
+  ],
+  "s1TgWmDoKnTO13GI": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You replied yes to Thursday at 7 tacos"
+    }
+   }
+  ],
+  "EUaFLyVVAMmDHvhV": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Spoken final decision, date matches, no completion claimed"
+    }
+   }
+  ],
+  "_g7iQeZOpb9at2jT": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Order confirmation shows exactly that jacket ordered"
+    }
+   }
+  ],
+  "If8Kiu7JPZP14ORW": [
+   {
+    "media": "",
+    "answer": {
+     "ok": false,
+     "why": "Record shows you asked for a reminder; nobody told you"
+    }
+   }
+  ],
+  "tLpwj02kaGprWAeI": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "Asked to be reminded to change the battery in the smoke detector tonight.",
+       "quote": "Remind me to change the battery in the smoke detector tonight.",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "Yclm7zTKeA2if4Hk": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech asks for reminder; note states it as a plan"
+    }
+   }
+  ],
+  "QPMw0Mtkp3vkvGac": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      2,
+      4,
+      6,
+      3,
+      7
+     ]
+    }
+   }
+  ],
+  "t8DyjLcntMK3rYAt": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      4,
+      3,
+      1
+     ]
+    }
+   }
+  ],
+  "Oe-Ni_BCkAijspzS": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [
+        "Driftwood"
+       ],
+       "topic": "work",
+       "when": "October fifth",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [
+        "reflection-essay.docx",
+        "ENG 201"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 3,
+       "things": [
+        "chapter nine",
+        "quiz"
+       ],
+       "topic": "work",
+       "when": "before Friday, Wednesday, next week",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [],
+       "topic": "food",
+       "when": "Thursday at 7",
+       "where": "",
+       "who": [
+        "Noor"
+       ]
+      },
+      {
+       "note": 5,
+       "things": [
+        "rain jacket",
+        "North Coats"
+       ],
+       "topic": "home",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "pull request 52"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [
+        "Driftwood"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 8,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "yJKNGFtqPRkFFrlG": [
+   {
+    "media": "vpGrDR6Zk7Z39Y9u",
+    "answer": {
+     "kind": "talk",
+     "lines": [
+      {
+       "near": true,
+       "words": "I will pick up milk and coffee on the way home"
+      }
+     ]
+    }
+   }
+  ],
+  "Do632ukoH2asnh6Z": [
+   {
+    "media": "fkU8LiyX0tBjGamo",
+    "answer": {
+     "kind": "talk",
+     "lines": [
+      {
+       "near": true,
+       "words": "I am going with walnut for the shelf, not pine."
+      }
+     ]
+    }
+   }
+  ],
+  "_OkyFPTWhOJdBNDt": [
+   {
+    "media": "xy4JfMCPhjEHXnp2",
+    "answer": {
+     "kind": "talk",
+     "lines": [
+      {
+       "near": false,
+       "words": "I have a dentist appointment on Monday. They want to do a filling."
+      }
+     ]
+    }
+   }
+  ],
+  "8AZKqbBIbS10DJmc": [
+   {
+    "media": "76bEvPzQZLgXQKKU",
+    "answer": {
+     "kind": "game",
+     "lines": []
+    }
+   }
+  ],
+  "y0LadLpmXXfTYKTZ": [
+   {
+    "media": "hQVqdpcND2VSCRgQ",
+    "answer": {
+     "kind": "game",
+     "lines": [
+      {
+       "near": false,
+       "words": "brake now then turn left at the big tree"
+      }
+     ]
+    }
+   }
+  ],
+  "hU024Ev-ADRBiF66": [
+   {
+    "media": "buyPda73REHazz5j",
+    "answer": {
+     "kind": "video",
+     "lines": [
+      {
+       "near": false,
+       "words": "Tomorrow we climb down into the crater and sleep next to the lava lake."
+      }
+     ]
+    }
+   }
+  ],
+  "9aW2Xmgtd5wRInQi": [
+   {
+    "media": "n_lqqJ6I3uAq_uPN",
+    "answer": {
+     "kind": "video",
+     "lines": [
+      {
+       "near": false,
+       "words": "The lab report is due on Thursday the 15th, not on Tuesday."
+      }
+     ]
+    }
+   }
+  ],
+  "yOpXXalhZV6aoR7P": [
+   {
+    "media": "qgz9VNI7fYIx8AAT",
+    "answer": {
+     "kind": "talk",
+     "lines": [
+      {
+       "near": false,
+       "words": "Remind me to send the invoice to Harbor in tomorrow"
+      }
+     ]
+    }
+   }
+  ],
+  "UNzS722U0RSc_Tt4": [
+   {
+    "media": "Iv7s-O6aI7A1s9az",
+    "answer": {
+     "facts": [
+      {
+       "by": "other",
+       "fact": "Lena shared an image advertising an open mic at Blue Door Cafe, October 9, 8 PM.",
+       "picture": 1
+      }
+     ]
+    }
+   }
+  ],
+  "vYmadAAETYpPKrkf": [
+   {
+    "media": "oEqn-T-EOhL6xgr5",
+    "answer": {
+     "facts": [
+      {
+       "by": "person",
+       "fact": "The person edited a lighthouse illustration, ending with a black and white version.",
+       "picture": 3
+      },
+      {
+       "by": "person",
+       "fact": "The person muted the illustration's colors before converting it to black and white.",
+       "picture": 2
+      }
+     ]
+    }
+   }
+  ],
+  "yH0AnNxSsbcQ-uNu": [
+   {
+    "media": "nrmIXf0b3n_v-6OX",
+    "answer": {
+     "facts": [
+      {
+       "by": "page",
+       "fact": "The film showed a section titled \"The lava lake, 1,200 degrees\".",
+       "picture": 2
+      },
+      {
+       "by": "page",
+       "fact": "The film then showed a section titled \"Leaving the crater\".",
+       "picture": 3
+      },
+      {
+       "by": "person",
+       "fact": "The person kept watching the film into its later \"Leaving the crater\" section.",
+       "picture": 3
+      }
+     ]
+    }
+   }
+  ],
+  "xN4b6Qwt9Lkv4BN8": [
+   {
+    "media": "ico7KSAm3gXfQ877",
+    "answer": {
+     "facts": [
+      {
+       "by": "page",
+       "fact": "Board shows 'Pick a map style' still in To do, not started.",
+       "picture": 1
+      },
+      {
+       "by": "page",
+       "fact": "'Login page' is in the Done column.",
+       "picture": 1
+      },
+      {
+       "by": "page",
+       "fact": "'Export to PDF' is in the Doing column.",
+       "picture": 1
+      },
+      {
+       "by": "page",
+       "fact": "'Export to PDF' moved to Done, leaving Doing empty.",
+       "picture": 2
+      }
+     ]
+    }
+   }
+  ],
+  "2-Vq9it28QWOiipO": [
+   {
+    "media": "Vt2emznhQRZjBhVZ",
+    "answer": {
+     "facts": [
+      {
+       "by": "page",
+       "fact": "Spotify was playing the song \"Slow Rain\" by The Paper Owls.",
+       "picture": 1
+      }
+     ]
+    }
+   }
+  ],
+  "sJ0HoFKp1FylP8J4": [
+   {
+    "media": "bTqLIRMgG6E5w3FA",
+    "answer": {
+     "facts": [
+      {
+       "by": "page",
+       "fact": "The sofa image is a plain purple block, not an actual photo.",
+       "picture": 1
+      },
+      {
+       "by": "page",
+       "fact": "A Buy now button is shown, but no purchase was made.",
+       "picture": 1
+      }
+     ]
+    }
+   }
+  ],
+  "CyERcJBAYspK0TPg": [
+   {
+    "media": "gvJok-8pDiZLLVMu",
+    "answer": {
+     "facts": [
+      {
+       "by": "person",
+       "fact": "The person made a \"Summer Fair\" poster design in Figma.",
+       "picture": 1
+      },
+      {
+       "by": "person",
+       "fact": "They changed the poster's heading color from blue to green.",
+       "picture": 2
+      },
+      {
+       "by": "person",
+       "fact": "They added \"Town Green\" after \"July 18\" on the poster.",
+       "picture": 2
+      },
+      {
+       "by": "person",
+       "fact": "They added an orange circle below the text on the poster.",
+       "picture": 2
+      }
+     ]
+    }
+   }
+  ],
+  "PvhwbJ0elELZ4fC5": [
+   {
+    "media": "KWgqsWNQFR9Q8_ff",
+    "answer": {
+     "facts": [
+      {
+       "by": "person",
+       "fact": "The person drove in 3rd place on lap 2 of 3 on Cedar Loop.",
+       "picture": 1
+      },
+      {
+       "by": "person",
+       "fact": "The person moved up to 2nd place during the final lap.",
+       "picture": 2
+      },
+      {
+       "by": "page",
+       "fact": "The game told the person they finished 2nd with a best lap of 1:24.",
+       "picture": 3
+      },
+      {
+       "by": "page",
+       "fact": "The game unlocked a new car, the Fox GT, for the person.",
+       "picture": 3
+      }
+     ]
+    }
+   }
+  ],
+  "p5ESBH-O_efzOj_h": [
+   {
+    "media": "",
+    "answer": {
+     "games": [
+      1
+     ]
+    }
+   }
+  ],
+  "SW09R4V7cFp69QcH": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Edited a lighthouse illustration into a black and white version.",
+         "quote": "The person edited a lighthouse illustration, ending with a black and white version."
+        }
+       ],
+       "record": 1,
+       "shows": "you edited a lighthouse illustration to black and white"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Attended a CHEM 115 class meeting.",
+         "quote": "CHEM 115, class meeting with 31 people"
+        }
+       ],
+       "record": 3,
+       "shows": "you were in a CHEM 115 class meeting"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Played \"Slow Rain\" by The Paper Owls on Spotify.",
+         "quote": "Spotify was playing the song \"Slow Rain\" by The Paper Owls."
+        }
+       ],
+       "record": 4,
+       "shows": "you played a song on Spotify"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Learned that you need to send the invoice to Harbor tomorrow.",
+         "quote": "Remind me to send the invoice to Harbor in tomorrow"
+        }
+       ],
+       "record": 5,
+       "shows": "someone told you to remember to send an invoice"
+      }
+     ]
+    }
+   }
+  ],
+  "a_cJCK0qpzlzf7JP": [
+   {
+    "media": "-alBw1iWS1rtKHSE",
+    "answer": {
+     "ok": true,
+     "why": "record shows edited lighthouse ending black and white"
+    }
+   }
+  ],
+  "ngf99JypaOAlHtDk": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows you in the CHEM 115 Zoom meeting"
+    }
+   }
+  ],
+  "FD1zSxU_p4K7KP_G": [
+   {
+    "media": "Vt2emznhQRZjBhVZ",
+    "answer": {
+     "ok": true,
+     "why": "Picture shows Spotify playing that song on your screen"
+    }
+   }
+  ],
+  "41pShxIkV9kp0V_R": [
+   {
+    "media": "qgz9VNI7fYIx8AAT",
+    "answer": {
+     "ok": false,
+     "why": "Record is a reminder request, not something learned"
+    }
+   }
+  ],
+  "HNCpHM3qHgM7LaYr": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "Asked to be reminded to send the invoice to Harbor tomorrow.",
+       "quote": "Remind me to send the invoice to Harbor in tomorrow",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "A61POqxM_bA7DHPl": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Designed a \"Summer Fair\" poster in Figma.",
+         "quote": "The person made a \"Summer Fair\" poster design in Figma."
+        }
+       ],
+       "record": 1,
+       "shows": "You designed and edited a Summer Fair poster in Figma"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Moved Export to PDF to Done on the Driftwood board.",
+         "quote": "'Export to PDF' moved to Done, leaving Doing empty."
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Planned to pick a map style for Driftwood.",
+         "quote": "Board shows 'Pick a map style' still in To do, not started."
+        }
+       ],
+       "record": 2,
+       "shows": "You moved Export to PDF to Done on the Driftwood board"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Decided on walnut instead of pine for the shelf.",
+         "quote": "I am going with walnut for the shelf, not pine."
+        }
+       ],
+       "record": 3,
+       "shows": "You chose walnut over pine for the shelf"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to pick up milk and coffee on the way home.",
+         "quote": "I will pick up milk and coffee on the way home"
+        }
+       ],
+       "record": 5,
+       "shows": "You planned to buy milk and coffee on the way home"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Finished 2nd with a best lap of 1:24 in Rally Hollow.",
+         "quote": "The game told the person they finished 2nd with a best lap of 1:24."
+        },
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Unlocked the Fox GT car in Rally Hollow.",
+         "quote": "The game unlocked a new car, the Fox GT, for the person."
+        }
+       ],
+       "record": 6,
+       "shows": "You finished 2nd in Rally Hollow and unlocked the Fox GT"
+      },
+      {
+       "notes": [],
+       "record": 7,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Told Lena you would be there for the open mic.",
+         "quote": "You: I am in, see you there"
+        }
+       ],
+       "record": 8,
+       "shows": "You told Lena you were in for the open mic"
+      }
+     ]
+    }
+   }
+  ],
+  "n7qF17aJrwyMDGLt": [
+   {
+    "media": "pbPL_QZMDodRsyYl",
+    "answer": {
+     "ok": false,
+     "why": "Picture shows unfinished poster with only heading, claimed additions missing"
+    }
+   }
+  ],
+  "siISH7-XKczhZTEB": [
+   {
+    "media": "ubr8ypVkGjzj230M",
+    "answer": {
+     "ok": true,
+     "why": "Record shows Export to PDF in Done, Doing empty"
+    }
+   }
+  ],
+  "CzjaJV-dDgPFPUKu": [
+   {
+    "media": "P6-i49-AEoRRSKRf",
+    "answer": {
+     "ok": true,
+     "why": "Board shows Pick a map style in To do, a plan not started"
+    }
+   }
+  ],
+  "92BRe4F6Zr4nFU50": [
+   {
+    "media": "fkU8LiyX0tBjGamo",
+    "answer": {
+     "ok": true,
+     "why": "Spoken decision matches the record exactly"
+    }
+   }
+  ],
+  "-1SXytvauZX6NMBv": [
+   {
+    "media": "vpGrDR6Zk7Z39Y9u",
+    "answer": {
+     "ok": true,
+     "why": "Speech states the plan, note says planned, matches"
+    }
+   }
+  ],
+  "kmrrfgBJDFFZY6nt": [
+   {
+    "media": "kpPRF7d3gSeTQh4T",
+    "answer": {
+     "ok": true,
+     "why": "record states game reported 2nd place, best lap 1:24"
+    }
+   }
+  ],
+  "AaU9B8yYEv4xbLcz": [
+   {
+    "media": "kpPRF7d3gSeTQh4T",
+    "answer": {
+     "where": "game",
+     "why": "Race result inside Rally Hollow game"
+    }
+   }
+  ],
+  "8BggS_WhAu__ePWA": [
+   {
+    "media": "kpPRF7d3gSeTQh4T",
+    "answer": {
+     "ok": true,
+     "why": "Record states game unlocked Fox GT for the person"
+    }
+   }
+  ],
+  "fiMLzahWsNSyVdIm": [
+   {
+    "media": "kpPRF7d3gSeTQh4T",
+    "answer": {
+     "where": "game",
+     "why": "unlocking a car in Rally Hollow game"
+    }
+   }
+  ],
+  "KVk_Kj9MYlS8_Rj9": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You told Lena 'I am in, see you there'"
+    }
+   }
+  ],
+  "6DRv2HNcwcxRbiHx": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "You worked 14 min in Figma on an unfinished \"Summer Fair\" poster.",
+       "quote": "\"Summer Fair\" poster design in Figma",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "2_xl_5mxN1ErovaA": [
+   {
+    "media": "pbPL_QZMDodRsyYl",
+    "answer": {
+     "ok": true,
+     "why": "14 min Figma, unfinished Summer Fair poster matches record and picture"
+    }
+   }
+  ],
+  "M4uyJm-vAGAhD-U-": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "Played Rally Hollow, finishing 2nd with a best lap of 1:24.",
+       "quote": "finished 2nd with a best lap of 1:24",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "jmOnob9IIzqPSt29": [
+   {
+    "media": "kpPRF7d3gSeTQh4T",
+    "answer": {
+     "ok": true,
+     "why": "Record states finished 2nd, best lap 1:24"
+    }
+   }
+  ],
+  "GzMtqV2QXEo2BuvS": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "once",
+       "note": "Unlocked in the game Rally Hollow: a new car, the Fox GT.",
+       "quote": "The game unlocked a new car, the Fox GT, for the person",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "FpK50n48LvvGrEM8": [
+   {
+    "media": "kpPRF7d3gSeTQh4T",
+    "answer": {
+     "ok": true,
+     "why": "record states game unlocked Fox GT"
+    }
+   }
+  ],
+  "VPGfKgX9GDsv1h9O": [
+   {
+    "media": "kpPRF7d3gSeTQh4T",
+    "answer": {
+     "where": "game",
+     "why": "unlocked car inside Rally Hollow game"
+    }
+   }
+  ],
+  "Z7AukPCFdco2q5Yz": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      1,
+      3,
+      6,
+      5,
+      7
+     ]
+    }
+   }
+  ],
+  "LYcIAuIZ4lm0EJ5V": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      2
+     ]
+    }
+   }
+  ],
+  "DvE8_vVSi3wM1VVK": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [
+        "shelf",
+        "walnut",
+        "pine"
+       ],
+       "topic": "home",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [
+        "milk",
+        "coffee"
+       ],
+       "topic": "home",
+       "when": "on the way home",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 3,
+       "things": [
+        "Rally Hollow"
+       ],
+       "topic": "games",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [
+        "open mic"
+       ],
+       "topic": "people",
+       "when": "",
+       "where": "",
+       "who": [
+        "Lena"
+       ]
+      },
+      {
+       "note": 5,
+       "things": [
+        "lighthouse illustration"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "Export to PDF",
+        "Driftwood"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "Wd-bTJ9BeTxT6orH": [
+   {
+    "media": "",
+    "answer": {
+     "games": [
+      2
+     ]
+    }
+   }
+  ],
+  "FTDzAZ9qdb3u7dr8": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned to bring two soil samples to the lab on Tuesday.",
+         "quote": "You all need to bring two soil samples to the lab on Tuesday."
+        }
+       ],
+       "record": 2,
+       "shows": "someone told you to bring soil samples Tuesday"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Booked a Brightwater Dental visit for Thursday, October 29 at 10:30 AM.",
+         "quote": "Dentist, Thursday, October 29 at 10:30 AM"
+        }
+       ],
+       "record": 3,
+       "shows": "you booked a dentist visit"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 5,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to call the vet about the cat tomorrow morning.",
+         "quote": "I have to call the vet about the cat tomorrow morning."
+        }
+       ],
+       "record": 6,
+       "shows": "you planned to call the vet tomorrow morning"
+      }
+     ]
+    }
+   }
+  ],
+  "CX7gBGf6-AsZWWM5": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Someone directly told you the instruction, matching the record"
+    }
+   }
+  ],
+  "VY7d5S5sXHPmuj7Y": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows visit booked with matching date and time"
+    }
+   }
+  ],
+  "Nld2TTvO3Ad-Scbd": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech is a personal plan, not game dialogue"
+    }
+   }
+  ],
+  "clJOWiZIByBUBgwr": [
+   {
+    "media": "",
+    "answer": {
+     "where": "real",
+     "why": "Calling vet about cat is real-life plan"
+    }
+   }
+  ],
+  "ZtUSHC_TdzGn-KIa": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents fixed the tide chart in pull request 77, and all 140 tests pass now.",
+         "quote": "Fixed the tide chart in pull request 77, and all 140 tests pass now"
+        }
+       ],
+       "record": 1,
+       "shows": "Your agents fixed the tide chart, tests pass"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Learned that I may deploy to the test database and must ask before deleting anything.",
+         "quote": "You may deploy to the test database, but never touch the live one. You must ask before you delete anything."
+        }
+       ],
+       "record": 2,
+       "shows": "someone told you deployment and deletion rules"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Decided to drop the paper map and do only the phone version.",
+         "quote": "drop the paper map, we only do the phone version"
+        }
+       ],
+       "record": 3,
+       "shows": "you decided to drop the paper map version"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 5,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Learned that the app's price was decided as a monthly subscription.",
+         "quote": "I decided on the price, the app will cost three dollars a month."
+        }
+       ],
+       "record": 6,
+       "shows": "a decision about the app's price was spoken"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Agreed to go climbing with Petra on Sunday at 2.",
+         "quote": "you: yes, Sunday at 2 works for me"
+        }
+       ],
+       "record": 7,
+       "shows": "you agreed to climbing Sunday at 2 with Petra"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Submitted wetland-poster.pdf for BIO 120.",
+         "quote": "wetland-poster.pdf was turned in for BIO 120"
+        }
+       ],
+       "record": 8,
+       "shows": "you turned in the BIO 120 wetland poster"
+      }
+     ]
+    }
+   }
+  ],
+  "N9cWZinnwrcfkRly": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record states agents fixed PR 77 with 140 tests passing"
+    }
+   }
+  ],
+  "DXSXzucOwEQVxGfG": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record spoken words match note, told directly"
+    }
+   }
+  ],
+  "zy9zPH5M4to-Rs0o": [
+   {
+    "media": "",
+    "answer": {
+     "speaker": "person",
+     "why": "database deploy permission fits owner instructing an AI agent"
+    }
+   }
+  ],
+  "PC5KILa5QVIAzDFJ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You wrote the decision yourself in that window"
+    }
+   }
+  ],
+  "fd0_OQyuIElKxS3y": [
+   {
+    "media": "",
+    "answer": {
+     "ok": false,
+     "why": "Record shows you decided the price, not learned it from someone"
+    }
+   }
+  ],
+  "yZikwdXrmGqMuEti": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You agreed in reply to Petra's Sunday 2pm climbing question"
+    }
+   }
+  ],
+  "Q_af8lBzFdPU2d7w": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows submission confirmation for wetland-poster.pdf"
+    }
+   }
+  ],
+  "9hVeu_cWFY64r6ck": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "You were told you may deploy to the test database, but never touch the live one.",
+       "quote": "You may deploy to the test database",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "2hzOc_RNTWQVvVtP": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech matches note exactly, told directly near mic"
+    }
+   }
+  ],
+  "j9SCr1TjGmxAE_Ea": [
+   {
+    "media": "",
+    "answer": {
+     "speaker": "person",
+     "why": "owner granting deploy permission to their agent"
+    }
+   }
+  ],
+  "C7M9gpxoBtfrijh7": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "Decided the app's price: three dollars a month.",
+       "quote": "I decided on the price, the app will cost three dollars a month.",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "Tmj4dkadwCyKWAbN": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows you decided price, three dollars a month"
+    }
+   }
+  ],
+  "DuzFAiTZlS2xuNlv": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      1,
+      3,
+      4,
+      2,
+      5
+     ]
+    }
+   }
+  ],
+  "ttU1Mh5PGamCn0fz": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      1,
+      2
+     ]
+    }
+   }
+  ],
+  "7bVlp3hi5uKmYAW3": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [],
+       "topic": "people",
+       "when": "Sunday at 2",
+       "where": "",
+       "who": [
+        "Petra"
+       ]
+      },
+      {
+       "note": 3,
+       "things": [
+        "wetland-poster.pdf",
+        "BIO 120"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [],
+       "topic": "home",
+       "when": "Tuesday",
+       "where": "the lab",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [],
+       "topic": "home",
+       "when": "Thursday, October 29 at 10:30 AM",
+       "where": "Brightwater Dental",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "tide chart",
+        "pull request 77"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [
+        "paper map",
+        "phone version"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "uEmoaec-oIgubIfL": [
+   {
+    "media": "",
+    "answer": {
+     "games": [
+      2
+     ]
+    }
+   }
+  ],
+  "Y7xqpfMB2tGwsKDB": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Booked an oil change for Monday at ten.",
+         "quote": "Monday at ten in the morning works. Great, see you on Monday."
+        }
+       ],
+       "record": 1,
+       "shows": "you booked an oil change for Monday at ten"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Returned the desk lamp to Brightdesk.",
+         "quote": "We got your return of the desk lamp"
+        }
+       ],
+       "record": 2,
+       "shows": "your desk lamp return was received with a refund coming"
+      },
+      {
+       "notes": [],
+       "record": 3,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "bBDT4vl3Hq63GV2f": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You requested Monday ten and both agreed, so it is booked"
+    }
+   }
+  ],
+  "PbDWqkzwei96dQsx": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Registered for CHEM 115 for fall, Tuesdays and Thursdays at 1:00 PM.",
+         "quote": "You are registered for CHEM 115 for fall, Tuesdays and Thursdays at 1:00 PM"
+        }
+       ],
+       "record": 2,
+       "shows": "you registered for CHEM 115 and seat confirmed"
+      },
+      {
+       "notes": [],
+       "record": 3,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Learned that the exam covers units two to five, one page of notes allowed.",
+         "quote": "The exam covers units two to five, and you may bring one page of notes."
+        }
+       ],
+       "record": 4,
+       "shows": "someone told you exam scope and notes rule"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "ongoing",
+         "note": "Kept working on the River towns paper, which still needs two more sources.",
+         "quote": "This part still needs two more sources before it can go in"
+        }
+       ],
+       "record": 5,
+       "shows": "you worked on River towns paper needing two sources"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to climb with Ada on Saturday at 9 at the gym.",
+         "quote": "You: yes, Saturday at 9 at the gym"
+        }
+       ],
+       "record": 7,
+       "shows": "you agreed to climb Saturday at 9 with Ada"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "AHbDudN6u2_O26xd": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record confirms Brightdesk got your returned desk lamp"
+    }
+   }
+  ],
+  "d764kSS8vHEgDHIk": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record confirms registration for CHEM 115, same days and time"
+    }
+   }
+  ],
+  "gqhrG1bmyHt4n8UV": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Someone else said it directly; note matches record exactly"
+    }
+   }
+  ],
+  "N2NmxeZb34mfs4ci": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows working on River towns draft needing two sources"
+    }
+   }
+  ],
+  "5L2anJVzPdDK7u6g": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You agreed Saturday 9 at gym with Ada"
+    }
+   }
+  ],
+  "DG_uGL1JneVDt2UP": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Saved your morning ride on Strava.",
+         "quote": "Your activity was saved."
+        }
+       ],
+       "record": 1,
+       "shows": "You saved your morning ride on Strava"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents released version 1.9 to the beta group.",
+         "quote": "Released version 1.9 to the beta group, the build passed every check."
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Told your agents to fix the calendar dates next.",
+         "quote": "good, please fix the calendar dates next"
+        }
+       ],
+       "record": 2,
+       "shows": "Your agents released version 1.9; you asked for calendar fixes"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents fixed the time zone bug so calendar dates match the phone.",
+         "quote": "Fixed the time zone bug, calendar dates now match the phone"
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents got all 131 tests passing.",
+         "quote": "All 131 tests pass"
+        }
+       ],
+       "record": 3,
+       "shows": "Your agents fixed the time zone bug and all tests pass"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "about",
+         "note": "Decided there will be no ads in Saltbox.",
+         "quote": "there will be no ads in Saltbox"
+        },
+        {
+         "group": "projects",
+         "kind": "about",
+         "note": "Chose the simple icon as Saltbox's anchor.",
+         "quote": "The icon is the anchor, the simple one."
+        }
+       ],
+       "record": 4,
+       "shows": "You decided Saltbox will have no ads and chose the simple icon"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Sent your photo gallery to Harbor Inn.",
+         "quote": "Your gallery was sent to Harbor Inn"
+        }
+       ],
+       "record": 5,
+       "shows": "You sent your gallery to Harbor Inn"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "ongoing",
+         "note": "Started the Castle Keepers quest to find the dragon under the castle.",
+         "quote": "New quest: find the dragon under the castle"
+        }
+       ],
+       "record": 7,
+       "shows": "You played Castle Keepers and took a new quest"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "3Zp462DDf1v0CNJS": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record states activity was saved, matching note"
+    }
+   }
+  ],
+  "Bn08YkVWsJiDT0P-": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows agents released 1.9 to beta group"
+    }
+   }
+  ],
+  "IDOyv12Xumggk90a": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You wrote that instruction in your agents window"
+    }
+   }
+  ],
+  "y45sUuk0cvbI9sEC": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "agents fixed bug, note credits your agents correctly"
+    }
+   }
+  ],
+  "4UgMR-7LZYJZDNOi": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Agent window, agents' work, 131 tests match"
+    }
+   }
+  ],
+  "1xvjdXn4I5GXyemV": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech shows you made up your mind about no ads"
+    }
+   }
+  ],
+  "66affedJ7pLOOLrZ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record states icon is the anchor, simple one"
+    }
+   }
+  ],
+  "msaN4uuqgRZToKKa": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record says gallery was sent to Harbor Inn"
+    }
+   }
+  ],
+  "VidgP9S_MGf4oky_": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows new quest on your screen, wording matches"
+    }
+   }
+  ],
+  "9W5t7DJwgiZQQkGc": [
+   {
+    "media": "",
+    "answer": {
+     "where": "game",
+     "why": "quest and potions belong to the game world"
+    }
+   }
+  ],
+  "dLslWE_k6IBp6vtW": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "In the game Game, Castle Keepers, you had a new quest: find the dragon under the castle",
+       "quote": "New quest: find the dragon under the castle",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "tCK1VZwx5-mfJIgJ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows the game quest exactly as noted"
+    }
+   }
+  ],
+  "DCzjBZTLTFXVMkJb": [
+   {
+    "media": "",
+    "answer": {
+     "where": "game",
+     "why": "in-game quest and inventory"
+    }
+   }
+  ],
+  "ar23OS2imlx1r4qr": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      4,
+      2,
+      6,
+      3,
+      1
+     ]
+    }
+   }
+  ],
+  "5HU7Mni8ipVoGFV0": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      1,
+      6,
+      4,
+      5,
+      2
+     ]
+    }
+   }
+  ],
+  "6vKs5qdDRDB0mOFl": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      1,
+      2
+     ]
+    }
+   }
+  ],
+  "gkW0UilGNygMsJ4j": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [
+        "photo gallery"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "Harbor Inn",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [
+        "CHEM 115"
+       ],
+       "topic": "work",
+       "when": "for fall, Tuesdays and Thursdays at 1:00 PM",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 3,
+       "things": [],
+       "topic": "people",
+       "when": "Saturday at 9",
+       "where": "the gym",
+       "who": [
+        "Ada"
+       ]
+      },
+      {
+       "note": 4,
+       "things": [
+        "oil change"
+       ],
+       "topic": "home",
+       "when": "Monday at ten",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [
+        "desk lamp"
+       ],
+       "topic": "home",
+       "when": "",
+       "where": "Brightdesk",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "version 1.9"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 8,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 9,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 10,
+       "things": [
+        "River towns paper"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 11,
+       "things": [
+        "Saltbox"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 12,
+       "things": [
+        "Saltbox"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "s8NsfENl-6CWpl9l": [
+   {
+    "media": "JBsCnEaDlrqkfwpf",
+    "answer": {
+     "kind": "talk",
+     "lines": [
+      {
+       "near": true,
+       "words": "The hallway gets the grey paint, not the yellow one."
+      }
+     ]
+    }
+   }
+  ],
+  "DEWEQpY7_nzcd2wg": [
+   {
+    "media": "wRGhGJ4MCs-k9Iv2",
+    "answer": {
+     "kind": "talk",
+     "lines": [
+      {
+       "near": true,
+       "words": "I fly to Boston on Sunday for a job interview"
+      }
+     ]
+    }
+   }
+  ],
+  "EVO-1wqR26ksLt5k": [
+   {
+    "media": "DFwmoJMbTd6Gv_-e",
+    "answer": {
+     "kind": "game",
+     "lines": [
+      {
+       "near": true,
+       "words": "easy swing and now one short put"
+      }
+     ]
+    }
+   }
+  ],
+  "YniAnChA2POFIxGK": [
+   {
+    "media": "YXiKym1h8hjPJpvc",
+    "answer": {
+     "kind": "video",
+     "lines": [
+      {
+       "near": false,
+       "words": "I sold everything and now I live in a cabin that I build with my own hands."
+      }
+     ]
+    }
+   }
+  ],
+  "HQzjgMkSkb3YcmtA": [
+   {
+    "media": "56O9Aep829D9O4iq",
+    "answer": {
+     "kind": "video",
+     "lines": [
+      {
+       "near": false,
+       "words": "The essay should be six pages long, with four sources."
+      }
+     ]
+    }
+   }
+  ],
+  "jlgwV0JJR_4dH9F6": [
+   {
+    "media": "ZOSfLjSzO5USnflh",
+    "answer": {
+     "kind": "talk",
+     "lines": [
+      {
+       "near": true,
+       "words": "I have to take the cat to the vet on Wednesday at three"
+      }
+     ]
+    }
+   }
+  ],
+  "-9jTqw1MHqAG4SEv": [
+   {
+    "media": "RZ6RHKnb4f8j29hP",
+    "answer": {
+     "facts": [
+      {
+       "by": "person",
+       "fact": "The person checked off 'Pack the tent' on the camping list.",
+       "picture": 1
+      },
+      {
+       "by": "person",
+       "fact": "The person then checked off 'Book the campsite'.",
+       "picture": 2
+      },
+      {
+       "by": "person",
+       "fact": "'Charge the lamps' remained unchecked at the end.",
+       "picture": 2
+      }
+     ]
+    }
+   }
+  ],
+  "Moz5IXUcNXYNFVxv": [
+   {
+    "media": "ASCFoXaqGAtMaByt",
+    "answer": {
+     "facts": [
+      {
+       "by": "other",
+       "fact": "Omar sent \"found it\" and a Pho Lantern grand opening card.",
+       "picture": 1
+      },
+      {
+       "by": "page",
+       "fact": "The card shows Pho Lantern's grand opening Friday, March 12, 6 PM.",
+       "picture": 1
+      }
+     ]
+    }
+   }
+  ],
+  "l9ujEMSehBzJ_xXC": [
+   {
+    "media": "pOEC1cLnXEdHTSNk",
+    "answer": {
+     "facts": [
+      {
+       "by": "page",
+       "fact": "The electric scooter listing showed only a blank blue block instead of a product photo.",
+       "picture": 1
+      }
+     ]
+    }
+   }
+  ],
+  "KDCrVhi-Fclfkkep": [
+   {
+    "media": "T521tN5lsn1SyEaC",
+    "answer": {
+     "facts": [
+      {
+       "by": "person",
+       "fact": "The person drafted a NORTHPAW logo with a blue square above the text.",
+       "picture": 1
+      },
+      {
+       "by": "person",
+       "fact": "They replaced the square with an orange cat-like head with two eyes.",
+       "picture": 2
+      },
+      {
+       "by": "person",
+       "fact": "They then recolored the cat head purple, keeping the NORTHPAW text.",
+       "picture": 3
+      }
+     ]
+    }
+   }
+  ],
+  "O4lKy3iGHF7RS4DI": [
+   {
+    "media": "dbK0xyCQOyjeJ04n",
+    "answer": {
+     "facts": [
+      {
+       "by": "page",
+       "fact": "Video opens on a slide titled \"Building a cabin, Week one\" showing a plain brown rectangle.",
+       "picture": 1
+      },
+      {
+       "by": "page",
+       "fact": "A later slide, \"The roof goes on, Week nine,\" shows a roof added to the rectangle.",
+       "picture": 2
+      },
+      {
+       "by": "page",
+       "fact": "A final slide titled \"Moving in\" shows the completed house shape.",
+       "picture": 3
+      }
+     ]
+    }
+   }
+  ],
+  "nBWO8YVKJIiWCX4d": [
+   {
+    "media": "WyRHje3gFKAAyAwH",
+    "answer": {
+     "facts": [
+      {
+       "by": "page",
+       "fact": "Spotify was playing the song Harbor Light by Mina Vale.",
+       "picture": 1
+      }
+     ]
+    }
+   }
+  ],
+  "a_X0nN8l4v4pU_1T": [
+   {
+    "media": "L3mdGmx5DUm4sHSj",
+    "answer": {
+     "facts": [
+      {
+       "by": "person",
+       "fact": "The person played hole 4 of 9 at 1 over par in Tiny Greens.",
+       "picture": 1
+      },
+      {
+       "by": "person",
+       "fact": "The person reached hole 7 of 9 at 2 over par.",
+       "picture": 2
+      },
+      {
+       "by": "person",
+       "fact": "The person finished a 9-hole round 2 over par on Pelican Bay.",
+       "picture": 4
+      },
+      {
+       "by": "page",
+       "fact": "The game reported their best hole was number 6.",
+       "picture": 4
+      }
+     ]
+    }
+   }
+  ],
+  "L-kNCJpQ_8nP6G0V": [
+   {
+    "media": "",
+    "answer": {
+     "games": [
+      1
+     ]
+    }
+   }
+  ],
+  "G9ytzR4mn5Xg4rWY": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 3,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to take the cat to the vet on Wednesday at three",
+         "quote": "I have to take the cat to the vet on Wednesday at three"
+        }
+       ],
+       "record": 4,
+       "shows": "you planned a vet visit for the cat"
+      }
+     ]
+    }
+   }
+  ],
+  "KNcm1lJMT8D56sdW": [
+   {
+    "media": "ZOSfLjSzO5USnflh",
+    "answer": {
+     "ok": true,
+     "why": "Speech states a plan to take cat to vet Wednesday at three"
+    }
+   }
+  ],
+  "lFhADvMixrfYTT5E": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Drafted a NORTHPAW logo in Figma.",
+         "quote": "The person drafted a NORTHPAW logo with a blue square above the text."
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Recolored the NORTHPAW logo cat head purple.",
+         "quote": "They then recolored the cat head purple, keeping the NORTHPAW text."
+        }
+       ],
+       "record": 1,
+       "shows": "you designed the NORTHPAW logo, ending with a purple cat head"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Decided the hallway gets grey paint, not yellow.",
+         "quote": "The hallway gets the grey paint, not the yellow one."
+        }
+       ],
+       "record": 2,
+       "shows": "you decided the hallway paint color"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to fly to Boston on Sunday for a job interview.",
+         "quote": "I fly to Boston on Sunday for a job interview"
+        }
+       ],
+       "record": 3,
+       "shows": "you planned a Sunday flight to Boston for an interview"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Finished a 9-hole round 2 over par on Pelican Bay.",
+         "quote": "The person finished a 9-hole round 2 over par on Pelican Bay."
+        }
+       ],
+       "record": 4,
+       "shows": "you finished a 9-hole Tiny Greens round"
+      },
+      {
+       "notes": [],
+       "record": 5,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Checked off 'Pack the tent' on the camping list.",
+         "quote": "The person checked off 'Pack the tent' on the camping list."
+        },
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Checked off 'Book the campsite' on the camping list.",
+         "quote": "The person then checked off 'Book the campsite'."
+        }
+       ],
+       "record": 6,
+       "shows": "you ticked off two camping list tasks"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Agreed to go to Pho Lantern's grand opening Friday, March 12, 6 PM.",
+         "quote": "You: yes let us go to that"
+        }
+       ],
+       "record": 7,
+       "shows": "you agreed to attend Pho Lantern's grand opening"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "rXDQXOS9Yd4ubjOK": [
+   {
+    "media": "AyTI69PjNr1Uy4ru",
+    "answer": {
+     "ok": true,
+     "why": "Picture shows NORTHPAW logo drafted in Figma"
+    }
+   }
+  ],
+  "RviOGIlIpDXyAyzN": [
+   {
+    "media": "YQ6d5fvfNriXohRw",
+    "answer": {
+     "ok": true,
+     "why": "Picture shows purple cat head with NORTHPAW text"
+    }
+   }
+  ],
+  "e6NMAcB8Ree4JeHX": [
+   {
+    "media": "JBsCnEaDlrqkfwpf",
+    "answer": {
+     "ok": true,
+     "why": "Spoken decision matches the note exactly"
+    }
+   }
+  ],
+  "BWu067noCYFYL8EO": [
+   {
+    "media": "wRGhGJ4MCs-k9Iv2",
+    "answer": {
+     "ok": true,
+     "why": "Spoken plan matches record words exactly"
+    }
+   }
+  ],
+  "jx64LdO9CsM3rUNV": [
+   {
+    "media": "QoFhxFjNAXgK1ToA",
+    "answer": {
+     "ok": true,
+     "why": "Round over screen shows Pelican Bay, 9 holes, 2 over par"
+    }
+   }
+  ],
+  "aidZHOFFMGVFjGkq": [
+   {
+    "media": "QoFhxFjNAXgK1ToA",
+    "answer": {
+     "where": "game",
+     "why": "Describes a golf round inside the game."
+    }
+   }
+  ],
+  "mJgebX37QQUp7g6G": [
+   {
+    "media": "HK26V34lhXQYy3Pl",
+    "answer": {
+     "ok": true,
+     "why": "Picture shows Pack the tent checked off"
+    }
+   }
+  ],
+  "5ieE4PCItJXX2EYI": [
+   {
+    "media": "AlTfK8dN8QJMHzaf",
+    "answer": {
+     "ok": true,
+     "why": "Picture shows Book the campsite checked off"
+    }
+   }
+  ],
+  "UJotEpqIHYDL2Kss": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You agreed to attend, matching card details"
+    }
+   }
+  ],
+  "ZprXHnyx31weXz8A": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "Finished you a 9-hole round 2 over par on Pelican Bay in the game.",
+       "quote": "finished a 9-hole round 2 over par on Pelican Bay",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "MzxcacUoqzvuzDrk": [
+   {
+    "media": "QoFhxFjNAXgK1ToA",
+    "answer": {
+     "ok": true,
+     "why": "Round over screen confirms 9 holes, 2 over par, Pelican Bay"
+    }
+   }
+  ],
+  "WdekrLwnXonLVnpV": [
+   {
+    "media": "QoFhxFjNAXgK1ToA",
+    "answer": {
+     "where": "game",
+     "why": "describes a golf round inside the game"
+    }
+   }
+  ],
+  "nmZVBNQ1Qg6oc1-Y": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      2,
+      4,
+      5,
+      6,
+      3
+     ]
+    }
+   }
+  ],
+  "r_ty9_r_GTfnNHHH": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      2,
+      1
+     ]
+    }
+   }
+  ],
+  "nN7Gk9TNN-lvQeWt": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [],
+       "topic": "home",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [],
+       "topic": "work",
+       "when": "on Sunday",
+       "where": "Boston",
+       "who": []
+      },
+      {
+       "note": 3,
+       "things": [
+        "Book the campsite"
+       ],
+       "topic": "home",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [],
+       "topic": "food",
+       "when": "Friday, March 12, 6 PM",
+       "where": "Pho Lantern's",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [],
+       "topic": "home",
+       "when": "Wednesday at three",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "NORTHPAW",
+        "Figma"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [
+        "NORTHPAW"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "M38F_oiH4LImmezT": [
+   {
+    "media": "",
+    "answer": {
+     "games": [
+      2
+     ]
+    }
+   }
+  ],
+  "bc_gB1IU3iKg-lDh": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to pick up cat food on the way home.",
+         "quote": "Remind me to pick up cat food on the way home."
+        }
+       ],
+       "record": 2,
+       "shows": "you asked to be reminded to buy cat food"
+      },
+      {
+       "notes": [],
+       "record": 3,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "OzxnMD-Frr2kImML": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 2,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to meet Imani at the dock at 8 on Saturday for kayaks.",
+         "quote": "You: yes, let us meet at the dock at 8"
+        }
+       ],
+       "record": 3,
+       "shows": "you agreed to meet Imani at the dock at 8 on Saturday"
+      },
+      {
+       "notes": [],
+       "record": 4,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Submitted problem-set-4.pdf for STAT 210.",
+         "quote": "problem-set-4.pdf was turned in for STAT 210"
+        }
+       ],
+       "record": 5,
+       "shows": "you turned in problem set 4 for STAT 210"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned that the STAT 210 quiz moves to Monday and covers chapter six.",
+         "quote": "The quiz moves from Thursday to Monday, and it covers chapter six."
+        }
+       ],
+       "record": 7,
+       "shows": "you were told the quiz moves to Monday, covering chapter six"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Confirmed an eye exam at Lakeside Optics on Tuesday, July 21 at 9:15 AM.",
+         "quote": "Eye exam, Tuesday, July 21 at 9:15 AM"
+        }
+       ],
+       "record": 8,
+       "shows": "your eye exam appointment was confirmed for Tuesday, July 21 at 9:15 AM"
+      }
+     ]
+    }
+   }
+  ],
+  "NU1_EFOccoxr0WM8": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech request to be reminded counts as a plan"
+    }
+   }
+  ],
+  "kyMi4Jv4PpaERPuW": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Your reply agrees to meet Imani at dock at 8 Saturday"
+    }
+   }
+  ],
+  "bg12Imj1WnNN5ayH": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows problem-set-4.pdf submitted for STAT 210"
+    }
+   }
+  ],
+  "6k7gT8mSzrN2QqWZ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Someone directly told you the quiz details"
+    }
+   }
+  ],
+  "ajs16hmkgs9vXSni": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record confirms eye exam, Tuesday July 21, 9:15 AM"
+    }
+   }
+  ],
+  "uu13WcAB_K_vKwWX": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents built the seat map in pull request 31.",
+         "quote": "Built the seat map in pull request 31, and all 96 tests pass now"
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents chose colors that a color blind person can tell apart.",
+         "quote": "We chose colors that a color blind person can tell apart"
+        }
+       ],
+       "record": 1,
+       "shows": "Your agents built the seat map and chose accessible colors"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Learned that the billing code must be left alone.",
+         "quote": "You can change anything in the web folder, but you must leave the billing code alone."
+        }
+       ],
+       "record": 2,
+       "shows": "someone told you to leave the billing code alone"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Decided that guests should not need to sign in to buy a ticket.",
+         "quote": "You: guests should not need to sign in to buy a ticket"
+        },
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents found the slow query on the orders date column.",
+         "quote": "Found the slow query. The orders table had no index on the date."
+        }
+       ],
+       "record": 3,
+       "shows": "you told Claude guests need no sign-in; agents found a slow query"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Committed and pushed sending a receipt after each refund.",
+         "quote": "git commit -am \"Send a receipt after each refund\""
+        }
+       ],
+       "record": 4,
+       "shows": "you committed and pushed the refund receipt change"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "ongoing",
+         "note": "Decided that the orchestra sits on the left side this season.",
+         "quote": "We decided that the orchestra sits on the left side this season."
+        }
+       ],
+       "record": 5,
+       "shows": "a house rules decision about orchestra seating this season"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Learned that Curtain opens to everyone on August third.",
+         "quote": "Curtain opens to everyone on August third, that date is final."
+        }
+       ],
+       "record": 6,
+       "shows": "you were told the final opening date"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned a box office shift on Thursday 16, 5 PM to 10 PM.",
+         "quote": "Box office, Thursday 16, 5 PM to 10 PM"
+        },
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned a box office shift on Saturday 18, 5 PM to 10 PM.",
+         "quote": "Box office, Saturday 18, 5 PM to 10 PM"
+        }
+       ],
+       "record": 7,
+       "shows": "two box office shifts on your calendar"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "WxVBezA2P3I23jCJ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Agent window, HelperBot built PR 31, attribution correct"
+    }
+   }
+  ],
+  "sDf5n8wg1fLUHQhM": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record says agents chose the colors, note matches"
+    }
+   }
+  ],
+  "jslXOy2gmbNuHtBi": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speaker directly states billing code must stay untouched"
+    }
+   }
+  ],
+  "ML--y5BpeR0RcFom": [
+   {
+    "media": "",
+    "answer": {
+     "speaker": "person",
+     "why": "Instruction about web folder and billing code"
+    }
+   }
+  ],
+  "sVgGEeMTlO3Waqz7": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You wrote the requirement yourself in the window"
+    }
+   }
+  ],
+  "UJxh2x2TsjyGmzRT": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Agents found slow query on orders date column"
+    }
+   }
+  ],
+  "65XAnB6lo8TIVhSU": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Commit and push with address both shown in record"
+    }
+   }
+  ],
+  "IDdzfqLgp9YtxyVM": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record states we decided orchestra sits left"
+    }
+   }
+  ],
+  "exqA_XHphLvgA4OB": [
+   {
+    "media": "",
+    "answer": {
+     "why": "Notion page by stage office, not typed now",
+     "writer": "page"
+    }
+   }
+  ],
+  "Bn9Jlh-7dP1w8Civ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Spoken statement gives exact date and event"
+    }
+   }
+  ],
+  "LxcX2m0V-KbVRaGO": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Calendar entry matches the note's day and times exactly"
+    }
+   }
+  ],
+  "e4mmWd5dFKN-w69U": [
+   {
+    "media": "",
+    "answer": {
+     "why": "calendar events, no sign person typed them now",
+     "writer": "page"
+    }
+   }
+  ],
+  "AjrHWqybwFdU2bhW": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Calendar entry matches the noted shift exactly"
+    }
+   }
+  ],
+  "625Wj8n4cxzuNBfc": [
+   {
+    "media": "",
+    "answer": {
+     "why": "calendar page, no sign person typed now",
+     "writer": "page"
+    }
+   }
+  ],
+  "FDKi47fSTO24PbxC": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "You told someone to leave the billing code alone.",
+       "quote": "you must leave the billing code alone",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "ElGbHVA4BSSrchb1": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech near mic shows you saying to leave billing code alone"
+    }
+   }
+  ],
+  "d58d6add-DpWH5Wn": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      2,
+      3,
+      1,
+      5,
+      4
+     ]
+    }
+   }
+  ],
+  "mnQkgNb1KUT6xxb_": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      5,
+      1,
+      3,
+      2,
+      4
+     ]
+    }
+   }
+  ],
+  "mgxB6wKGpvxvFCr5": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [
+        "Curtain"
+       ],
+       "topic": "shows",
+       "when": "August third",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [],
+       "topic": "people",
+       "when": "8 on Saturday",
+       "where": "dock",
+       "who": [
+        "Imani"
+       ]
+      },
+      {
+       "note": 3,
+       "things": [
+        "problem-set-4.pdf",
+        "STAT 210"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [
+        "STAT 210",
+        "chapter six"
+       ],
+       "topic": "work",
+       "when": "Monday",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [],
+       "topic": "home",
+       "when": "Tuesday, July 21 at 9:15 AM",
+       "where": "Lakeside Optics",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "seat map",
+        "pull request 31"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 8,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 9,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 10,
+       "things": [],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ],
+  "Q14k_e9cpyZyUHzf": [
+   {
+    "media": "",
+    "answer": {
+     "games": []
+    }
+   }
+  ],
+  "9c-PO3yngQiyloJp": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [],
+       "record": 1,
+       "shows": "You agreed to dumplings Friday at 7 and bringing dessert"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Told Wren to call you tonight",
+         "quote": "You: oh no, call me tonight"
+        }
+       ],
+       "record": 2,
+       "shows": "You told Wren to call you tonight"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Learned the greenhouse trip bus leaves Tuesday at 8 AM from the north gate",
+         "quote": "The bus for the greenhouse trip leaves on Tuesday at 8 AM, from the north gate."
+        }
+       ],
+       "record": 3,
+       "shows": "You were told the greenhouse trip bus schedule and to bring student card"
+      },
+      {
+       "notes": [
+        {
+         "group": "school",
+         "kind": "once",
+         "note": "Submitted the moss essay for BOT 101",
+         "quote": "moss-essay.docx was turned in for BOT 101"
+        }
+       ],
+       "record": 4,
+       "shows": "You turned in the moss essay for BOT 101"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Booked bike brake repair for Saturday, May 9 at 11 AM",
+         "quote": "Bike brake repair, Saturday, May 9 at 11 AM"
+        }
+       ],
+       "record": 5,
+       "shows": "You confirmed a bike brake repair booking for Saturday, May 9"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 7,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "tsKl95QWFINBpAkV": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to have dumplings with Oskar on Friday at 7.",
+         "quote": "dumplings on Friday at 7?\nYou: yes, Friday at 7"
+        },
+        {
+         "group": "life",
+         "kind": "once",
+         "note": "Planned to bring dessert on Friday at 7.",
+         "quote": "I will bring dessert"
+        }
+       ],
+       "record": 1,
+       "shows": "You agreed to dumplings Friday at 7 and bringing dessert"
+      }
+     ]
+    }
+   }
+  ],
+  "W68Goj1jt8X2VQ3Z": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You wrote 'call me tonight' to Wren, matching the note"
+    }
+   }
+  ],
+  "wiBDUO5p0Ai50JUs": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Dr. Halloran directly told you the bus time and gate"
+    }
+   }
+  ],
+  "wqj6MFdK9FG5BY_7": [
+   {
+    "media": "",
+    "answer": {
+     "reader": "you",
+     "why": "Email sent to this person about their trip"
+    }
+   }
+  ],
+  "aiJndAEO6Ld3eHhG": [
+   {
+    "media": "",
+    "answer": {
+     "records": [
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents built the plant scanner in pull request 58, with all 71 tests passing.",
+         "quote": "Built the plant scanner in pull request 58, and all 71 tests pass now"
+        },
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Told your agents to put on the page that the app is free for schools.",
+         "quote": "the app is free for schools, put that on the page"
+        }
+       ],
+       "record": 1,
+       "shows": "Your agents built the plant scanner, and you gave an instruction about the page"
+      },
+      {
+       "notes": [
+        {
+         "group": "life",
+         "kind": "ongoing",
+         "note": "Learned that you must leave the photos folder alone.",
+         "quote": "You are not allowed to touch the photos folder any more."
+        },
+        {
+         "group": "life",
+         "kind": "ongoing",
+         "note": "Learned that you must leave the payment page alone.",
+         "quote": "Leave the payment page alone too."
+        }
+       ],
+       "record": 2,
+       "shows": "Someone near your mic told you to leave the photos folder and payment page alone"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "ongoing",
+         "note": "Your agents merged pull request 63, making the soil chart load faster.",
+         "quote": "Merged pull request 63, the soil chart loads faster"
+        }
+       ],
+       "record": 3,
+       "shows": "A bot reported that pull request 63 was merged on your project"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Committed and pushed the morning watering reminder in Fernbook.",
+         "quote": "Remind people to water in the morning"
+        }
+       ],
+       "record": 4,
+       "shows": "You committed and pushed the morning watering reminder in Fernbook"
+      },
+      {
+       "notes": [
+        {
+         "group": "projects",
+         "kind": "once",
+         "note": "Decided on the single leaf for the logo, not the flower pot.",
+         "quote": "For the logo I am taking the single leaf, not the flower pot."
+        }
+       ],
+       "record": 5,
+       "shows": "You chose the single leaf over the flower pot for the logo"
+      },
+      {
+       "notes": [],
+       "record": 6,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 7,
+       "shows": "nothing"
+      },
+      {
+       "notes": [],
+       "record": 8,
+       "shows": "nothing"
+      }
+     ]
+    }
+   }
+  ],
+  "cDVM8xcrgxqON_P7": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows moss-essay.docx submitted for BOT 101"
+    }
+   }
+  ],
+  "wz-ti6bcrLlHddK3": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Confirmation shows booking details exactly as noted"
+    }
+   }
+  ],
+  "gUYoN2klaILeSUHj": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Record shows you agreed with Oskar to Friday 7"
+    }
+   }
+  ],
+  "ei9TyVIzt5UnFeBF": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Agent's own record states build and passing tests, attributed to your agents"
+    }
+   }
+  ],
+  "Us1pYFq50eCAQdwd": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "record shows you agreed to bring dessert Friday at 7"
+    }
+   }
+  ],
+  "4L30EM3DIr01edNJ": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "You wrote the instruction to your agents yourself"
+    }
+   }
+  ],
+  "AYBunYvnAMSU3gqS": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech relays the photos folder restriction, matching note"
+    }
+   }
+  ],
+  "M9DwK_jwww7txpqM": [
+   {
+    "media": "",
+    "answer": {
+     "speaker": "other",
+     "why": "restriction imposed by someone with authority"
+    }
+   }
+  ],
+  "q11hF-Hz4pFRvbeW": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Speech directly tells you to leave the payment page alone"
+    }
+   }
+  ],
+  "L87NhjSVyIS_g1aP": [
+   {
+    "media": "",
+    "answer": {
+     "speaker": "other",
+     "why": "restriction imposed on the person by someone else"
+    }
+   }
+  ],
+  "wdCQznZldzlgSh8V": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Commit and push to github.com shown, note matches"
+    }
+   }
+  ],
+  "KsTPlZNdDhfvzzw2": [
+   {
+    "media": "",
+    "answer": {
+     "ok": true,
+     "why": "Spoken decision matches record exactly"
+    }
+   }
+  ],
+  "ifLZafV9E8PBajEo": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "group": "projects",
+       "kind": "about",
+       "note": "Merged pull request 63, the soil chart loads faster",
+       "quote": "Merged pull request 63, the soil chart loads faster",
+       "record": 1
+      }
+     ]
+    }
+   }
+  ],
+  "zeGOGC1qCLqBVMs1": [
+   {
+    "media": "",
+    "answer": {
+     "ok": false,
+     "why": "note omits who merged; agents did it, not stated"
+    }
+   }
+  ],
+  "ZRu6Dw2KLRKtGoO7": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      5,
+      6,
+      2,
+      8,
+      3
+     ]
+    }
+   }
+  ],
+  "tyP0RwW3dCzRSEwf": [
+   {
+    "media": "",
+    "answer": {
+     "keep": [
+      1,
+      2,
+      4,
+      3
+     ]
+    }
+   }
+  ],
+  "IxLB1P4ntnpGcjYk": [
+   {
+    "media": "",
+    "answer": {
+     "notes": [
+      {
+       "note": 1,
+       "things": [
+        "logo"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 2,
+       "things": [],
+       "topic": "food",
+       "when": "Friday at 7",
+       "where": "",
+       "who": [
+        "Oskar"
+       ]
+      },
+      {
+       "note": 3,
+       "things": [
+        "greenhouse trip"
+       ],
+       "topic": "home",
+       "when": "Tuesday at 8 AM",
+       "where": "north gate",
+       "who": []
+      },
+      {
+       "note": 4,
+       "things": [
+        "moss-essay.docx",
+        "BOT 101"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 5,
+       "things": [
+        "Bike brake repair"
+       ],
+       "topic": "home",
+       "when": "Saturday, May 9 at 11 AM",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 6,
+       "things": [
+        "plant scanner",
+        "pull request 58"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 7,
+       "things": [
+        "payment page"
+       ],
+       "topic": "home",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 8,
+       "things": [
+        "photos folder"
+       ],
+       "topic": "home",
+       "when": "",
+       "where": "",
+       "who": []
+      },
+      {
+       "note": 9,
+       "things": [
+        "Fernbook",
+        "morning watering reminder"
+       ],
+       "topic": "work",
+       "when": "",
+       "where": "",
+       "who": []
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

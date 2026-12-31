@@ -61,7 +61,7 @@ export async function scoreDay(model: Model, name: string, day: Day, atOnce = 1)
   return {
     name, right: picked.filter((m) => m.fact || m.also).length, picked: picked.length, wrong: picked.filter((m) => m.trap).length, found: found.size, facts: day.facts.length,
     parts: good, ofParts: of, missing: day.facts.map((f) => f.id).filter((id) => !found.has(id)), failed: failed + (senses?.tally.missed ?? 0), seconds: Math.round((Date.now() - began) / 1000),
-    lines: [...picked, ...spare, ...aside].map((m) => m.line).concat(dropped.map((d) => `thrown out ${d.note}  (${d.why})`), [...kept].flatMap(([k, v]) => (k.startsWith('look2:') ? v.map((s: any) => `saw ${s.text}`) : [`heard ${v.kind}: ${v.lines.map((l: any) => `${l.near ? 'near' : 'far'} "${l.words}"`).join(' ')}`]))),
+    lines: [...picked, ...spare, ...aside].map((m) => m.line).concat(dropped.map((d) => `thrown out ${d.note}  (${d.why})`), [...kept].flatMap(([k, v]) => (k.startsWith('loud:') ? [] : k.startsWith('look2:') ? v.map((s: any) => `saw ${s.text}`) : [`heard ${v.kind}: ${v.lines.map((l: any) => `${l.near ? 'near' : 'far'} "${l.words}"`).join(' ')}`]))),
   };
 }
 

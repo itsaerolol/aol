@@ -19,7 +19,7 @@ export type Item = {
   /** The game that was open, once it is known which programs are games. */
   game?: string;
   /** The recorder's picture for each line, the pictures of this window, and the sound clips behind some speech. */
-  frames?: number[]; shots?: Shot[]; clips?: { id: number; text: string }[];
+  frames?: number[]; shots?: Shot[]; clips?: { id: number; text: string; unsure?: boolean }[];
   /** What a model saw in the pictures, with the picture that shows it. */
   saw?: (Shot & { text: string; by?: By })[];
 };
@@ -32,7 +32,9 @@ const WROTE = { ai: ' (from an AI agent)', other: ' (from someone else)', page: 
 export type Clip = { id: number; mic: boolean; text: string; during?: string };
 export type Heard = { kind: 'talk' | 'call' | 'video' | 'game' | 'music' | 'noise'; lines: { near: boolean; words: string }[] };
 /** A model that can see and hear. Null means it could not, and the text on this PC is used instead. */
-export type Senses = { atOnce: number; look: (i: Item) => Promise<NonNullable<Item['saw']> | null>; hear: (c: Clip) => Promise<Heard | null>; step?: (done: number, of: number) => void };
+export type Senses = { atOnce: number; look: (i: Item) => Promise<NonNullable<Item['saw']> | null>; hear: (c: Clip) => Promise<Heard | null>;
+  /** How loud a clip is, in decibels. Code measures it, on this PC. */
+  loud?: (clip: number) => Promise<number | null>; step?: (done: number, of: number) => void };
 
 /** A model on this PC takes one thing at a time. One on the internet can take several. The order stays. */
 export async function inParallel<T, R>(list: T[], n: number, run: (x: T, i: number) => Promise<R>): Promise<R[]> {
@@ -183,7 +185,7 @@ function calls(raw: DatabaseSync, from: number, to: number): number[] {
   return rows.filter((r) => isCall(appName(r.app_name), siteOf(r.browser_url))).map((r) => parseStamp(r.t));
 }
 
-export type Said = { start: number; end: number; mic: boolean; text: string; clip: number; secret: boolean };
+export type Said = { start: number; end: number; mic: boolean; text: string; clip: number; secret: boolean; unsure?: boolean };
 /** Speech with the echo of the speakers taken out of the mic. */
 export function speechRows(raw: DatabaseSync, from: number, to: number): Said[] {
   const rows = (raw.prepare(`SELECT timestamp, transcription AS text, audio_chunk_id AS clip, is_input_device AS mic, start_time AS s, end_time AS e
@@ -206,7 +208,7 @@ export function speechRows(raw: DatabaseSync, from: number, to: number): Said[] 
 }
 
 type Front = { app_name: string | null; window_name: string | null; browser_url: string | null };
-async function speech(raw: DatabaseSync, from: number, to: number, config: Config, senses?: Senses): Promise<Item[]> {
+async function speech(raw: DatabaseSync, from: number, to: number, config: Config, voice: Voice, senses?: Senses): Promise<Item[]> {
   const onCall = calls(raw, from, to);
   const front = raw.prepare(`SELECT app_name, window_name, browser_url FROM frames
     WHERE timestamp <= ? AND timestamp >= ? AND COALESCE(focused, 1) = 1 ORDER BY timestamp DESC LIMIT 1`);
@@ -218,17 +220,17 @@ async function speech(raw: DatabaseSync, from: number, to: number, config: Confi
     return isBlocked(config, `${app} ${f.app_name ?? ''}`, title, siteOf(f.browser_url)) ? false : scrub([app, title].filter(Boolean).join(', ')).slice(0, 100);
   };
   let rows = speechRows(raw, from, to).filter((r) => r.mic || onCall.some((t) => Math.abs(t - r.start) <= CALL_NEAR));
-  if (senses) rows = await listen(rows, senses, config, openAt);
+  if (senses) rows = await listen(rows, senses, voice, config, openAt);
   const out: Item[] = [];
   const open: Partial<Record<Source, Item>> = {};
-  for (const { start, end, mic, text, clip } of rows) {
+  for (const { start, end, mic, text, clip, unsure } of rows) {
     const source: Source = mic ? 'mic' : 'pc';
     const last = open[source];
     if (last && start - last.end < MIN && last.text.length + text.length < ITEM_CHARS) {
-      if (!last.text.endsWith(text)) { last.text += ` ${text}`; last.clips!.push({ id: clip, text }); }
+      if (!last.text.endsWith(text)) { last.text += ` ${text}`; last.clips!.push({ id: clip, text, ...(unsure ? { unsure } : {}) }); }
       last.end = Math.max(last.end, end);
       last.ms = last.end - last.start;
-    } else out.push(open[source] = { start, end, ms: end - start, source, app: null, site: null, project: null, title: null, text: text.slice(0, ITEM_CHARS), clips: [{ id: clip, text }] });
+    } else out.push(open[source] = { start, end, ms: end - start, source, app: null, site: null, project: null, title: null, text: text.slice(0, ITEM_CHARS), clips: [{ id: clip, text, ...(unsure ? { unsure } : {}) }] });
   }
   return out.filter((i) => i.text.split(' ').length >= 4).map((i) => {
     const during = openAt(i.start);
@@ -236,8 +238,26 @@ async function speech(raw: DatabaseSync, from: number, to: number, config: Confi
   });
 }
 
+/** Someone across the room is much softer than you are at your own mic. */
+type Voice = (clip: number) => 'close' | 'soft' | null;
+/** This many decibels below your usual loudness counts as close, and from the second number on as someone else. Between them loudness says nothing. */
+const [CLOSE, SOFT] = [4, 8];
+/** A day with less talk than this can't show what is usual. */
+const FEW_CLIPS = 4;
+async function voices(raw: DatabaseSync, from: number, to: number, senses?: Senses): Promise<Voice> {
+  const loud = new Map<number, number>();
+  if (senses?.loud) {
+    const ids = [...new Set(speechRows(raw, from, to).filter((r) => r.mic && r.text.split(' ').length >= 4).map((r) => r.clip))];
+    await inParallel(ids, 4, async (id) => { const db = await senses.loud!(id); if (db !== null) loud.set(id, db); });
+  }
+  if (loud.size < FEW_CLIPS) return () => null;
+  // Most talk at the mic is yours, and you are the loudest there. The very loudest can be a bump.
+  const usual = [...loud.values()].sort((a, b) => a - b)[Math.floor(loud.size * 0.8)];
+  return (id) => { const db = loud.get(id); return db === undefined ? null : db >= usual - CLOSE ? 'close' : db <= usual - SOFT ? 'soft' : null; };
+}
+
 /** Lets a model hear each clip itself. It knows a game or a song from talk, and who is close to the mic. */
-async function listen(rows: Said[], senses: Senses, config: Config, openAt: (t: number) => string | null | false): Promise<Said[]> {
+async function listen(rows: Said[], senses: Senses, voice: Voice, config: Config, openAt: (t: number) => string | null | false): Promise<Said[]> {
   const clips = new Map<number, Said[]>();
   for (const r of rows) clips.set(r.clip, [...(clips.get(r.clip) ?? []), r]);
   const heard = await inParallel([...clips.values()], senses.atOnce, async (list): Promise<Said[]> => {
@@ -250,7 +270,11 @@ async function listen(rows: Said[], senses: Senses, config: Config, openAt: (t: 
     if (!h) return list;
     const end = Math.max(...list.map((r) => r.end));
     const real = h.kind === 'talk' || h.kind === 'call';
-    return h.lines.map((l) => ({ start, end, mic: mic && l.near, text: scrub(l.words.replace(/\s+/g, ' ').trim()), clip, secret: false }))
+    // The model and the loudness both say who is close. When they disagree, the person decides.
+    // A clip can hold two voices, so loudness only counts against a model that heard nobody close, or everybody.
+    const at = mic && h.kind === 'talk' ? voice(clip) : null;
+    const missed = at === 'close' && !h.lines.some((l) => l.near);
+    return h.lines.map((l) => ({ start, end, mic: mic && (l.near || missed), text: scrub(l.words.replace(/\s+/g, ' ').trim()), clip, secret: false, ...(missed || (at === 'soft' && l.near) ? { unsure: true } : {}) }))
       .filter((r) => r.text && (r.mic || real));
   });
   return heard.flat().sort((a, b) => a.start - b.start);
@@ -295,10 +319,11 @@ export async function dayParts(config: Config, from: number, to: number, senses?
     const projects = new Projects(config.projects, config.projectRoots);
     const seen = new Set<string>();
     const old = await oldChat(raw, config, from);
+    const voice = await voices(raw, from, to, senses);
     let items: Item[] = [];
     for (let at = from; at < to; at += HOUR) {
       const end = Math.min(at + HOUR, to);
-      items.push(...screens(raw, at, end, config, projects, seen, old), ...await speech(raw, at, end, config, senses));
+      items.push(...screens(raw, at, end, config, projects, seen, old), ...await speech(raw, at, end, config, voice, senses));
       await new Promise((r) => setImmediate(r));
     }
     // On a very full day, the shortest glances go first.

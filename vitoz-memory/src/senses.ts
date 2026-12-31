@@ -130,6 +130,8 @@ export function sensesOf(model: Model, media: Media, keep: Keep, atOnce: number,
         return at && /\p{L}{3}/u.test(text) && !text.includes('[hidden]') ? [{ t: at.t, id: at.id, text: text.slice(0, 200), ...(BY.includes(f?.by) ? { by: f.by } : {}) }] : [];
       });
     }),
+    // Measured on this PC. Nothing is sent for it.
+    loud: async (id) => { const old = keep.get(`loud:${id}`); if (old) return old.db; const db = await media.loud(id); keep.set(`loud:${id}`, { db }); return db; },
     hear: (c) => once<Heard>(`hear:${c.id}`, async () => {
       const file = await media.sound(c.id);
       if (!file) { tally.gone++; return 'gone' as never; }
