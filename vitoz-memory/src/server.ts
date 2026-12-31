@@ -1,5 +1,8 @@
 import { about } from './habits.ts';
+import { importHistory } from './import.ts';
 import { SUGGESTED } from './openrouter.ts';
+import type { NowPlaying } from './nowplaying.ts';
+import type { Spotify } from './spotify.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFileSync, statfsSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
@@ -28,7 +31,7 @@ const HEADERS = {
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean };
+export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean; spotify: Spotify; music?: NowPlaying };
 
 function status(app: App) {
   const { supervisor: s, config, ledger } = app;
@@ -48,7 +51,9 @@ function status(app: App) {
       quiet: config.quiet, blockedSites: config.blockedSites, blockedWindows: config.blockedWindows,
       projectRoots: config.projectRoots, projects: config.projects, agentApps: config.agentApps, keepScreenshots: config.keepScreenshots,
       audio: config.audio, music: config.music, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
+      spotifyClientId: config.spotifyClientId,
     },
+    spotify: app.spotify.status(), lastImport: ledger.lastImport(),
   };
 }
 
@@ -75,6 +80,14 @@ export function createApp(app: App): Server {
       if (!hosts.includes(host)) return send(403, { error: 'Wrong address.' });
       const url = new URL(req.url ?? '/', `http://${host}`);
       if (url.pathname === '/ping') return send(200, { app: 'vitoz-memory' });
+      if (req.method === 'GET' && url.pathname === '/spotify/callback') {
+        try {
+          await app.spotify.finish(url.searchParams);
+          return send(200, 'Spotify is connected. You can close this tab.', 'text/plain; charset=utf-8');
+        } catch (e) {
+          return send(400, (e as Error).message, 'text/plain; charset=utf-8');
+        }
+      }
 
       const given = url.searchParams.get('k');
       if (req.method === 'GET' && url.pathname === '/' && given && same(given, app.config.key)) {
@@ -96,7 +109,9 @@ export function createApp(app: App): Server {
           const day = url.searchParams.get('d') ?? dayKey(app.now());
           try { dayRange(day); } catch { return send(400, { error: 'That is not a day.' }); }
           const seen = Number(app.ledger.get('ingested')) || app.now();
-          return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day), songs: app.ledger.plays(...dayRange(day)) });
+          const [from, to] = dayRange(day);
+          const songs = app.ledger.plays(from, to).map((s) => ({ ...s, during: s.during || app.ledger.during(s.start) }));
+          return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day), songs });
         }
         // Only what proves a note, by the note's own number. The rest of the recordings can't be asked for.
         if (url.pathname === '/api/proof') {
@@ -110,6 +125,7 @@ export function createApp(app: App): Server {
           const now = app.now();
           return send(200, {
             ...about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now)),
+            library: app.ledger.library(), lastImport: app.ledger.lastImport(), spotify: app.spotify.status(),
             ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'),
           });
         }
@@ -151,6 +167,24 @@ export function createApp(app: App): Server {
       if (url.pathname === '/api/notes/model') {
         void app.writer.getModel();
         return send(200, {});
+      }
+      if (url.pathname === '/api/spotify/login') {
+        try { return send(200, { url: app.spotify.begin() }); }
+        catch (e) { return send(400, { error: (e as Error).message }); }
+      }
+      if (url.pathname === '/api/spotify/sync') {
+        try { await app.spotify.sync(true); return send(200, app.spotify.status()); }
+        catch (e) { return send(400, { error: (e as Error).message }); }
+      }
+      if (url.pathname === '/api/spotify/disconnect') {
+        app.spotify.disconnect();
+        return send(200, app.spotify.status());
+      }
+      if (url.pathname === '/api/import') {
+        const path = String(input.path ?? '').trim();
+        if (!path) return send(400, { error: 'Give the folder, zip or JSON file from the export.' });
+        try { return send(200, importHistory(app.ledger, path, app.now())); }
+        catch (e) { return send(400, { error: (e as Error).message }); }
       }
       if (url.pathname === '/api/settings') {
         const watched = () => JSON.stringify([app.config.blockedSites, app.config.blockedWindows, app.config.audio]);

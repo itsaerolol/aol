@@ -2,3 +2,4 @@ node_modules/
 *.sqlite*
 logs/
 *.log
+secret-*.json

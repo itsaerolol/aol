@@ -77,9 +77,19 @@
       <section class="card rows">
         <label class="row"><span><b>Quiet hours</b><small>Nothing is recorded between these times.</small></span><input type="checkbox" class="switch" name="quietOn"></label>
         <div class="row" id="quiet-times"><span>From</span><span class="times"><input type="time" name="quietFrom" aria-label="Quiet hours start"><span>to</span><input type="time" name="quietTo" aria-label="Quiet hours end"></span></div>
-        <label class="row"><span><b>Remember music</b><small>Which song plays and when, as Windows reports it. Not while paused or in quiet hours.</small></span><input type="checkbox" class="switch" name="music"></label>
+        <label class="row"><span><b>Remember music</b><small>Spotify and YouTube Music, as Windows reports them: start, pause, skip, and the window in front. Not while paused or in quiet hours.</small></span><input type="checkbox" class="switch" name="music"></label>
         <label class="row"><span><b>Record sound</b><small>Your mic and what plays on the PC, turned into text here.</small></span><input type="checkbox" class="switch" name="audio"></label>
         <label class="row"><span><b>Keep screenshots</b><small>Off deletes each picture after a minute. A picture can catch a private window on another monitor.</small></span><input type="checkbox" class="switch" name="keepScreenshots"></label>
+      </section>
+      <section class="card" id="music-setup">
+        <div class="card-head"><h2>Spotify and history</h2></div>
+        <p class="hint">Live plays come from Windows. Spotify playlists, liked songs and top lists come from your own Spotify app. Old history comes from the exports you download. Nothing is sent anywhere else.</p>
+        <label class="field"><b>Spotify client ID</b><small>From the Spotify developer dashboard. Redirect URI: <span id="spotify-redirect">http://127.0.0.1:3737/spotify/callback</span></small><input name="spotifyClientId" spellcheck="false" autocomplete="off"></label>
+        <p class="hint" id="spotify-state"></p>
+        <div class="row"><button type="button" id="spotify-login" class="btn">Connect Spotify</button><button type="button" id="spotify-sync" class="btn">Sync now</button><button type="button" id="spotify-off" class="btn">Disconnect</button></div>
+        <label class="field"><b>Import history</b><small>Folder, zip, or JSON from Spotify Extended streaming history or Google Takeout YouTube Music.</small><input name="importPath" spellcheck="false"></label>
+        <div class="row"><button type="button" id="import-history" class="btn">Import</button></div>
+        <p class="hint" id="import-state"></p>
       </section>
       <section class="card rows">
         <label class="row"><span><b>Write notes</b><small>An AI reads your day and writes a few short notes. It runs on this PC unless you pick an OpenRouter model.</small></span><input type="checkbox" class="switch" name="notesOn"></label>

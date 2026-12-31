@@ -7,6 +7,7 @@ import { Ledger } from './ledger.ts';
 import { screenshotsLeft, Supervisor, sweepScreenshots } from './recorder.ts';
 import { NowPlaying } from './nowplaying.ts';
 import { type App, createApp } from './server.ts';
+import { Spotify } from './spotify.ts';
 import { MIN, SEC } from './time.ts';
 import { Writer } from './writer.ts';
 
@@ -55,6 +56,8 @@ async function serve() {
   };
   app.writer = new Writer(config, app.ledger, away, log);
   const music = new NowPlaying(config, app.ledger, () => app.supervisor.state === 'recording', log);
+  app.spotify = new Spotify(config, app.ledger, log);
+  app.music = music;
   log(`started, page on port ${config.port}`);
 
   let reading = false;
@@ -81,7 +84,7 @@ async function serve() {
       app.screenshotsLeft = screenshotsLeft(config.rawDir, Date.now());
     } catch (e) { log(`sweep failed: ${(e as Error).message}`); }
   };
-  app.onSettings = () => { music.tick(); void read(); void app.writer.look(); };
+  app.onSettings = () => { music.tick(); void app.spotify.tick(); void read(); void app.writer.look(); };
 
   await tick();
   sweep();
@@ -89,6 +92,8 @@ async function serve() {
   setInterval(tick, 10 * SEC);
   music.tick();
   setInterval(() => music.tick(), MIN);
+  setInterval(() => app.spotify.tick().catch((e) => log(`spotify: ${e.message}`)), MIN);
+  void app.spotify.tick();
   setInterval(read, MIN);
   setInterval(sweep, 30 * SEC);
   const write = () => app.writer.look().then(() => app.writer.tick()).catch((e) => log(`notes check failed: ${e.message}`));
@@ -98,6 +103,7 @@ async function serve() {
   const stop = () => {
     app.writer.stop('Vitoz is closing');
     music.stop();
+    app.spotify.pending = null;
     app.supervisor.shutdown();
     app.ledger.close();
     log('stopped');
@@ -154,4 +160,9 @@ else if (command === 'init') {
 else if (command === 'status') await call('/api/status', undefined);
 else if (command === 'pause') await call('/api/pause', { minutes: arg ? Number(arg) : null });
 else if (command === 'resume') await call('/api/resume', {});
-else { console.log('Use: guard, serve, status, pause [minutes], resume'); process.exit(1); }
+else if (command === 'import') {
+  if (!arg) { console.log('Use: import <folder, zip or json>'); process.exit(1); }
+  await call('/api/import', { path: arg });
+}
+else if (command === 'spotify') await call('/api/spotify/sync', {});
+else { console.log('Use: guard, serve, status, pause [minutes], resume, import <path>, spotify'); process.exit(1); }

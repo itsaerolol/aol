@@ -211,7 +211,9 @@ function showSongs(list) {
   $('songs-sum').textContent = `${list.length} ${list.length === 1 ? 'song' : 'songs'}, ${long(list.reduce((n, s) => n + s.end - s.start, 0))}`;
   $('songs').replaceChildren(...(allSongs ? list : list.slice(-6)).map((s) => {
     const li = el('li');
-    li.append(el('time', '', clock(s.start)), el('b', '', s.song), el('span', 'soft', s.artist || s.app));
+    const skip = s.skipped ? `skipped at ${s.skip_pct != null ? `${s.skip_pct}%` : long(s.skip_ms || 0)}` : '';
+    const where = [s.artist || s.app, s.foreground_app, skip].filter(Boolean).join(' · ');
+    li.append(el('time', '', clock(s.start)), el('b', '', s.song), el('span', 'soft', where));
     return li;
   }));
   $('songs-more').hidden = list.length <= 6;
@@ -265,6 +267,7 @@ async function loadYou() {
     sub('When you listen'), clockBars(m.hours, (n) => (n ? long(n) : 'nothing')),
     ...(m.artists.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
     sub('Songs'), rank(m.songs, (x) => x.name, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)),
+    ...(a.library?.playlists?.length ? [sub('Playlists'), rank(a.library.playlists.slice(0, 8), (x) => x.name, (x) => x.service)] : []),
   ] : [none('No music seen yet.')])));
   cards.push(card('Games', a.games.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
   cards.push(card('How you talk', ...(a.talk.words ? [
@@ -430,6 +433,11 @@ function fill(s) {
   form.elements.quietFrom.value = s.quiet.from;
   form.elements.quietTo.value = s.quiet.to;
   for (const k of ['audio', 'keepScreenshots', 'music']) form.elements[k].checked = s[k];
+  form.elements.spotifyClientId.value = s.spotifyClientId ?? '';
+  if (status?.spotify?.redirect) $('spotify-redirect').textContent = status.spotify.redirect;
+  $('spotify-state').textContent = status?.spotify?.connected ? `Spotify is connected.${status.spotify.lastSync ? ` Last sync ${new Date(status.spotify.lastSync).toLocaleString()}.` : ''}` : (status?.spotify?.problem || 'Spotify is not connected.');
+  const last = status?.lastImport;
+  $('import-state').textContent = last ? `Last import: ${last.added} added, ${last.matched} matched live plays, ${last.seen} read.` : '';
   for (const k of ['projectRoots', 'blockedSites', 'blockedWindows', 'agentApps']) form.elements[k].value = text(s[k]);
   form.elements.notesOn.checked = s.notes.on;
   form.elements.notesAt.value = s.notes.at;
@@ -467,6 +475,7 @@ function collect() {
     notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
     audio: form.elements.audio.checked, music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
+    spotifyClientId: form.elements.spotifyClientId.value.trim(),
     projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'), agentApps: read('agentApps'),
     projects: [...$('project-rows').children].map((r) => {
       const [name, words] = r.querySelectorAll('input');
@@ -499,6 +508,27 @@ form.addEventListener('submit', async (e) => {
 });
 $('undo').addEventListener('click', () => fill(status.settings));
 $('add-project').addEventListener('click', () => { projectRow().querySelector('input').focus(); changed(); });
+$('spotify-login').addEventListener('click', async () => {
+  try {
+    if (form.elements.spotifyClientId.value.trim() !== (status.settings.spotifyClientId ?? '')) await api('/api/settings', collect());
+    const r = await api('/api/spotify/login', {});
+    window.open(r.url, 'spotify-login');
+  } catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('spotify-sync').addEventListener('click', async () => {
+  try { const s = await api('/api/spotify/sync', {}); $('spotify-state').textContent = s.connected ? 'Spotify sync finished.' : 'Spotify is not connected.'; }
+  catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('spotify-off').addEventListener('click', async () => {
+  try { await api('/api/spotify/disconnect', {}); $('spotify-state').textContent = 'Spotify is not connected.'; }
+  catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('import-history').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/import', { path: form.elements.importPath.value.trim() });
+    $('import-state').textContent = `${r.added} added, ${r.matched} matched live plays, ${r.kept} already stored, ${r.seen} read.`;
+  } catch (err) { $('import-state').textContent = err.message; }
+});
 
 /* Frame */
 const VIEWS = ['day', 'you', 'settings'];
