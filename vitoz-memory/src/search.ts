@@ -1,5 +1,6 @@
 import type { Ledger, Note } from './ledger.ts';
 import { allPlays } from './habits.ts';
+import { whereOf } from './trust.ts';
 import { DAY, dayKey, dayRange } from './time.ts';
 
 /** How sure an answer is. Only your own mark on a note makes it certain. */
@@ -142,7 +143,7 @@ export function search(ledger: Ledger, question: string, now: number, over: { fr
   const end = to ? dayRange(to)[1] : now + DAY;
 
   // A word is worth more when few notes have it.
-  const all = ledger.notesIn(from ?? '0000-00-00', to ?? '9999-99-99').filter((n) => n.verdict !== 'rejected');
+  const all = ledger.notesIn(from ?? '0000-00-00', to ?? '9999-99-99').filter((n) => n.verdict === 'kept' || (n.verdict !== 'rejected' && (!n.trust || whereOf(n.trust.score) === 'in')));
   const cards = all.map((n) => ({ n, text: words(n.text), side: [n.parts?.topic, n.parts?.where, ...(n.parts?.who ?? []), ...(n.parts?.things ?? []), ...n.proofs.flatMap((p) => [p.project, p.app, p.site])].flatMap(words), quote: n.proofs.flatMap((p) => words(p.quote)) }));
   const hits = (list: string[], w: string) => list.some((x) => x === w || (w.length >= 4 && x.startsWith(w)));
   const rare = new Map(want.map((w) => [w, Math.log(1 + (cards.length + 1) / (1 + cards.filter((c) => hits(c.text, w) || hits(c.side, w)).length))]));

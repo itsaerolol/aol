@@ -4,6 +4,7 @@ import type { Media } from './media.ts';
 import type { Parts } from './parts.ts';
 import { isChat } from './classify.ts';
 import type { Model } from './ollama.ts';
+import { type How, howOf, type Trust } from './trust.ts';
 
 export const GROUPS = ['projects', 'life', 'school'] as const;
 export type Group = typeof GROUPS[number];
@@ -11,11 +12,15 @@ export type Proof = Pick<Item, 'start' | 'end' | 'source' | 'app' | 'site' | 'pr
   /** Set once it is saved. */
   id?: number;
   /** The picture or the sound clip that shows it. "saw" means the words are a model's, about that picture. */
-  frame?: number | null; clip?: number | null; saw?: boolean | number | null };
+  frame?: number | null; clip?: number | null; saw?: boolean | number | null;
+  /** What kind of proof it is, and if a video or a game was open meanwhile. Code reads both off the record. */
+  how?: How; busy?: boolean };
 /** One-off things pass. Ongoing work goes on for days. What is about you stays true. They are never mixed. */
 export const KINDS = ['once', 'ongoing', 'about'] as const;
 export type Kind = typeof KINDS[number];
-export type Draft = { group: Group; text: string; proofs: Proof[]; ms: number; kind?: Kind; parts?: Parts };
+export type Draft = { group: Group; text: string; proofs: Proof[]; ms: number; kind?: Kind; parts?: Parts;
+  /** The first version failed a check, and this one is the repair. */
+  mended?: boolean; trust?: Trust };
 export const kindOf = (d: Pick<Draft, 'kind' | 'group' | 'text'> & { proofs: Pick<Proof, 'project'>[] }): Kind =>
   isTheirs(d) || d.proofs.some((p) => p.project) ? 'ongoing'
   // Something you were told is news, not something that stays true about you.
@@ -304,7 +309,7 @@ export function accept(answer: any, items: Item[], dropped: Dropped[] = []): Dra
     const clip = item.clips?.reduce((a, b) => (near(b.text) > near(a.text) ? b : a)).id;
     const frame = saw?.id ?? (item.frames?.[line] || undefined);
     const end = Math.max(item.end, start);
-    out.push({ ...(KINDS.includes(n.kind) ? { kind: n.kind } : {}), group: n.group, text: /[.!?]$/.test(text) ? text : `${text}.`, ms: item.ms, proofs: [{ start, end, source, app, site, project, quote: quote.slice(0, 240), ...(frame ? { frame } : {}), ...(clip ? { clip } : {}), ...(saw ? { saw: true } : {}) }] });
+    out.push({ ...(KINDS.includes(n.kind) ? { kind: n.kind } : {}), group: n.group, text: /[.!?]$/.test(text) ? text : `${text}.`, ms: item.ms, proofs: [{ start, end, source, app, site, project, quote: quote.slice(0, 240), ...(frame ? { frame } : {}), ...(clip ? { clip } : {}), ...(saw ? { saw: true } : {}), how: howOf(item, quote, saw), ...(item.during || item.game ? { busy: true } : {}) }] });
   }
   return out;
 }
@@ -351,6 +356,7 @@ async function borrowed(model: Model, d: Draft, item: Item, media?: Media): Prom
     // In a chat, what the other one writes is meant for you.
     if (lines.some((l) => YOUR_LINE.test(l))) return null;
     const a = await model.ask({ system: FOR, schema: forShape, maxTokens: 120, ...await file('picture', frame), prompt: `Record:\n${show(item, 1)}\n\nWords: "${quote}"` });
+    if (a?.reader === 'you') d.proofs[0].how = 'told';
     return a?.reader === 'anyone' ? `this was written for anyone to read, ${NOT_FOR_YOU}` : null;
   }
   // A bot posts merges and builds in a chat. Only your own message there shows that you did it.
@@ -360,6 +366,9 @@ async function borrowed(model: Model, d: Draft, item: Item, media?: Media): Prom
   // In a chat you can agree to what the other one wrote.
   if (!item.agent && !saw && lines.some((l) => YOUR_LINE.test(l))) return null;
   const writer = await who();
+  // A person typed it, or a page confirms what they did. That is worth more than a page alone.
+  if (writer === 'person') d.proofs[0].how = 'typed';
+  else if (writer === 'receipt') d.proofs[0].how = 'receipt';
   return Object.hasOwn(WRITERS, writer ?? '') ? `${WRITERS[writer as keyof typeof WRITERS]} wrote this, ${SOMEONE_ELSES}` : null;
 }
 
@@ -408,7 +417,7 @@ export async function readPart(model: Model, part: Part, dropped: Dropped[] = []
     if (f.group) d.group = f.group;
     if (f.kind) d.kind = f.kind;
     const why = await doubt(model, d, f.item, media);
-    if (why) dropped.push({ note: d.text, why }); else kept.push(d);
+    if (why) dropped.push({ note: d.text, why }); else kept.push({ ...d, mended: true });
   }
   return kept;
 }
@@ -429,15 +438,22 @@ const samePull = (a: string, b: string) => {
   return !!x.n && x.n === y.n && x.verb === y.verb;
 };
 
+/** Joins notes that say the same. The proofs add up. */
+export function joined(drafts: Draft[]): Draft[] {
+  const list: Draft[] = [];
+  for (const d of [...drafts].sort((a, b) => b.ms - a.ms)) {
+    const kind = kindOf(d);
+    const twin = list.find((x) => x.kind === kind && (alike(x.text, d.text) || samePull(x.text, d.text)));
+    if (twin) { twin.proofs = [...twin.proofs, ...d.proofs].slice(0, 4); twin.mended &&= d.mended; } else list.push({ ...d, kind, proofs: [...d.proofs] });
+  }
+  return list;
+}
+
 export async function choose(model: Model, drafts: Draft[]): Promise<Draft[]> {
   const out: Draft[] = [];
+  const all = joined(drafts);
   for (const kind of KINDS) {
-    const list: Draft[] = [];
-    for (const d of drafts.filter((x) => kindOf(x) === kind).sort((a, b) => b.ms - a.ms)) {
-      const twin = list.find((x) => alike(x.text, d.text) || samePull(x.text, d.text));
-      if (twin) twin.proofs = [...twin.proofs, ...d.proofs].slice(0, 4);
-      else list.push({ ...d, kind, proofs: [...d.proofs] });
-    }
+    const list = all.filter((x) => x.kind === kind);
     let keep = list;
     if (list.length > 1) {
       const short = list.slice(0, 40);

@@ -1,9 +1,10 @@
 import type { Config } from './config.ts';
 import type { Ledger } from './ledger.ts';
 import { dayParts, inParallel, type Part, type Senses } from './evidence.ts';
-import { addFound, gameNames, said } from './games.ts';
-import { withGames } from './habits.ts';
-import { choose, type Draft, type Dropped, readPart } from './notes.ts';
+import { addFound, gameNames, played, said } from './games.ts';
+import { allPlays, withGames } from './habits.ts';
+import { choose, type Draft, type Dropped, joined, kindOf, readPart } from './notes.ts';
+import { type Around, rate, rateAll, whereOf } from './trust.ts';
 import { addParts } from './parts.ts';
 import { Media } from './media.ts';
 import { sensesOf } from './senses.ts';
@@ -35,6 +36,12 @@ export type Deps = {
 const real: Deps = { now: Date.now, open: openModel, place: () => place(), memory: enoughMemory, parts: dayParts, models: installed, pull, wake: () => wake(), found: () => !!findOllama(), remote: openRemote, key: () => findKey() };
 /** Parts read at the same time by a model on the internet. */
 const AT_ONCE = 6;
+
+/** Notes that wait for your word, and notes that were set aside. More than this nobody reads. */
+const MOST_CHECK = 6;
+const MOST_ASIDE = 12;
+/** How far back other notes count for or against a new one. */
+const KNOWN_DAYS = 60;
 
 type Job = { day: string; asked: boolean; looking?: boolean; done: number; of: number; stop: AbortController; began: number };
 
@@ -79,6 +86,16 @@ export class Writer {
 
   private used(from: number, to: number) {
     return this.ledger.blocks(from, to).reduce((n, b) => n + (b.kind === 'active' ? Math.min(b.end, to) - Math.max(b.start, from) : 0), 0);
+  }
+
+  /** On how many days code saw each game and each artist. */
+  private counted(upto: number): Map<string, number> {
+    const days = new Map<string, Set<string>>();
+    const add = (name: string, day: string) => { if (name) days.set(name, (days.get(name) ?? new Set()).add(day)); };
+    const since = upto - 30 * DAY;
+    for (const p of played(this.ledger, since, upto)) add(p.name, p.day);
+    for (const p of allPlays(this.ledger.habits(dayKey(since), dayKey(upto)), this.ledger.plays(since, upto))) add(p.artist, dayKey(p.start));
+    return new Map([...days].map(([n, d]) => [n, d.size]));
   }
 
   /** Looks for Ollama and the model, so the page can say what is missing before anything fails. A closed Ollama is fine. */
@@ -155,8 +172,8 @@ export class Writer {
       const reader = model;
       // Games come first, because what happens in one is not your day.
       const known = gameNames(this.ledger);
-      const { played } = await withGames(model, this.config, from, upto, parts, known, new Set(Object.entries(said(this.ledger)).filter(([, yes]) => !yes).map(([n]) => n)));
-      addFound(this.ledger, played.map((g) => g.name).filter((n) => !known.has(n)));
+      const { played: seen } = await withGames(model, this.config, from, upto, parts, known, new Set(Object.entries(said(this.ledger)).filter(([, yes]) => !yes).map(([n]) => n)));
+      addFound(this.ledger, seen.map((g) => g.name).filter((n) => !known.has(n)));
       let missed = 0;
       const drafts: Draft[] = (await inParallel(parts, remote ? AT_ONCE : 1, async (p, at) => {
         job.stop.signal.throwIfAborted();
@@ -174,11 +191,17 @@ export class Writer {
         job.done++;
         return got ?? [];
       })).flat();
-      const notes = await addParts(model, await choose(model, this.ledger.unseen(day, drafts)));
+      const around: Around = { notes: this.ledger.known(day, KNOWN_DAYS), counted: this.counted(upto) };
+      const rated = rateAll(joined(this.ledger.unseen(day, drafts)), kindOf, around);
+      const sorted = (w: ReturnType<typeof whereOf>, most: number) => rated.filter((d) => whereOf(d.trust!.score) === w).sort((a, b) => b.trust!.score - a.trust!.score).slice(0, most);
+      const picked = await addParts(model, await choose(model, rated.filter((d) => whereOf(d.trust!.score) === 'in')));
+      // The dates are known only now, and two notes can name two dates for one thing.
+      const sure = picked.map((d) => ({ ...d, trust: rate(d, kindOf(d), { ...around, notes: [...around.notes, ...picked.filter((x) => x !== d).map((x) => ({ text: x.text, day, start: x.proofs[0].start, kind: kindOf(x), date: x.parts?.date }))] }) }));
+      const notes = [...sure, ...sorted('check', MOST_CHECK), ...sorted('aside', MOST_ASIDE)];
       job.stop.signal.throwIfAborted();
       this.ledger.saveNotes({ day, whole: upto === end && now >= end + SETTLE, upto, model: name, made: this.deps.now(), missed }, notes);
       // Counts only. What you did stays out of the log.
-      this.log(`notes for ${day}: ${notes.length} kept, ${drafts.length} proven, ${dropped.length} thrown out, ${parts.length} parts, ${missed} missed, ${senses ? `${senses.tally.looked} pictures and ${senses.tally.videos} clips seen, ${senses.tally.heard} sounds heard, ${senses.tally.missed} not, ` : ''}${remote ? 'on OpenRouter' : `on the ${where}`}, ${Math.round((this.deps.now() - job.began) / SEC)} s`);
+      this.log(`notes for ${day}: ${sure.length} kept, ${notes.length - sure.length} not sure enough, ${drafts.length} proven, ${dropped.length} thrown out, ${parts.length} parts, ${missed} missed, ${senses ? `${senses.tally.looked} pictures and ${senses.tally.videos} clips seen, ${senses.tally.heard} sounds heard, ${senses.tally.missed} not, ` : ''}${remote ? 'on OpenRouter' : `on the ${where}`}, ${Math.round((this.deps.now() - job.began) / SEC)} s`);
     } catch (e) {
       if (!job.stop.signal.aborted) {
         this.retryAt = this.deps.now() + RETRY;
@@ -222,7 +245,7 @@ export class Writer {
     const d = this.ledger.noteDay(day);
     const job = this.job && this.job.day === day ? { done: this.job.done, of: this.job.of, looking: !!this.job.looking } : null;
     return {
-      on, at, model, list: this.ledger.notes(day), made: d?.made ?? null, upto: d?.upto ?? null, whole: d?.whole ?? false, by: d?.model ?? null, missed: d?.missed ?? 0,
+      on, at, model, list: this.ledger.notes(day).map((n) => ({ ...n, where: n.verdict === 'kept' || !n.trust ? 'in' : whereOf(n.trust.score) })), made: d?.made ?? null, upto: d?.upto ?? null, whole: d?.whole ?? false, by: d?.model ?? null, missed: d?.missed ?? 0,
       job, ready: this.ready, busy: !!this.job, download: this.download?.done ?? null, problem: this.problem,
     };
   }
