@@ -1,8 +1,10 @@
 // Shows what the AI pulls out of your own recordings, before anything is installed.
 // Reads only. Nothing is saved in Vitoz Memory. With a model from Ollama, nothing leaves this PC.
 // With an openrouter/ model, the text, pictures, sound and clips of the day go to OpenRouter, so it also needs --send-my-day.
-// Usage: node test/try-day.ts 2026-12-26 [model] [--cpu] [--budget=5]
+// Usage: node test/try-day.ts 2026-12-26 [model] [--cpu] [--budget=5] [--save] [--replay=FILE]
 // The budget is in dollars and counts everything spent so far, the tuning rounds too.
+// Every note is held against what you said about earlier notes of that day: right, fixed or wrong.
+// --save keeps the model's answers in the temp folder, and --replay=FILE tries new rules on them for free.
 // The proof for each note goes into a file in the temp folder. Never put that file, or this output, in the repo.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,12 +14,16 @@ import { dayParts, inParallel } from '../src/evidence.ts';
 import { withGames } from '../src/habits.ts';
 import { addParts } from '../src/parts.ts';
 import { Media } from '../src/media.ts';
-import { choose, type Draft, type Dropped, KINDS, kindOf, readPart } from '../src/notes.ts';
+import { Ledger } from '../src/ledger.ts';
+import { choose, type Draft, type Dropped, joined, KINDS, kindOf, readPart } from '../src/notes.ts';
 import { NotReady, openModel, place, wake } from '../src/ollama.ts';
 import { isRemote, openRemote } from '../src/openrouter.ts';
 import { sensesOf } from '../src/senses.ts';
 import { readPast, savePast } from './score.ts';
 import { dayKey, dayRange } from '../src/time.ts';
+import { type Known, rateAll, whereOf } from '../src/trust.ts';
+import { mark, type Mine, myKey } from './my-key.ts';
+import { recording, replaying } from './replay.ts';
 
 const args = process.argv.slice(2);
 const day = args.find((a) => /^\d{4}-\d\d-\d\d$/.test(a)) ?? dayKey(Date.now());
@@ -26,18 +32,21 @@ const saved = JSON.parse(readFileSync(join(homeDir(), 'config.json'), 'utf8').re
 const config: Config = { ...defaults(), ...saved };
 const [from, end] = dayRange(day);
 const clock = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-if (isRemote(name) && !args.includes('--send-my-day')) { console.log('This would send the text, pictures, sound and clips of your day to OpenRouter. Add --send-my-day if you want that.'); process.exit(1); }
+if (isRemote(name) && !args.includes('--send-my-day') && !args.some((a) => a.startsWith('--replay='))) { console.log('This would send the text, pictures, sound and clips of your day to OpenRouter. Add --send-my-day if you want that.'); process.exit(1); }
 const signal = new AbortController().signal;
 const budget = Number(args.find((a) => a.startsWith('--budget='))?.slice(9)) || 5;
 const past = readPast();
 
-const remote = isRemote(name);
+const replay = args.find((a) => a.startsWith('--replay='))?.slice(9);
+const remote = isRemote(name) && !replay;
 let spent = () => 0;
-const close = remote ? async () => {} : await wake();
+const close = remote || replay ? async () => {} : await wake();
 try {
-  const where = remote ? 'gpu' : args.includes('--cpu') ? 'cpu' : await place();
-  const model = remote ? await openRemote(name, signal, undefined, budget - past.spent) : await openModel(name, where, signal);
-  if ('cost' in model) spent = model.cost;
+  const where = remote || replay ? 'gpu' : args.includes('--cpu') ? 'cpu' : await place();
+  const real = replay ? replaying(replay) : remote ? await openRemote(name, signal, undefined, budget - past.spent) : await openModel(name, where, signal);
+  const tape = args.includes('--save') && !replay ? recording(real) : null;
+  const model = tape?.model ?? real;
+  if ('cost' in real) spent = real.cost as () => number;
   const media = new Media(config);
   const kept = new Map<string, any>();
   const senses = model.senses && media.ready ? sensesOf(model, media, { get: (k) => kept.get(k), set: (k, v) => { kept.set(k, v); } }, 6) : undefined;
@@ -53,21 +62,33 @@ try {
   let missed = 0;
   drafts.push(...(await inParallel(parts, remote ? 6 : 1, (p, i) => readPart(model, p, dropped, media)
     .catch((e) => { if (e instanceof NotReady) throw e; missed++; console.log(`part ${i + 1} failed: ${(e as Error).message}`); return [] as Draft[]; }))).flat());
-  const notes = await addParts(model, await choose(model, drafts));
+  // The same rules as the app: notes from the last 60 days count as seen before, or as a clash.
+  let [known, key]: [Known[], Mine] = [[], { yes: [], no: [] }];
+  try {
+    const ledger = new Ledger(join(homeDir(), 'vitoz.sqlite'), true);
+    [known, key] = [ledger.known(day, 60), myKey(ledger, day)];
+    ledger.close();
+  } catch (e) { console.log(`Your earlier notes could not be read (${(e as Error).message}), so nothing counts as seen before.`); }
+  const rated = rateAll(joined(drafts), kindOf, { notes: known });
+  const notes = await addParts(model, await choose(model, rated.filter((d) => whereOf(d.trust!.score) === 'in')));
+  if (tape) { const f = join(tmpdir(), `vitoz-answers-${day}.json`); tape.save(f); console.log(`Answers are in ${f}. They hold your day, so keep them on this PC.`); }
   await model.release();
-  if ('cost' in model) console.log(`Cost: ${(model.cost() * 100).toFixed(2)} cents. Answered by ${[...model.served].map(([k, n]) => `${k} (${n})`).join(', ')}`);
+  if ('cost' in real) console.log(`Cost: ${(spent() * 100).toFixed(2)} cents. Answered by ${[...(real as any).served].map(([k, n]) => `${k} (${n})`).join(', ')}`);
 
   const NAMES = { once: 'ONE-OFF', ongoing: 'ONGOING', about: 'ABOUT YOU' };
   const lines = (list: Draft[], proof: boolean) => KINDS.flatMap((g) => {
     const mine = list.filter((n) => kindOf(n) === g);
     return mine.length ? ['', NAMES[g], ...mine.flatMap((n) => [
-      `- ${n.text}  (${n.group}, ${n.proofs[0] ? [clock(n.proofs[0].start), n.proofs[0].source === 'screen' ? n.proofs[0].app : n.proofs[0].source].join(', ') : 'no time'})`,
+      `- ${n.trust ? `${n.trust.score.toFixed(2)} ` : ''}${n.text}  (${n.group}, ${n.proofs[0] ? [clock(n.proofs[0].start), n.proofs[0].source === 'screen' ? n.proofs[0].app : n.proofs[0].source].join(', ') : 'no time'})`,
       ...(n.parts ? [`    ${[n.parts.topic, n.parts.stand, n.parts.who.join(' and '), n.parts.where, n.parts.things.join(' and '), n.parts.when && `${n.parts.when} = ${n.parts.date ?? 'no date'}`].filter(Boolean).join(', ')}`] : []),
       ...(proof ? n.proofs.map((p) => `    proof, ${p.source} ${p.app ?? ''} ${p.site ?? ''}: ${p.quote}`) : []),
     ])] : [];
   });
-  const spare = drafts.filter((d) => !notes.some((n) => n.text === d.text));
+  const spare = rated.filter((d) => !notes.some((n) => n.text === d.text));
   console.log(['', 'PICKED', ...lines(notes, false), '', `PROVEN, NOT PICKED: ${spare.length}`, ...lines(spare, false)].join('\n'));
+  const marked = mark(notes, key);
+  if (key.yes.length + key.no.length) console.log(`\nAGAINST YOUR WORD: ${marked.right.length} right, ${marked.wrong.length} wrong, ${marked.open.length} you never said anything about, ${marked.missing.length} of your ${key.yes.length} missing${marked.wrong.map((n) => `\n- wrong: ${n.text}`).join('')}${marked.missing.map((t) => `\n- missing: ${t}`).join('')}`);
+  else console.log('\nYou have not marked any note of this day, so there is no answer key for it.');
   if (h) {
     const span = (ms: number) => ms < 60 * 60_000 ? `${Math.round(ms / 60_000)} min` : `${(ms / 3_600_000).toFixed(1)} h`;
     const busy = (hours: number[]) => hours.map((n, i) => ({ n, i })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 4).map((x) => `${x.i % 12 || 12} ${x.i < 12 ? 'AM' : 'PM'}`).join(', ') || 'none';

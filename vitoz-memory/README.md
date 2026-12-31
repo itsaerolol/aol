@@ -53,6 +53,19 @@ How a note earns its place:
 4. A note that fails gets one repair from its own record, then goes through every check again.
 5. The AI then picks the best ones by number. Nothing is rewritten after the checks.
 
+### The number on each note
+
+Every note shows a number from 0 to 0.99. Fixed rules in code count it. The AI never rates itself.
+
+1. **What the proof is.** A page that confirms what you did counts most, then your own typing, then your voice. A bare web page counts least.
+2. **Is it yours?** A note about something that is only on a page can never go in.
+3. **Does it repeat?** What stays true about you needs three different days, or your own plain words.
+4. **Does anything disagree?** Two notes that can't both be true never go in together. The later one waits for you, and the older one steps back.
+5. **Small steps.** Seen again or proven in two ways is a little more. A repair, or talk over a game, is a little less.
+
+From 0.80 a note goes in. From 0.50 it waits under "Is this right?" on the page. Below that it is set aside, and you can still open it.
+Press the number to see which rules a note passed. The You tab holds the numbers against your own marks.
+
 ### Your word on a note
 
 | Button | What it does |
@@ -163,6 +176,7 @@ No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 - `src/search.ts` finds the days and words in a question, with no AI
 - `src/patterns.ts` counts what you tend to do, and rules out luck
 - `src/mcp.ts` the door for Claude and other tools
+- `src/trust.ts` every rule and every number behind a note's confidence
 - `src/writer.ts` decides when notes are written, and picks up where it stopped
 - `src/ollama.ts` the only place that talks to the AI
 - `src/day.ts` builds the day the page shows
