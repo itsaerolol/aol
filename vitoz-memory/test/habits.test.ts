@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { about, games, habits, phrasesOf, songOf } from '../src/habits.ts';
+import { about, games, habits, hourAverage, phrasesOf, songOf, spreadHours } from '../src/habits.ts';
 import { Ledger } from '../src/ledger.ts';
 import { EVERY, NowPlaying, readLine } from '../src/nowplaying.ts';
 import { kindOf } from '../src/notes.ts';
@@ -81,6 +81,31 @@ test('keeps songs from Windows with their times, and leaves videos and private w
   assert.equal(a.music.songs[0].plays, 2);
   assert.equal(a.music.artists[0].name, 'The Paper Owls');
   ledger.close();
+});
+
+test('hour charts split a listen across the hours it covers, then average by day', () => {
+  const hours = Array(24).fill(0);
+  const start = new Date(2026, 10, 10, 1, 0).getTime();
+  spreadHours(hours, start, start + 97 * 60_000, 97 * 60_000);
+  assert.equal(hours[1], 60 * 60_000);
+  assert.equal(hours[2], 37 * 60_000);
+  assert.equal(hours[0], 0);
+
+  const a = about([], [{ start, end: start + 97 * 60_000, song: 'Night Bus', artist: 'Paper Owls', ms_played: 97 * 60_000 }]);
+  assert.equal(a.music.hours[1], 60 * 60_000);
+  assert.equal(a.music.hours[2], 37 * 60_000);
+
+  const week = hourAverage(a.music.hours, 7);
+  assert.ok(week[1] <= 60 * 60_000);
+  assert.equal(Math.round(week[1] / 60_000), Math.round(60 / 7));
+  assert.equal(Math.round(week[2] / 60_000), Math.round(37 / 7));
+
+  const talk = Array(24).fill(0);
+  talk[9] = 140;
+  assert.equal(hourAverage(talk, 7)[9], 20);
+  const typing = Array(24).fill(0);
+  typing[21] = 21;
+  assert.equal(hourAverage(typing, 7)[21], 3);
 });
 
 test('habits of many days add up, and old notes get a kind', () => {

@@ -1,4 +1,4 @@
-import { about } from './habits.ts';
+import { about, hourAverage } from './habits.ts';
 import { importHistory } from './import.ts';
 import { SUGGESTED } from './openrouter.ts';
 import type { NowPlaying } from './nowplaying.ts';
@@ -59,6 +59,9 @@ export function aboutPayload(app: Pick<App, 'ledger' | 'spotify' | 'now'>, days 
   const core = piece(() => about(app.ledger.habits(dayKey(now - (span - 1) * DAY), dayKey(now)), app.ledger.plays(now - span * DAY, now)), emptyAbout());
   return {
     ...core,
+    music: { ...core.music, hours: hourAverage(core.music.hours, span) },
+    talk: { ...core.talk, hours: hourAverage(core.talk.hours, span) },
+    typing: { ...core.typing, hours: hourAverage(core.typing.hours, span) },
     range: span,
     library: piece(() => app.ledger.library(), { playlists: [], liked: 0, tops: [] }),
     lastImport: piece(() => app.ledger.lastImport(), null),

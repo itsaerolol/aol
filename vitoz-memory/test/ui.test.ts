@@ -24,6 +24,8 @@ test('the page keeps Day, You and Settings, with a You grid and range', () => {
   assert.match(js, /\/api\/about\?days=/);
   assert.match(js, /Top artists/);
   assert.match(js, /When you listen/);
+  assert.match(js, /a day on average/);
+  assert.match(js, /Daily average over/);
 });
 
 test('You range query stays on this PC and defaults to 30 days', async () => {

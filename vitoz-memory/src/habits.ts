@@ -64,6 +64,32 @@ export const keep = (day: string, h: Habits, played: Span[]): DayHabits => ({ da
 
 export type About = { days: number; music: { artists: { name: string; plays: number; ms: number }[]; songs: { name: string; plays: number }[]; hours: number[]; ms: number; skips: number };
   games: { name: string; ms: number; days: number; last: number }[]; talk: { pace: number; words: number; hours: number[]; phrases: { text: string; count: number }[] }; typing: { hours: number[] } };
+
+/** Puts a stretch into the clock hours it actually covers. A play from 1:30 to 2:30 is half in each hour. */
+export function spreadHours(hours: number[], start: number, end: number, amount: number) {
+  if (!(amount > 0) || !Number.isFinite(start)) return;
+  if (!(end > start)) {
+    const hour = new Date(start).getHours();
+    if (hour >= 0 && hour < 24) hours[hour] += amount;
+    return;
+  }
+  const total = end - start;
+  let t = start;
+  while (t < end) {
+    const d = new Date(t);
+    const next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime();
+    const slice = Math.min(end, next) - t;
+    hours[d.getHours()] += amount * (slice / total);
+    t += slice;
+  }
+}
+
+/** Turns hour totals into a daily average. Empty days in the range still count. */
+export function hourAverage(hours: number[], days: number): number[] {
+  const n = Math.max(1, days);
+  return hours.map((v) => v / n);
+}
+
 /** Adds up the last weeks. */
 export function about(days: DayHabits[], heard: { start: number; end: number; song: string; artist: string; ms_played?: number | null; skipped?: number | null }[]): About {
   // Clean plays win. Titles from the screen only fill the days those plays do not cover.
@@ -81,8 +107,7 @@ export function about(days: DayHabits[], heard: { start: number; end: number; so
   let skips = 0;
   for (const p of plays) {
     const ms = p.ms;
-    const hour = new Date(p.start).getHours();
-    if (hour >= 0 && hour < 24) hours[hour] += ms;
+    spreadHours(hours, p.start, p.start + ms, ms);
     if (p.skipped) skips++;
     if (p.artist) add(artists, p.artist.toLowerCase(), { name: p.artist, plays: 0, ms: 0 }, (x) => { x.plays++; x.ms += ms; });
     const name = [p.song, p.artist && `by ${p.artist}`].filter(Boolean).join(' ');
@@ -148,7 +173,7 @@ function read(raw: DatabaseSync, config: Config, from: number, to: number): Habi
   const words = mine.reduce((n, s) => n + s.text.split(' ').length, 0);
   const ms = mine.reduce((n, s) => n + s.end - s.start, 0);
   const hours = Array(24).fill(0) as number[];
-  for (const s of mine) hours[new Date(s.start).getHours()] += s.text.split(' ').length;
+  for (const s of mine) spreadHours(hours, s.start, s.end, s.text.split(' ').length);
   return {
     plays, titles, apps: [...apps.values()].filter((a) => a.ms >= MIN).sort((a, b) => b.ms - a.ms),
     talk: { words, ms, pace: ms ? Math.round(words / (ms / MIN)) : 0, hours, phrases: phrasesOf(mine.map((s) => s.text)) },

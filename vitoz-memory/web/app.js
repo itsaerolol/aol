@@ -335,18 +335,18 @@ async function loadYou() {
     kpi(a.talk?.words ? String(a.talk.pace) : '—', 'Words a minute', a.talk?.words ? `${a.talk.words.toLocaleString()} words` : 'No speech yet'),
     kpi(listenPeak >= 0 ? hourName(listenPeak) : talkPeak >= 0 ? hourName(talkPeak) : typePeak >= 0 ? hourName(typePeak) : '—', 'Peak hour', listenPeak >= 0 ? 'When you listen most' : talkPeak >= 0 ? 'When you talk most' : 'When you type most'),
   );
-  add(() => card('When you listen', range, 'span-12', ...((m.songs ?? []).length ? [
-    clockBars(m.hours ?? Array(24).fill(0), (n) => (n ? long(n) : 'nothing'), true),
+  add(() => card('When you listen', `Daily average over ${range}`, 'span-12', ...((m.songs ?? []).length ? [
+    clockBars(m.hours ?? Array(24).fill(0), (n) => (n ? `${long(n)} a day on average` : 'nothing'), true),
     el('p', 'chart-foot', m.skips ? (m.skips === 1 ? '1 skip in this range.' : `${m.skips} skips in this range.`) : 'No skips in this range.'),
   ] : [none('No music seen yet.')])));
   add(() => card('Top artists', range, 'span-6', m.artists?.length ? ranked(m.artists, (x) => x.name, (x) => x.ms, (x) => long(x.ms), (x) => (x.plays === 1 ? '1 play' : `${x.plays} plays`)) : none('No artists yet.')));
   add(() => card('Top songs', range, 'span-6', m.songs?.length ? ranked(m.songs, (x) => x.name, (x) => x.plays, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)) : none('No songs yet.')));
   add(() => card('Games', range, 'span-4', a.games?.length ? ranked(a.games, (x) => x.name, (x) => x.ms, (x) => long(x.ms), (x) => (x.days === 1 ? '1 day' : `${x.days} days`)) : none('No games seen yet.')));
-  add(() => card('How you talk', a.talk?.words ? `About ${a.talk.pace} words a minute` : range, 'span-8', ...(a.talk?.words ? [
-    clockBars(a.talk.hours ?? Array(24).fill(0), (n) => (n === 1 ? '1 word' : `${n} words`)),
+  add(() => card('How you talk', a.talk?.words ? `About ${a.talk.pace} words a minute. Daily average over ${range}` : `Daily average over ${range}`, 'span-8', ...(a.talk?.words ? [
+    clockBars(a.talk.hours ?? Array(24).fill(0), (n) => (n ? `${n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)} words a day on average` : 'nothing')),
     ...(a.talk.phrases?.length ? [sub('What you say often'), ranked(a.talk.phrases, (x) => x.text, (x) => x.count, (x) => `${x.count} times`)] : []),
   ] : [none('No speech counted yet.')])));
-  add(() => card('When you type', 'What you type is never recorded', 'span-6', a.typing?.hours?.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet.')));
+  add(() => card('When you type', `Daily average over ${range}. What you type is never recorded`, 'span-6', a.typing?.hours?.some(Boolean) ? clockBars(a.typing.hours, (n) => (n ? `${n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)} bursts a day on average` : 'nothing')) : none('No typing seen yet.')));
   add(() => {
     const lists = a.library?.playlists ?? [];
     if (!lists.length) return card('Playlists', range, 'span-6', none('No playlists synced yet.'));
