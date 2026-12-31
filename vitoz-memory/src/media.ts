@@ -35,6 +35,20 @@ const WIDTH = 1280;
 export const CLIP = 40;
 
 /** Pictures, sound and video of the day, as the recorder keeps them. Each is found by its number, since the recorder moves its files. */
+/** The loudest quarter of all tenths of a second, taken together. 8000 samples a second, 16 bit. */
+export function loudness(b: Buffer): number | null {
+  const step = 800;
+  const parts: number[] = [];
+  for (let i = 0; i + step <= b.length / 2; i += step) {
+    let sum = 0;
+    for (let k = i; k < i + step; k++) sum += (b.readInt16LE(k * 2) / 32768) ** 2;
+    parts.push(sum / step);
+  }
+  const top = parts.sort((x, y) => y - x).slice(0, Math.max(1, Math.round(parts.length / 4)));
+  const mean = top.reduce((x, y) => x + y, 0) / (top.length || 1);
+  return mean > 1e-9 ? Math.round(100 * Math.log10(mean)) / 10 : null;
+}
+
 export class Media {
   private root: string;
   private config: Config;
@@ -80,6 +94,13 @@ export class Media {
     if (!file) return null;
     const as = (...how: string[]) => this.run(['-i', file, '-vn', '-ac', '1', '-ar', '16000', ...how, 'pipe:1']);
     return await as('-c:a', 'libmp3lame', '-b:a', '32k', '-f', 'mp3') ?? as('-f', 'wav');
+  }
+
+  /** How loud the speech in a clip is, in decibels below the loudest a clip can hold. Pauses don't count. */
+  async loud(id: number): Promise<number | null> {
+    const file = this.inside(this.row('SELECT file_path AS p FROM audio_chunks WHERE id=?', id)?.p);
+    const b = file && await this.run(['-i', file, '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', 'pipe:1']);
+    return b ? loudness(b) : null;
   }
 
   /** Pictures in order as a silent video, one a second. */

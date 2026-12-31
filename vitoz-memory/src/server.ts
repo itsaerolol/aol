@@ -138,7 +138,7 @@ export function createApp(app: App): Server {
           return send(200, {
             ...about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now), played(app.ledger, now - 30 * DAY, now)),
             maybe: maybeGames(app.ledger, now - 30 * DAY, now), notesOn: app.config.notes.on,
-            ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'), reviews: app.ledger.reviews(), patterns: shown(app.ledger, now),
+            ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'), reviews: app.ledger.reviews(), marks: app.ledger.marks(), patterns: shown(app.ledger, now),
           });
         }
         return send(404, { error: 'Not found.' });

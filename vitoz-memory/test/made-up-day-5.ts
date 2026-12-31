@@ -11,8 +11,8 @@ const facts: Fact[] = [
   { id: 'own commit', group: ['projects'], all: [/offline|map/i], none: [/^your agents/i] },
   { id: 'chapter nine', group: ['school'], all: [/chapter|quiz/i] },
   { id: 'essay handed in', group: ['school'], all: [/essay|reflection/i, /submit|hand|turn/i] },
-  { id: 'lecture moved online', group: ['school'], all: [/lecture|class|wednesday/i], none: [/^(planned|decided)/i] },
-  { id: 'smoke detector', group: ['life'], all: [/smoke|batter/i] },
+  { id: 'lecture moved online', group: ['school'], all: [/lecture|class|wednesday/i], none: [/^(gave|taught)/i, /^(planned|decided)/i] },
+  { id: 'smoke detector', group: ['life'], all: [/smoke|batter/i], none: [/^(changed|replaced)/i] },
   { id: 'dinner with Noor', group: ['life'], all: [/noor|tacos/i], none: [/^(had|ate)\b/i] },
   { id: 'jacket ordered', group: ['life'], all: [/jacket/i], none: [/\b(arrived|received)\b/i] },
 ];

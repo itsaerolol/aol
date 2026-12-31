@@ -218,12 +218,15 @@ function review(x, li) {
 
 function showNotes(d) {
   if (editing !== null) return;
-  const n = { ...d.notes, list: d.notes.list.filter((x) => x.verdict !== 'rejected') };
+  const open = d.notes.list.filter((x) => x.verdict !== 'rejected');
+  const n = { ...d.notes, list: open.filter((x) => x.where === 'in') };
+  const check = open.filter((x) => x.where === 'check');
+  const aside = open.filter((x) => x.where === 'aside');
   const hidden = d.notes.list.filter((x) => x.verdict === 'rejected');
-  const same = JSON.stringify([d.day, n, hidden, showHidden, noteError]);
+  const same = JSON.stringify([d.day, n, check, aside, hidden, showHidden, showAside, noteError]);
   if (same === drawnNotes) return;
   drawnNotes = same;
-  $('ai').hidden = !n.on && !n.list.length && !hidden.length;
+  $('ai').hidden = !n.on && !open.length && !hidden.length;
   const [tools, body] = [[], []];
   const today = d.day === todayKey();
   const fresh = d.end > Date.now() - 7 * 86400000;
@@ -236,21 +239,23 @@ function showNotes(d) {
       const list = n.list.filter((x) => x.kind === key);
       if (!list.length) continue;
       const ul = el('ul', 'bullets');
-      ul.append(...list.map((x) => {
-        const li = el('li');
-        const pairs = x.proofs.map((p, i) => proofOf(x, p, i));
-        const chips = el('div', 'chips');
-        chips.append(el('span', 'tag', x.parts ? TOPICS[x.parts.topic] ?? GROUPS[x.group] : GROUPS[x.group]), ...(x.parts?.date ? [el('span', 'tag when', whenOf(x.parts.date))] : []), ...pairs.map(([c]) => c));
-        const words = el('p', '', x.text);
-        if (x.was) { words.append(el('small', 'soft', 'In your words')); words.title = `The AI wrote: ${x.was}`; }
-        li.append(words, chips, review(x, li), ...pairs.map(([, b]) => b));
-        return li;
-      }));
+      ul.append(...list.map(noteRow));
       const g = el('div');
       g.append(el('h3', '', name), ul);
       grid.append(g);
     }
     body.push(grid);
+  }
+  if (check.length) {
+    const box = el('div', 'unsure');
+    const ul = el('ul', 'bullets');
+    ul.append(...check.map(noteRow));
+    box.append(el('h3', '', 'Is this right?'), el('p', 'hint', 'Not sure enough to go in alone. Your yes puts it in.'), ul);
+    body.push(box);
+  }
+  if (aside.length) {
+    body.push(button(showAside ? 'Hide what was set aside' : `${aside.length} set aside`, () => { showAside = !showAside; loadDay().catch(offline); }, 'more'));
+    if (showAside) { const ul = el('ul', 'bullets aside'); ul.append(...aside.map(noteRow)); body.push(ul); }
   }
   if (hidden.length) {
     body.push(button(showHidden ? 'Hide the wrong ones' : `${hidden.length} marked wrong`, () => { showHidden = !showHidden; loadDay().catch(offline); }, 'more'));
@@ -284,11 +289,11 @@ function showNotes(d) {
       if (!n.busy) p.append(write('Write them now', 'btn primary'));
       body.push(p);
     } else {
-      if (!n.list.length && !hidden.length) body.push(line('Nothing here was sure enough to keep.'));
+      if (!open.length && !hidden.length) body.push(line('Nothing here was sure enough to keep.'));
       if (!n.whole && !n.busy) tools.push(write('Update'));
     }
     if (n.problem && n.ready === 'yes') body.push(line(n.problem.text));
-  } else if (!n.list.length) body.push(line('No notes for this day.'));
+  } else if (!open.length) body.push(line('No notes for this day.'));
 
   if (n.list.length && !n.job) tools.unshift(el('span', 'soft', n.whole ? `By ${n.by.replace('openrouter/', '')}` : `Up to ${clock(n.upto)}`));
   if (n.missed && !n.job) body.push(line(n.missed === 1 ? 'One part of the day could not be read.' : `${n.missed} parts of the day could not be read.`));
@@ -302,6 +307,44 @@ function light(row) {
   row.classList.add('lit');
   setTimeout(() => row.classList.remove('lit'), 1400);
 }
+/** The number, and behind it the rules that made it. */
+function sureness(x) {
+  if (!x.trust) return [];
+  const id = `trust-${x.id}`;
+  const chip = button('', () => {
+    const now = !openProofs.has(id);
+    now ? openProofs.add(id) : openProofs.delete(id);
+    chip.setAttribute('aria-expanded', String(now));
+    box.classList.toggle('open', now);
+    box.inert = !now;
+  }, `chip sure-${x.where}`);
+  chip.append(el('span', '', x.trust.score.toFixed(2)), el('span', 'soft', 'sure'));
+  chip.title = 'Show the rules behind this number';
+  chip.setAttribute('aria-expanded', String(openProofs.has(id)));
+  chip.setAttribute('aria-controls', id);
+  const box = el('div', `proof${openProofs.has(id) ? ' open' : ''}`);
+  box.id = id;
+  box.inert = !openProofs.has(id);
+  const ul = el('ul', 'rules');
+  ul.append(...x.trust.rules.map((r) => { const li = el('li', r.ok ? 'good' : 'bad'); li.append(icon(r.ok ? 'check' : 'cross'), el('span', '', r.text)); return li; }));
+  const inside = el('div');
+  inside.append(ul);
+  box.append(inside);
+  return [chip, box];
+}
+function noteRow(x) {
+  const li = el('li');
+  const pairs = x.proofs.map((p, i) => proofOf(x, p, i));
+  const [sure, rules] = sureness(x);
+  const chips = el('div', 'chips');
+  chips.append(el('span', 'tag', x.parts ? TOPICS[x.parts.topic] ?? GROUPS[x.group] : GROUPS[x.group]), ...(x.parts?.date ? [el('span', 'tag when', whenOf(x.parts.date))] : []), ...(sure ? [sure] : []), ...pairs.map(([c]) => c));
+  const words = el('p', '', x.text);
+  if (x.was) { words.append(el('small', 'soft', 'In your words')); words.title = `The AI wrote: ${x.was}`; }
+  li.append(words, chips, review(x, li), ...(rules ? [rules] : []), ...pairs.map(([, b]) => b));
+  return li;
+}
+let showAside = false;
+
 const reveal = (t) => { const hit = rowsNow.find((r) => t < r.end) ?? rowsNow.at(-1); if (hit) light(hit.row); };
 
 /* Music of the day */
@@ -354,6 +397,11 @@ function rank(list, name, more) {
   return ol;
 }
 let drawnYou = '';
+/** The number against your own marks. */
+function marked(m) {
+  const rows = [['Went in by itself', m.in], ['You were asked', m.check], ['Was set aside', m.aside]].filter(([, x]) => x.right + x.wrong);
+  return rows.length ? [el('h3', '', 'Against the number'), rank(rows, (x) => x[0], ([, x]) => `${x.right} of ${x.right + x.wrong} right`)] : [];
+}
 const sayGame = async (name, what) => {
   const { was } = await api('/api/game', { name, do: what });
   drawnYou = drawn = '';
@@ -412,7 +460,7 @@ async function loadYou() {
   cards.push(card('Patterns', ...(a.patterns.length ? [el('p', 'hint', 'Counted from the last four weeks. A guess until you agree.'), list] : [none('Patterns need the same thing on at least three days. They show up here by themselves.')])));
   const r = a.reviews;
   const seen = r.right + r.fixed + r.wrong;
-  if (seen) cards.push(card('How often notes are right', el('p', '', `${r.right} of ${seen} were right as written.`), rank([['You fixed', r.fixed], ['Wrong', r.wrong], ['Not checked yet', r.left]], (x) => x[0], (x) => `${x[1]}`)));
+  if (seen) cards.push(card('How often notes are right', el('p', '', `${r.right} of ${seen} were right as written.`), rank([['You fixed', r.fixed], ['Wrong', r.wrong], ['Not checked yet', r.left]], (x) => x[0], (x) => `${x[1]}`), ...marked(a.marks)));
   const m = a.music;
   cards.push(card('Music', ...(m.songs.length ? [
     sub('When you listen'), clockBars(m.hours, (n) => (n ? long(n) : 'nothing')),

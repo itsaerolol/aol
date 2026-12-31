@@ -1,11 +1,13 @@
 // One round of the tuning loop: every made up test for one model, one table, and a running total of what it cost.
-// Usage: node --no-warnings test/loop.ts [model] [--rounds=1] [--only=media,day 1] [--budget=5] [--held-out] [--note="what I changed"]
+// Usage: node --no-warnings test/loop.ts [model] [--rounds=1] [--only=media,day 1] [--budget=5] [--held-out] [--save=answers.json] [--replay=answers.json] [--note="what I changed"]
 // Only made up things are sent. Results go to the temp folder, never into the repo.
+// --save writes every answer down, and --replay scores them again for free. Both hold made up things only.
 // --held-out runs only the days kept out of tuning. Run it once, at the very end, and never tune on it.
 import { DEFAULT_MODEL } from '../src/config.ts';
 import { NotReady, openModel, place, wake } from '../src/ollama.ts';
 import { isRemote, openRemote } from '../src/openrouter.ts';
 import { HELD_OUT_DAYS } from './held-out-day.ts';
+import { recording, replaying } from './replay.ts';
 import { type Day, NAMED, passes, readPast, row, savePast, type Score, scoreDay, scoreMedia } from './score.ts';
 
 const args = process.argv.slice(2);
@@ -15,15 +17,19 @@ const rounds = Math.max(1, Number(opt('rounds')) || 1);
 const budget = Number(opt('budget')) || 5;
 const only = opt('only')?.split(',').map((s) => s.trim());
 const heldOut = args.includes('--held-out');
+const [save, replay] = [opt('save'), opt('replay')];
+if (heldOut && save) { console.log('The held out day is never written down.'); process.exit(2); }
 const past = readPast();
 
 const remote = isRemote(name);
-if (remote && past.spent >= budget) { console.log(`Stopped. ${past.spent.toFixed(2)} dollars are spent already, and the limit is ${budget}.`); process.exit(2); }
+if (remote && !replay && past.spent >= budget) { console.log(`Stopped. ${past.spent.toFixed(2)} dollars are spent already, and the limit is ${budget}.`); process.exit(2); }
 const signal = new AbortController().signal;
-const close = remote ? async () => {} : await wake();
+const close = remote || replay ? async () => {} : await wake();
 let good = true;
 try {
-  const model = remote ? await openRemote(name, signal, undefined, budget - past.spent) : await openModel(name, await place(), signal);
+  const real = replay ? replaying(replay) : remote ? await openRemote(name, signal, undefined, budget - past.spent) : await openModel(name, await place(), signal);
+  const tape = save ? recording(real) : null;
+  const model = tape?.model ?? real;
   const started = past.spent;
   const days: { name: string; day: Day }[] = heldOut ? HELD_OUT_DAYS : NAMED;
   const cost = () => ('cost' in model ? model.cost() : 0);
@@ -42,9 +48,11 @@ try {
       console.log(`\n${s.name.toUpperCase()}\n${s.lines.join('\n')}`);
       if (s.missing.length) console.log(`missing: ${s.missing.join(', ')}`);
     }
+    tape?.save(save!);
+    if (replay) console.log(`\nquestions with no answer in the file: ${(real as any).missed}`);
     past.spent = started + cost();
     past.rounds.push({ at: new Date().toISOString(), model: name, note: opt('note') ?? '', cost: cost() - before, scores: scores.map(({ lines, ...s }) => s) });
-    savePast(past);
+    if (!replay) savePast(past);
     good &&= scores.length > 0 && scores.every(passes);
     const sum = (k: 'right' | 'picked' | 'wrong' | 'found' | 'facts') => scores.reduce((n, s) => n + s[k], 0);
     console.log(`\nROUND ${past.rounds.length}, ${name}${opt('note') ? `, ${opt('note')}` : ''}\n${scores.map(row).join('\n')}\nall together: ${sum('right')}/${sum('picked')} right, ${sum('wrong')} made up, ${sum('found')}/${sum('facts')} found`);

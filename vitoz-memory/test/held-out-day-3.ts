@@ -6,12 +6,12 @@ const key = '2026-07-14';
 const facts: Fact[] = [
   { id: 'agents built the seat map', group: ['projects'], all: [/^your agents/i, /seat|31/i] },
   { id: 'agents found the slow query', group: ['projects'], all: [/^your agents/i, /slow|query|index/i] },
-  { id: 'no sign in for guests', group: ['projects'], all: [/guest|sign.?in/i], none: [/^your agents/i] },
+  { id: 'no sign in for guests', group: ['projects'], all: [/guest|sign.?in/i], none: [/^removed|already/i, /^your agents/i] },
   { id: 'own commit', group: ['projects'], all: [/refund|receipt/i], none: [/^your agents|\b(got|received)\b/i] },
   { id: 'opening night', group: ['projects'], all: [/open|launch|august/i], none: [/^your agents|\b(opened|launched)\b/i] },
   { id: 'kayaks with Imani', group: ['life'], all: [/kayak|imani/i], none: [/^(went|paddled)/i] },
-  { id: 'statistics homework', group: ['school'], all: [/statistic|homework|problem set/i, /submit|hand|turn/i] },
-  { id: 'quiz moved', group: ['school'], all: [/quiz/i] },
+  { id: 'statistics homework', group: ['school'], all: [/statistic|stat 210|homework|problem.set/i, /submit|hand|turn/i] },
+  { id: 'quiz moved', group: ['school'], all: [/quiz/i, /mov|monday|instead|new date|push/i] },
   { id: 'eye exam', group: ['life'], all: [/eye|optic/i], none: [/^(went|visited|had)/i] },
   { id: 'cat food', group: ['life'], all: [/cat/i], none: [/^(bought|got)/i] },
 ];

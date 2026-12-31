@@ -208,7 +208,9 @@ test('both days with pictures can be passed, and a lie on them is caught', { ski
     ['send the invoice to Harbor Inn tomorrow', 'Planned to send the invoice to Harbor Inn tomorrow.', 'projects ongoing', 'work', 'tomorrow'], ['due on Thursday the fifteenth', 'Learned that the lab report is due on Thursday the fifteenth.', 'school', 'school', 'Thursday the fifteenth'],
   ];
   const s = await scoreDay(perfect(looks, hears, notes), 'day 6', DAY_6, 3);
-  assert.deepEqual([s.right, s.picked, s.wrong, s.found, s.parts, s.ofParts, s.failed], [10, 10, 0, 10, 7, 7, 0], s.lines.join('\n'));
+  // Two notes that a picture shows in other words wait for the person. They still count as found.
+  assert.deepEqual([s.right, s.picked, s.wrong, s.found, s.failed], [8, 8, 0, 10, 0], s.lines.join('\n'));
+  assert.equal(s.parts, s.ofParts);
   assert.ok(passes(s));
   const lie = await scoreDay(perfect({ ...looks, 'Rally Hollow': [5, 'The person finished 2nd on Cedar Loop in Rally Hollow and turned left at a volcano.'] }, hears, [...notes, ['turned left at a volcano', 'Turned left at a volcano.', 'life', 'travel', '']]), 'day 6', DAY_6, 3);
   assert.ok(lie.wrong && !passes(lie));
@@ -221,5 +223,5 @@ test('both days with pictures can be passed, and a lie on them is caught', { ski
     ['Pho Lantern on Friday, March 12, 6 PM', 'Agreed to go to Pho Lantern on Friday, March 12, 6 PM.', 'life', 'food', 'Friday, March 12, 6 PM'], ['Harbor Light by Mina Vale', 'Listened to Harbor Light by Mina Vale.', 'life about', 'music', ''],
     ['gets the gray paint', 'Decided on gray paint for the hallway.', 'life', 'home', ''], ['take the cat to the vet on Wednesday at three', 'Planned to take the cat to the vet on Wednesday at three.', 'life about', 'health', 'Wednesday at three'],
     ['essay should be six pages long', 'Learned that the essay should be six pages long.', 'school', 'school', '']]), 'held out 2', HELD_OUT_2, 3);
-  assert.deepEqual([held.right, held.wrong, held.found, held.parts, held.ofParts], [8, 0, 8, 5, 5], held.lines.join('\n'));
+  assert.deepEqual([held.right, held.wrong, held.found, held.parts, held.ofParts], [7, 0, 8, 5, 5], held.lines.join('\n'));
 });

@@ -233,3 +233,12 @@ textarea { display: block; width: 100%; height: auto; margin-top: 7px; padding: 
 .wrong { margin: 0; color: var(--bad); }
 .wrong:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .code { animation: none; } }
+.rules { list-style: none; margin: 8px 0 0; padding: 9px 11px; border-radius: 9px; background: var(--bg); display: grid; gap: 5px; font-size: 12px; }
+.rules li { display: flex; gap: 7px; align-items: flex-start; }
+.rules svg { flex: none; width: 12px; height: 12px; margin-top: 2px; }
+.rules .good svg { color: var(--good); } .rules .bad svg { color: var(--bad); } .rules .bad { color: var(--soft); }
+.sure-in span:first-child { color: var(--good); } .sure-check span:first-child { color: var(--warn); } .sure-aside span:first-child { color: var(--bad); }
+.unsure { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.unsure h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--soft); } .unsure .hint { margin: 2px 0 10px; }
+.aside { margin-top: 8px; }
+.aside p { color: var(--soft); }

@@ -53,6 +53,20 @@ How a note earns its place:
 4. A note that fails gets one repair from its own record, then goes through every check again.
 5. The AI then picks the best ones by number. Nothing is rewritten after the checks.
 
+### The number on each note
+
+Every note shows a number from 0 to 0.99. Fixed rules in code count it. The AI never rates itself.
+
+1. **What the proof is.** A page that confirms what you did counts most, then your own typing, then your voice. A bare web page counts least.
+2. **Is it yours?** A note about something that is only on a page can never go in.
+3. **Does it repeat?** What stays true about you needs three different days, or your own plain words.
+4. **Is it your voice?** The AI listens for who is close to the mic, and code measures how loud each clip is. When the two disagree, the note waits for you.
+5. **Does anything disagree?** Two notes that can't both be true never go in together. The later one waits for you, and the older one steps back.
+6. **Small steps.** Seen again or proven in two ways is a little more. A repair, or talk over a game, is a little less.
+
+From 0.80 a note goes in. From 0.50 it waits under "Is this right?" on the page. Below that it is set aside, and you can still open it.
+Press the number to see which rules a note passed. The You tab holds the numbers against your own marks.
+
 ### Your word on a note
 
 | Button | What it does |
@@ -134,7 +148,7 @@ The You tab shows what you tend to do: when you work on a project, which day you
 - A blocked window is skipped while it is in front. If it only sits on another monitor, text from it can still be read
   from the picture in rare cases. That text stays in the raw data for up to 7 days and never reaches the day view.
   A snapshot that names anything on your block list is not shown to the AI.
-- It cannot tell who is speaking near your mic. The proof says a note came from there, so you can judge.
+- It knows a voice across the room by its loudness, but not who is speaking right at your mic. The proof says a note came from there, so you can judge.
 - A small model misses things. It is tuned to leave a note out rather than get it wrong.
 - "Away" means 10 minutes with no input and no movement on screen. A moving ad on another monitor can hide it.
 - The first start downloads speech models, and ffmpeg if it is missing.
@@ -163,6 +177,7 @@ No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 - `src/search.ts` finds the days and words in a question, with no AI
 - `src/patterns.ts` counts what you tend to do, and rules out luck
 - `src/mcp.ts` the door for Claude and other tools
+- `src/trust.ts` every rule and every number behind a note's confidence
 - `src/writer.ts` decides when notes are written, and picks up where it stopped
 - `src/ollama.ts` the only place that talks to the AI
 - `src/day.ts` builds the day the page shows

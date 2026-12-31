@@ -7,8 +7,9 @@ import type { DayHabits } from './habits.ts';
 import { alike, isTheirs, kindOf, wordsOf } from './notes.ts';
 import { type Choice, newSalt, type Refused, refuses, scramble, type Verdict, yourWords } from './review.ts';
 import { standOf } from './parts.ts';
+import { GO_IN, type Known, type Trust, whereOf } from './trust.ts';
 import { INSIDE } from './classify.ts';
-import { DAY, dayKey, MIN, SEC } from './time.ts';
+import { DAY, dayKey, dayRange, MIN, SEC } from './time.ts';
 
 export type State =
   | 'recording' | 'locked' | 'starting' | 'restarting' | 'attention' | 'paused' | 'quiet' | 'asleep' | 'off' | 'closed';
@@ -19,7 +20,9 @@ export type Block = {
 };
 export type Note = { id: number; day: string; group: Group; kind: Kind; text: string; proofs: Proof[]; parts: Parts | null;
   /** What you said about it, and the AI's own words if you changed them. */
-  verdict: Verdict; was: string | null };
+  verdict: Verdict; was: string | null;
+  /** How sure it is, and which rules it passed. Null for notes from before the rules. */
+  trust: Trust | null };
 export type NoteDay = { day: string; whole: boolean; upto: number; model: string; made: number; missed: number };
 export type Song = { song: string; artist: string; app: string };
 export type Played = Song & { start: number; end: number };
@@ -78,9 +81,12 @@ export class Ledger {
     if (!columns.includes('verdict')) this.db.exec("ALTER TABLE notes ADD COLUMN verdict TEXT NOT NULL DEFAULT ''");
     if (!columns.includes('was')) this.db.exec('ALTER TABLE notes ADD COLUMN was TEXT');
     if (!columns.includes('before')) this.db.exec('ALTER TABLE notes ADD COLUMN before TEXT');
+    if (!columns.includes('trust')) this.db.exec('ALTER TABLE notes ADD COLUMN trust REAL');
+    if (!columns.includes('rules')) this.db.exec('ALTER TABLE notes ADD COLUMN rules TEXT');
     this.db.prepare(`UPDATE blocks SET site=NULL WHERE site IN (${INSIDE.map(() => '?').join()})`).run(...INSIDE);
     const has = (this.db.prepare('PRAGMA table_info(proofs)').all() as any[]).map((c) => c.name);
     for (const c of ['frame', 'clip', 'saw']) if (!has.includes(c)) this.db.exec(`ALTER TABLE proofs ADD COLUMN ${c} INTEGER`);
+    if (!has.includes('how')) this.db.exec('ALTER TABLE proofs ADD COLUMN how TEXT');
   }
 
   close() { this.db.close(); }
@@ -280,17 +286,31 @@ export class Ledger {
     return { right: r.yes ?? 0, fixed: r.fixed ?? 0, wrong: r.wrong ?? 0, left: r.unread ?? 0 };
   }
 
+  /** Your marks against the number each note had. This is the answer key for your real days, and it stays on this PC. */
+  marks(): Record<'in' | 'check' | 'aside', { right: number; wrong: number }> {
+    const out = { in: { right: 0, wrong: 0 }, check: { right: 0, wrong: 0 }, aside: { right: 0, wrong: 0 } };
+    for (const n of this.db.prepare("SELECT trust, verdict, was FROM notes WHERE verdict<>'' AND trust IS NOT NULL").all() as any[]) out[whereOf(n.trust)][n.verdict === 'kept' && !n.was ? 'right' : 'wrong']++;
+    return out;
+  }
+
+  /** What other days say, so a new note can be held against it. */
+  known(day: string, back: number): Known[] {
+    const from = dayKey(dayRange(day)[0] - back * DAY + DAY / 2);
+    return this.notesIn(from, day).filter((n) => n.day !== day || n.verdict === 'kept')
+      .map((n) => ({ text: n.text, day: n.day, start: n.proofs[0]?.start ?? dayRange(n.day)[0], kind: n.kind, date: n.parts?.date, stand: n.parts?.stand, rejected: n.verdict === 'rejected' }));
+  }
+
   /** The day counts as done only in the same step that saves its notes. What you said about a note outlives a rewrite. */
   saveNotes(d: NoteDay, drafts: Draft[]) {
     this.tx(() => {
       const fresh = this.unseen(d.day, drafts);
       this.db.prepare("DELETE FROM notes WHERE day=? AND verdict=''").run(d.day);
-      const note = this.db.prepare('INSERT INTO notes(id,day,grp,text,model,made,kind,parts) VALUES(?,?,?,?,?,?,?,?)');
-      const proof = this.db.prepare('INSERT INTO proofs(id,note,start,end,source,app,site,project,quote,frame,clip,saw) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
+      const note = this.db.prepare('INSERT INTO notes(id,day,grp,text,model,made,kind,parts,trust,rules) VALUES(?,?,?,?,?,?,?,?,?,?)');
+      const proof = this.db.prepare('INSERT INTO proofs(id,note,start,end,source,app,site,project,quote,frame,clip,saw,how) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
       for (const n of fresh) {
         const id = this.next('notes');
-        note.run(id, d.day, n.group, n.text, d.model, d.made, kindOf(n), n.parts ? JSON.stringify(n.parts) : null);
-        for (const p of n.proofs) proof.run(this.next('proofs'), id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote, p.frame ?? null, p.clip ?? null, p.saw ? 1 : null);
+        note.run(id, d.day, n.group, n.text, d.model, d.made, kindOf(n), n.parts ? JSON.stringify(n.parts) : null, n.trust?.score ?? null, n.trust ? JSON.stringify(n.trust.rules) : null);
+        for (const p of n.proofs) proof.run(this.next('proofs'), id, p.start, p.end, p.source, p.app, p.site, p.project, p.quote, p.frame ?? null, p.clip ?? null, p.saw ? 1 : null, p.how ?? null);
       }
       this.db.prepare('INSERT OR REPLACE INTO note_days(day,whole,upto,model,made,missed) VALUES(?,?,?,?,?,?)').run(d.day, d.whole ? 1 : 0, d.upto, d.model, d.made, d.missed);
       if (d.whole) this.db.prepare('DELETE FROM note_parts WHERE day=?').run(d.day);
@@ -305,9 +325,9 @@ export class Ledger {
   notes(day: string): Note[] { return this.notesIn(day, day); }
 
   notesIn(from: string, to: string): Note[] {
-    const proofs = this.db.prepare('SELECT id,start,end,source,app,site,project,quote,frame,clip,saw FROM proofs WHERE note=? ORDER BY start');
-    return (this.db.prepare('SELECT id, day, grp, kind, text, parts, verdict, was FROM notes WHERE day>=? AND day<=? ORDER BY day, id').all(from, to) as any[])
-      .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, day: n.day, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p, parts: n.parts ? JSON.parse(n.parts) : null, verdict: n.verdict, was: n.was }; });
+    const proofs = this.db.prepare('SELECT id,start,end,source,app,site,project,quote,frame,clip,saw,how FROM proofs WHERE note=? ORDER BY start');
+    return (this.db.prepare('SELECT id, day, grp, kind, text, parts, verdict, was, trust, rules FROM notes WHERE day>=? AND day<=? ORDER BY day, id').all(from, to) as any[])
+      .map((n) => { const p = proofs.all(n.id) as any; return { id: n.id, day: n.day, group: n.grp, kind: n.kind || kindOf({ group: n.grp, text: n.text, proofs: p }), text: n.text, proofs: p, parts: n.parts ? JSON.parse(n.parts) : null, verdict: n.verdict, was: n.was, trust: n.trust === null ? null : { score: n.trust, rules: JSON.parse(n.rules ?? '[]') } }; });
   }
 
   proof(id: number): { frame: number | null; clip: number | null } | null {
@@ -317,7 +337,7 @@ export class Ledger {
   /** Notes of one kind across days, newest first, with the project their proof points at. */
   recent(kind: Kind, from: string): { day: string; group: Group; text: string; project: string | null; verdict: Verdict }[] {
     return this.db.prepare(`SELECT n.day, n.verdict, n.grp AS "group", n.text, (SELECT p.project FROM proofs p WHERE p.note=n.id AND p.project IS NOT NULL LIMIT 1) AS project
-      FROM notes n WHERE n.kind=? AND n.verdict<>'rejected' AND n.day>=? ORDER BY n.day DESC, n.id DESC LIMIT 200`).all(kind, from) as any;
+      FROM notes n WHERE n.kind=? AND n.verdict<>'rejected' AND (n.verdict='kept' OR n.trust IS NULL OR n.trust>=?) AND n.day>=? ORDER BY n.day DESC, n.id DESC LIMIT 200`).all(kind, GO_IN, from) as any;
   }
 
   /** The same song seen again within two readings is one play. A short pause does not split it either. */
