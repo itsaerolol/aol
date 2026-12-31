@@ -103,7 +103,6 @@ async function serve() {
   const stop = () => {
     app.writer.stop('Vitoz is closing');
     music.stop();
-    app.spotify.pending = null;
     app.supervisor.shutdown();
     app.ledger.close();
     log('stopped');

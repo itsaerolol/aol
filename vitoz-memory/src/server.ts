@@ -81,12 +81,16 @@ export function createApp(app: App): Server {
       const url = new URL(req.url ?? '/', `http://${host}`);
       if (url.pathname === '/ping') return send(200, { app: 'vitoz-memory' });
       if (req.method === 'GET' && url.pathname === '/spotify/callback') {
+        const back = new URL(`http://vitoz.localhost:${port}/`);
         try {
           await app.spotify.finish(url.searchParams);
-          return send(200, 'Spotify is connected. You can close this tab.', 'text/plain; charset=utf-8');
+          back.searchParams.set('spotify', 'ok');
         } catch (e) {
-          return send(400, (e as Error).message, 'text/plain; charset=utf-8');
+          back.searchParams.set('spotify', 'err');
+          back.searchParams.set('why', (e as Error).message.slice(0, 180));
         }
+        res.writeHead(303, { ...HEADERS, location: back.toString() });
+        return res.end();
       }
 
       const given = url.searchParams.get('k');

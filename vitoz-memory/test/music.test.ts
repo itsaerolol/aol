@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { request } from 'node:http';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Ledger } from '../src/ledger.ts';
 import { importHistory, parseSpotifyHistory, parseTakeout } from '../src/import.ts';
 import { NowPlaying } from '../src/nowplaying.ts';
-import { authorizeUrl, pkce, redirectUri, SCOPES } from '../src/spotify.ts';
+import { createApp } from '../src/server.ts';
+import { authorizeUrl, pkce, redirectUri, SCOPES, Spotify } from '../src/spotify.ts';
 import { EVERY, naturalEnd, serviceOf, Sessions, skipAt } from '../src/session.ts';
 import { testConfig, temp } from './helpers.ts';
 
@@ -149,4 +151,68 @@ test('Spotify login uses PKCE, a loopback redirect, and no client secret', () =>
   assert.match(SCOPES, /user-read-recently-played/);
   assert.match(SCOPES, /playlist-read-private/);
   assert.doesNotMatch(url.toString(), /client_secret/);
+});
+
+test('Spotify pending auth is keyed by state, expires, and can be used once', () => {
+  process.env.VITOZ_HOME = temp();
+  const ledger = new Ledger(':memory:');
+  const spotify = new Spotify(testConfig({ spotifyClientId: 'abcd1234abcd1234abcd1234abcd1234', port: 3737 }), ledger);
+  const first = new URL(spotify.begin());
+  const second = new URL(spotify.begin());
+  const state = first.searchParams.get('state')!;
+  assert.ok(spotify.takePending(state).verifier);
+  assert.throws(() => spotify.takePending(state), /Settings/);
+  assert.throws(() => spotify.takePending('nope'), /Settings/);
+  const later = second.searchParams.get('state')!;
+  const pending = JSON.parse(ledger.get('spotifyPending')!);
+  pending[later].exp = Date.now() - 1;
+  ledger.set('spotifyPending', JSON.stringify(pending));
+  assert.throws(() => spotify.takePending(later), /Settings/);
+  ledger.close();
+});
+
+test('Spotify callback on 127.0.0.1 finishes login started from vitoz.localhost', async () => {
+  process.env.VITOZ_HOME = temp();
+  const ledger = new Ledger(':memory:');
+  const config = testConfig({ spotifyClientId: 'abcd1234abcd1234abcd1234abcd1234', key: 'k'.repeat(32) });
+  const spotify = new Spotify(config, ledger);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: any, init?: any) => {
+    const url = String(input);
+    if (url.includes('/api/token')) return new Response(JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600, scope: SCOPES }), { status: 200 });
+    if (url.includes('/v1/')) return new Response(JSON.stringify({ items: [], next: null }), { status: 200 });
+    return realFetch(input, init);
+  }) as typeof fetch;
+  const server = createApp({ config, ledger, spotify, now: Date.now } as any);
+  const port = await new Promise<number>((ok) => server.listen(0, '127.0.0.1', () => ok((server.address() as any).port)));
+  config.port = port;
+  try {
+    const started = new URL(spotify.begin());
+    const state = started.searchParams.get('state')!;
+    const done = await new Promise<{ code: number; location: string }>((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path: `/spotify/callback?code=abc&state=${state}`, headers: { host: `127.0.0.1:${port}` } }, (res) => {
+        res.resume();
+        resolve({ code: res.statusCode!, location: String(res.headers.location ?? '') });
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(done.code, 303);
+    assert.equal(done.location, `http://vitoz.localhost:${port}/?spotify=ok`);
+    assert.equal(spotify.connected, true);
+    const again = await new Promise<{ location: string }>((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path: `/spotify/callback?code=abc&state=${state}`, headers: { host: `127.0.0.1:${port}` } }, (res) => {
+        res.resume();
+        resolve({ location: String(res.headers.location ?? '') });
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.match(again.location, /spotify=err/);
+    assert.match(again.location, /vitoz\.localhost/);
+  } finally {
+    globalThis.fetch = realFetch;
+    server.close();
+    ledger.close();
+  }
 });

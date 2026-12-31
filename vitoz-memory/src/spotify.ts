@@ -17,7 +17,9 @@ const SYNC_EVERY = 30 * MIN;
 const ARTIST_CAP = 40;
 
 type Tokens = { access: string; refresh: string; expires: number; scope: string };
-type Pending = { verifier: string; state: string; redirect: string };
+type Pending = { verifier: string; redirect: string; exp: number };
+const PENDING_MS = 10 * MIN;
+const PENDING_KEY = 'spotifyPending';
 
 export function redirectUri(port: number) {
   return `http://127.0.0.1:${port}${REDIRECT_PATH}`;
@@ -53,7 +55,6 @@ export class Spotify {
   config: Config;
   ledger: Ledger;
   log: (line: string) => void;
-  pending: Pending | null = null;
   syncing = false;
   nextSync = 0;
   problem: string | null = null;
@@ -79,15 +80,25 @@ export class Spotify {
   begin(): string {
     if (!this.clientId) throw new Error('Save a Spotify client ID first.');
     const { verifier, challenge, state } = pkce();
-    this.pending = { verifier, state, redirect: redirectUri(this.config.port) };
+    const pending = this.pendingMap();
+    pending[state] = { verifier, redirect: redirectUri(this.config.port), exp: Date.now() + PENDING_MS };
+    this.savePending(pending);
     return authorizeUrl(this.clientId, this.config.port, challenge, state);
   }
 
+  /** Looks up the one-time PKCE secret by Spotify's state, then spends it. */
+  takePending(state: string | null): Pending {
+    if (!state) throw new Error('The Spotify answer did not match this PC.');
+    const pending = this.pendingMap();
+    const hit = pending[state];
+    delete pending[state];
+    this.savePending(pending);
+    if (!hit || hit.exp < Date.now()) throw new Error('Start the Spotify connection from Settings.');
+    return hit;
+  }
+
   async finish(query: URLSearchParams) {
-    const pending = this.pending;
-    this.pending = null;
-    if (!pending) throw new Error('Start the Spotify connection from Settings.');
-    if (query.get('state') !== pending.state) throw new Error('The Spotify answer did not match this PC.');
+    const pending = this.takePending(query.get('state'));
     if (query.get('error')) throw new Error('Spotify was not connected.');
     const code = query.get('code');
     if (!code) throw new Error('Spotify did not send a code.');
@@ -101,6 +112,18 @@ export class Spotify {
     this.problem = null;
     this.log('spotify connected');
     await this.sync(true);
+  }
+
+  private pendingMap(): Record<string, Pending> {
+    try {
+      const raw = JSON.parse(this.ledger.get(PENDING_KEY) || '{}') as Record<string, Pending>;
+      const now = Date.now();
+      return Object.fromEntries(Object.entries(raw).filter(([, p]) => p && p.exp >= now && p.verifier && p.redirect));
+    } catch { return {}; }
+  }
+
+  private savePending(pending: Record<string, Pending>) {
+    this.ledger.set(PENDING_KEY, JSON.stringify(pending));
   }
 
   disconnect() {

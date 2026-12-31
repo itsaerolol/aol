@@ -587,6 +587,13 @@ const theme = (t) => { document.documentElement.dataset.theme = t; localStorage.
 theme(localStorage.getItem('theme') ?? 'dark');
 $('theme').addEventListener('click', () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
-refresh();
+const spotifyBack = new URLSearchParams(location.search);
+refresh().then(() => {
+  if (!spotifyBack.has('spotify') || !status) return;
+  view('settings');
+  fill(status.settings);
+  $('spotify-state').textContent = spotifyBack.get('spotify') === 'ok' ? 'Spotify is connected.' : (spotifyBack.get('why') || 'Spotify was not connected.');
+  history.replaceState(null, '', '/');
+});
 setInterval(() => { if (!document.hidden) refresh(); }, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
