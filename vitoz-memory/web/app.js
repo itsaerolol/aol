@@ -223,20 +223,26 @@ $('songs-more').addEventListener('click', () => { allSongs = !allSongs; loadDay(
 
 /* You */
 const hourName = (h) => new Date(2026, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
-/** One small bar for each hour of the day. */
-function clockBars(hours, say) {
-  const box = el('div', 'hours');
+const peakOf = (hours) => (hours?.some(Boolean) ? hours.indexOf(Math.max(...hours)) : -1);
+const hueOf = (name) => [...String(name)].reduce((n, c) => n + c.charCodeAt(0) * 17, 0) % 360;
+/** One bar for each hour of the day. */
+function clockBars(hours, say, tall) {
+  const box = el('div', tall ? 'hours tall' : 'hours');
   const max = Math.max(...hours, 1);
-  const best = hours.indexOf(Math.max(...hours));
+  const best = peakOf(hours);
   box.setAttribute('role', 'img');
-  box.setAttribute('aria-label', `Most around ${hourName(best)}`);
+  box.setAttribute('aria-label', best < 0 ? 'No hours yet' : `Most around ${hourName(best)}`);
   hours.forEach((n, h) => {
     const b = el('div', h === best ? 'best' : '');
     const i = el('i');
     i.style.height = `${n ? Math.max(6, (n / max) * 100) : 0}%`;
     b.append(i);
-    b.addEventListener('pointermove', (e) => tip(e, hourName(h), say(n), ''));
+    b.tabIndex = 0;
+    const show = (e) => tip(e.clientX != null ? e : { clientX: b.getBoundingClientRect().left, clientY: b.getBoundingClientRect().bottom }, hourName(h), say(n), '');
+    b.addEventListener('pointermove', show);
+    b.addEventListener('focus', show);
     b.addEventListener('pointerleave', hideTip);
+    b.addEventListener('blur', hideTip);
     box.append(b);
   });
   const ends = el('div', 'hour-names');
@@ -251,45 +257,121 @@ function rank(list, name, more) {
   ol.append(...list.map((x) => { const li = el('li'); li.append(el('b', '', name(x)), el('span', 'soft', more(x))); return li; }));
   return ol;
 }
+function ranked(list, name, value, label, extra) {
+  const max = Math.max(...list.map(value), 1);
+  const ol = el('ol', 'ranked');
+  ol.append(...list.map((x, i) => {
+    const li = el('li');
+    const fill = el('i', 'fill');
+    fill.style.width = `${(value(x) / max) * 100}%`;
+    const art = el('span', 'avatar', String(name(x)).trim().slice(0, 1).toUpperCase() || '?');
+    art.style.background = `hsl(${hueOf(name(x))} 42% 38%)`;
+    const who = el('div', 'who');
+    who.append(el('b', '', name(x)));
+    if (extra) who.append(el('small', '', extra(x)));
+    li.append(fill, el('span', 'n', String(i + 1)), art, who, el('span', '', label(x)));
+    return li;
+  }));
+  return ol;
+}
+function kpi(value, label, note) {
+  const c = el('div', 'card stat');
+  c.append(el('b', '', value), el('span', '', label));
+  if (note) c.append(el('small', '', note));
+  return c;
+}
+function card(title, sub, span, ...inside) {
+  const c = el('section', `card ${span}`);
+  const h = el('div', 'card-head');
+  const wrap = el('div');
+  wrap.append(el('h2', '', title));
+  if (sub) wrap.append(el('p', 'card-sub', sub));
+  h.append(wrap);
+  c.append(h, ...inside);
+  return c;
+}
+function skeletonYou() {
+  $('you-kpis').replaceChildren(...['Listened', 'Top artist', 'Words a minute', 'Peak hour'].map((label) => kpi('—', label)));
+  const bone = (span, tall) => {
+    const c = el('section', `card ${span} skel`);
+    c.append(el('i'), el('i', tall ? 'wide' : ''), el('i'), el('i'));
+    return c;
+  };
+  $('you').replaceChildren(bone('span-12', true), bone('span-6'), bone('span-6'), bone('span-4'), bone('span-8'));
+}
 let drawnYou = '';
+let youDays = Number(localStorage.getItem('youDays')) === 7 ? 7 : 30;
+let allLists = false;
+function paintRange() {
+  $('you-range').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === youDays)));
+}
 async function loadYou() {
+  paintRange();
+  if (!$('you').childElementCount) skeletonYou();
   let a;
-  try { a = await api('/api/about'); }
+  try { a = await api(`/api/about?days=${youDays}`); }
   catch (e) {
     $('you-hint').textContent = e.message;
+    $('you-kpis').replaceChildren();
+    $('you').replaceChildren(card('Could not load You', '', 'span-12', el('p', 'error', e.message)));
     return;
   }
-  const same = JSON.stringify(a);
+  const same = JSON.stringify([a, allLists, youDays]);
   if (same === drawnYou) return;
   drawnYou = same;
-  $('you-hint').textContent = a.days ? `Counted from ${a.days === 1 ? '1 day' : `${a.days} days`}.` : 'This fills in as days get their notes and music plays.';
-  const card = (title, ...inside) => { const c = el('section', 'card'); const h = el('div', 'card-head'); h.append(el('h2', '', title)); c.append(h, ...inside); return c; };
-  const sub = (t) => el('h3', '', t);
+  const range = a.range === 7 ? '7 days' : '30 days';
+  $('you-hint').textContent = a.days ? `Last ${range}. Counted from ${a.days === 1 ? '1 day' : `${a.days} days`} with something saved.` : 'This fills in as days get their notes and music plays.';
   const none = (t) => el('p', 'empty', t);
+  const sub = (t) => el('h3', '', t);
   const cards = [];
-  const add = (build) => { try { const c = build(); if (c) cards.push(c); } catch { cards.push(card('Could not show this', none('The rest of the page is still here.'))); } };
-  const m = a.music ?? { songs: [], artists: [], hours: Array(24).fill(0), skips: 0 };
-  add(() => card('Music', ...((m.songs ?? []).length ? [
-    sub('When you listen'), clockBars(m.hours ?? Array(24).fill(0), (n) => (n ? long(n) : 'nothing')),
-    ...(m.artists?.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
-    sub('Songs'), rank(m.songs, (x) => x.name, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)),
-    ...(m.skips ? [el('p', 'soft', m.skips === 1 ? '1 skip.' : `${m.skips} skips.`)] : []),
-    ...(a.library?.playlists?.length ? [sub('Playlists'), rank(a.library.playlists.slice(0, 8), (x) => x.name, (x) => x.service || '')] : []),
+  const add = (build) => { try { const c = build(); if (c) cards.push(c); } catch { cards.push(card('Could not show this', '', 'span-6', none('The rest of the page is still here.'))); } };
+  const m = a.music ?? { songs: [], artists: [], hours: Array(24).fill(0), skips: 0, ms: 0 };
+  const listenPeak = peakOf(m.hours);
+  const talkPeak = peakOf(a.talk?.hours);
+  const typePeak = peakOf(a.typing?.hours);
+  $('you-kpis').replaceChildren(
+    kpi(m.ms ? long(m.ms) : '—', 'Listened', m.songs?.length ? `${m.songs.length} songs in the top list` : 'No music yet'),
+    kpi(m.artists?.[0]?.name ?? '—', 'Top artist', m.artists?.[0] ? long(m.artists[0].ms) : 'No artist yet'),
+    kpi(a.talk?.words ? String(a.talk.pace) : '—', 'Words a minute', a.talk?.words ? `${a.talk.words.toLocaleString()} words` : 'No speech yet'),
+    kpi(listenPeak >= 0 ? hourName(listenPeak) : talkPeak >= 0 ? hourName(talkPeak) : typePeak >= 0 ? hourName(typePeak) : '—', 'Peak hour', listenPeak >= 0 ? 'When you listen most' : talkPeak >= 0 ? 'When you talk most' : 'When you type most'),
+  );
+  add(() => card('When you listen', `Daily average over ${range}`, 'span-12', ...((m.songs ?? []).length ? [
+    clockBars(m.hours ?? Array(24).fill(0), (n) => (n ? `${long(n)} a day on average` : 'nothing'), true),
+    el('p', 'chart-foot', m.skips ? (m.skips === 1 ? '1 skip in this range.' : `${m.skips} skips in this range.`) : 'No skips in this range.'),
   ] : [none('No music seen yet.')])));
-  add(() => card('Games', a.games?.length ? rank(a.games, (x) => x.name, (x) => `${long(x.ms)} on ${x.days === 1 ? '1 day' : `${x.days} days`}`) : none('No games seen yet.')));
-  add(() => card('How you talk', ...(a.talk?.words ? [
-    el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours ?? Array(24).fill(0), (n) => (n === 1 ? '1 word' : `${n} words`)),
-    ...(a.talk.phrases?.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
+  add(() => card('Top artists', range, 'span-6', m.artists?.length ? ranked(m.artists, (x) => x.name, (x) => x.ms, (x) => long(x.ms), (x) => (x.plays === 1 ? '1 play' : `${x.plays} plays`)) : none('No artists yet.')));
+  add(() => card('Top songs', range, 'span-6', m.songs?.length ? ranked(m.songs, (x) => x.name, (x) => x.plays, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)) : none('No songs yet.')));
+  add(() => card('Games', range, 'span-4', a.games?.length ? ranked(a.games, (x) => x.name, (x) => x.ms, (x) => long(x.ms), (x) => (x.days === 1 ? '1 day' : `${x.days} days`)) : none('No games seen yet.')));
+  add(() => card('How you talk', a.talk?.words ? `About ${a.talk.pace} words a minute. Daily average over ${range}` : `Daily average over ${range}`, 'span-8', ...(a.talk?.words ? [
+    clockBars(a.talk.hours ?? Array(24).fill(0), (n) => (n ? `${n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)} words a day on average` : 'nothing')),
+    ...(a.talk.phrases?.length ? [sub('What you say often'), ranked(a.talk.phrases, (x) => x.text, (x) => x.count, (x) => `${x.count} times`)] : []),
   ] : [none('No speech counted yet.')])));
-  add(() => card('When you type', a.typing?.hours?.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
-  add(() => a.facts?.length ? card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))) : null);
+  add(() => card('When you type', `Daily average over ${range}. What you type is never recorded`, 'span-6', a.typing?.hours?.some(Boolean) ? clockBars(a.typing.hours, (n) => (n ? `${n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)} bursts a day on average` : 'nothing')) : none('No typing seen yet.')));
+  add(() => {
+    const lists = a.library?.playlists ?? [];
+    if (!lists.length) return card('Playlists', range, 'span-6', none('No playlists synced yet.'));
+    const shown = allLists ? lists : lists.slice(0, 6);
+    const grid = el('div', 'tiles');
+    grid.append(...shown.map((x) => { const t = el('div', 'tile'); t.append(el('b', '', x.name), el('span', '', x.service || 'playlist')); return t; }));
+    const more = lists.length > 6 ? button(allLists ? 'Show less' : `Show all ${lists.length}`, () => { allLists = !allLists; drawnYou = ''; loadYou().catch(offline); }, 'more') : null;
+    return card('Playlists', `${lists.length} saved`, 'span-6', grid, ...(more ? [more] : []));
+  });
+  add(() => a.facts?.length ? card('Good to know', range, 'span-6', rank(a.facts.slice(0, 12), (x) => x.text, (x) => dayName(x.day))) : null);
   add(() => {
     const by = new Map();
     for (const x of [...(a.ongoing ?? [])].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
-    return by.size ? card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])) : null;
+    return by.size ? card('Ongoing', range, 'span-6', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])) : null;
   });
   $('you').replaceChildren(...cards);
 }
+$('you-range').addEventListener('click', (e) => {
+  const days = Number(e.target.dataset?.days);
+  if (days !== 7 && days !== 30) return;
+  youDays = days;
+  localStorage.setItem('youDays', String(days));
+  drawnYou = '';
+  loadYou().catch(offline);
+});
 
 /* Day */
 const look = (seg, slots) => (seg.kind === 'gap' ? 'gap' : seg.kind === 'away' ? 'away' : slots.get(seg.label) ?? 'other');

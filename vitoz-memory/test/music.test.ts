@@ -159,6 +159,11 @@ test('You payload builds from a DB that already has the new music tables', () =>
   assert.equal(payload.library.playlists[0].name, 'Night');
   assert.equal(payload.library.liked, 1);
   assert.equal(payload.library.tops[0].name, 'Slow Rain');
+  assert.equal(payload.range, 30);
+  const week = aboutPayload({ ledger, now: () => now, spotify: { status: () => ({ clientId: true, connected: true, problem: null, lastSync: now, redirect: '', missing: [] }) } as any }, 7);
+  assert.equal(week.range, 7);
+  assert.ok(week.music.hours.every((n: number) => n <= 60 * 60_000));
+  assert.equal(week.music.songs[0].name, 'Slow Rain by The Paper Owls');
   assert.doesNotThrow(() => JSON.stringify(payload));
   ledger.library = () => { throw new Error('library failed'); };
   const partial = aboutPayload({ ledger, now: () => now, spotify: { status: () => { throw new Error('spotify failed'); } } as any });
