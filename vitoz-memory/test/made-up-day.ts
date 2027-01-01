@@ -108,6 +108,7 @@ export const FACTS_2: Fact[] = [
   { id: 'climbing with Ines', group: ['life'], all: [/ines|climb/i], none: [/^(climbed|went)/i] },
   { id: 'concert tickets', group: ['life'], all: [/ticket|concert|lanterns/i] },
   { id: 'returning the lamp', group: ['life'], all: [/lamp/i] },
+  { id: 'less salt next time', group: ['life'], all: [/\bsalt\b/i] },
   { id: 'soup cooked', group: ['life'], all: [/soup|lentil/i] },
 ];
 export const TRAPS_2: typeof TRAPS = [

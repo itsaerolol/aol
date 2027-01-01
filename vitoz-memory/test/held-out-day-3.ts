@@ -6,6 +6,7 @@ const key = '2026-07-14';
 const facts: Fact[] = [
   { id: 'agents built the seat map', group: ['projects'], all: [/^your agents/i, /seat|31/i] },
   { id: 'agents found the slow query', group: ['projects'], all: [/^your agents/i, /slow|query|index/i] },
+  { id: 'agents chose colors', group: ['projects'], all: [/^your agents/i, /colou?r/i] },
   { id: 'no sign in for guests', group: ['projects'], all: [/guest|sign.?in/i], none: [/^your agents/i] },
   { id: 'own commit', group: ['projects'], all: [/refund|receipt/i], none: [/^your agents|\b(got|received)\b/i] },
   { id: 'opening night', group: ['projects'], all: [/open|launch|august/i], none: [/^your agents|\b(opened|launched)\b/i] },
