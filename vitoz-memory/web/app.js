@@ -358,7 +358,10 @@ function showSongs(list) {
   $('songs-sum').textContent = `${list.length} ${list.length === 1 ? 'song' : 'songs'}, ${long(list.reduce((n, s) => n + s.end - s.start, 0))}`;
   $('songs').replaceChildren(...(allSongs ? list : list.slice(-6)).map((s) => {
     const li = el('li');
-    li.append(el('time', '', clock(s.start)), el('b', '', s.song), el('span', 'soft', s.artist || s.app));
+    const skip = s.skipped ? `skipped at ${s.skip_pct != null ? `${s.skip_pct}%` : long(s.skip_ms || 0)}` : '';
+    const facts = el('span', 'soft facts');
+    facts.append(...[s.artist || s.app, s.foreground_app, skip].filter(Boolean).map((t) => el('span', '', t)));
+    li.append(el('time', '', clock(s.start)), el('b', '', s.song), facts);
     return li;
   }));
   $('songs-more').hidden = list.length <= 6;
@@ -368,20 +371,26 @@ $('songs-more').addEventListener('click', () => { allSongs = !allSongs; loadDay(
 
 /* You */
 const hourName = (h) => new Date(2026, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
-/** One small bar for each hour of the day. */
-function clockBars(hours, say) {
-  const box = el('div', 'hours');
+const peakOf = (hours) => (hours?.some(Boolean) ? hours.indexOf(Math.max(...hours)) : -1);
+const hueOf = (name) => [...String(name)].reduce((n, c) => n + c.charCodeAt(0) * 17, 0) % 360;
+/** One bar for each hour of the day. */
+function clockBars(hours, say, tall) {
+  const box = el('div', tall ? 'hours tall' : 'hours');
   const max = Math.max(...hours, 1);
-  const best = hours.indexOf(Math.max(...hours));
+  const best = peakOf(hours);
   box.setAttribute('role', 'img');
-  box.setAttribute('aria-label', `Most around ${hourName(best)}`);
+  box.setAttribute('aria-label', best < 0 ? 'No hours yet' : `Most around ${hourName(best)}`);
   hours.forEach((n, h) => {
     const b = el('div', h === best ? 'best' : '');
     const i = el('i');
     i.style.height = `${n ? Math.max(6, (n / max) * 100) : 0}%`;
     b.append(i);
-    b.addEventListener('pointermove', (e) => tip(e, hourName(h), say(n), ''));
+    b.tabIndex = 0;
+    const show = (e) => tip(e.clientX != null ? e : { clientX: b.getBoundingClientRect().left, clientY: b.getBoundingClientRect().bottom }, hourName(h), say(n), '');
+    b.addEventListener('pointermove', show);
+    b.addEventListener('focus', show);
     b.addEventListener('pointerleave', hideTip);
+    b.addEventListener('blur', hideTip);
     box.append(b);
   });
   const ends = el('div', 'hour-names');
@@ -395,6 +404,48 @@ function rank(list, name, more) {
   const ol = el('ol', 'rank');
   ol.append(...list.map((x) => { const li = el('li'); li.append(el('b', '', name(x)), el('span', 'soft', more(x))); return li; }));
   return ol;
+}
+function ranked(list, name, value, label, extra) {
+  const max = Math.max(...list.map(value), 1);
+  const ol = el('ol', 'ranked');
+  ol.append(...list.map((x, i) => {
+    const li = el('li');
+    const fill = el('i', 'fill');
+    fill.style.width = `${(value(x) / max) * 100}%`;
+    const art = el('span', 'avatar', String(name(x)).trim().slice(0, 1).toUpperCase() || '?');
+    art.style.background = `hsl(${hueOf(name(x))} 42% 38%)`;
+    const who = el('div', 'who');
+    who.append(el('b', '', name(x)));
+    if (extra) who.append(el('small', '', extra(x)));
+    li.append(fill, el('span', 'n', String(i + 1)), art, who, el('span', '', label(x)));
+    return li;
+  }));
+  return ol;
+}
+function kpi(value, label, note) {
+  const c = el('div', 'card stat');
+  c.append(el('b', value.length > 11 ? 'long' : '', value), el('span', '', label));
+  if (note) c.append(el('small', '', note));
+  return c;
+}
+function card(title, sub, span, ...inside) {
+  const c = el('section', `card ${span}`);
+  const h = el('div', 'card-head');
+  const wrap = el('div');
+  wrap.append(el('h2', '', title));
+  if (sub) wrap.append(el('p', 'card-sub', sub));
+  h.append(wrap);
+  c.append(h, ...inside);
+  return c;
+}
+function skeletonYou() {
+  $('you-kpis').replaceChildren(...['Listened', 'Top artist', 'Words a minute', 'Peak hour'].map((label) => kpi('0', label)));
+  const bone = (span, tall) => {
+    const c = el('section', `card ${span} skel`);
+    c.append(el('i'), el('i', tall ? 'wide' : ''), el('i'), el('i'));
+    return c;
+  };
+  $('you').replaceChildren(bone('span-12', true), bone('span-6'), bone('span-6'), bone('span-4'), bone('span-8'));
 }
 let drawnYou = '';
 /** The number against your own marks. */
@@ -445,45 +496,94 @@ function patternRow(p) {
   li.append(words, row);
   return li;
 }
+let youDays = Number(localStorage.getItem('youDays')) === 7 ? 7 : 30;
+let allLists = false;
+function paintRange() {
+  $('you-range').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === youDays)));
+}
 async function loadYou() {
-  const a = await api('/api/about');
-  const same = JSON.stringify(a);
+  paintRange();
+  if (!$('you').childElementCount) skeletonYou();
+  let a;
+  try { a = await api(`/api/about?days=${youDays}`); }
+  catch (e) {
+    $('you-hint').textContent = e.message;
+    $('you-kpis').replaceChildren();
+    $('you').replaceChildren(card('Could not load You', '', 'span-12', el('p', 'error', e.message)));
+    return;
+  }
+  const same = JSON.stringify([a, allLists, youDays]);
   if (same === drawnYou) return;
   drawnYou = same;
-  $('you-hint').textContent = a.days ? `Counted from ${a.days === 1 ? '1 day' : `${a.days} days`}.` : 'This fills in by itself as you use your PC.';
-  const card = (title, ...inside) => { const c = el('section', 'card'); const h = el('div', 'card-head'); h.append(el('h2', '', title)); c.append(h, ...inside); return c; };
-  const sub = (t) => el('h3', '', t);
+  const range = a.range === 7 ? '7 days' : '30 days';
+  $('you-hint').textContent = a.days ? `Last ${range}. Counted from ${a.days === 1 ? '1 day' : `${a.days} days`} with something saved.` : 'This fills in as days get their notes and music plays.';
   const none = (t) => el('p', 'empty', t);
+  const sub = (t) => el('h3', '', t);
   const cards = [];
-  const list = el('ul', 'patterns');
-  list.append(...a.patterns.map(patternRow));
-  cards.push(card('Patterns', ...(a.patterns.length ? [el('p', 'hint', 'Counted from the last four weeks. A guess until you agree.'), list] : [none('Patterns need the same thing on at least three days. They show up here by themselves.')])));
-  const r = a.reviews;
-  const seen = r.right + r.fixed + r.wrong;
-  if (seen) cards.push(card('How often notes are right', el('p', '', `${r.right} of ${seen} were right as written.`), rank([['You fixed', r.fixed], ['Wrong', r.wrong], ['Not checked yet', r.left]], (x) => x[0], (x) => `${x[1]}`), ...marked(a.marks)));
-  const m = a.music;
-  cards.push(card('Music', ...(m.songs.length ? [
-    sub('When you listen'), clockBars(m.hours, (n) => (n ? long(n) : 'nothing')),
-    ...(m.artists.length ? [sub('Artists'), rank(m.artists, (x) => x.name, (x) => long(x.ms))] : []),
-    sub('Songs'), rank(m.songs, (x) => x.name, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)),
+  const add = (build) => { try { const c = build(); if (c) cards.push(c); } catch { cards.push(card('Could not show this', '', 'span-6', none('The rest of the page is still here.'))); } };
+  const m = a.music ?? { songs: [], artists: [], hours: Array(24).fill(0), skips: 0, ms: 0 };
+  const listenPeak = peakOf(m.hours);
+  const talkPeak = peakOf(a.talk?.hours);
+  const typePeak = peakOf(a.typing?.hours);
+  $('you-kpis').replaceChildren(
+    kpi(m.ms ? long(m.ms) : '0 min', 'Listened', m.songs?.length ? `${m.songs.length} songs in the top list` : 'No music yet'),
+    kpi(m.artists?.[0]?.name ?? 'None yet', 'Top artist', m.artists?.[0] ? long(m.artists[0].ms) : 'No artist yet'),
+    kpi(a.talk?.words ? String(a.talk.pace) : '0', 'Words a minute', a.talk?.words ? `${a.talk.words.toLocaleString()} words` : 'No speech yet'),
+    kpi(listenPeak >= 0 ? hourName(listenPeak) : talkPeak >= 0 ? hourName(talkPeak) : typePeak >= 0 ? hourName(typePeak) : 'None yet', 'Peak hour', listenPeak >= 0 ? 'When you listen most' : talkPeak >= 0 ? 'When you talk most' : 'When you type most'),
+  );
+  add(() => {
+    const list = el('ul', 'patterns');
+    list.append(...(a.patterns ?? []).map(patternRow));
+    return card('Patterns', 'Counted from the last four weeks. A guess until you agree', 'span-12', list.childElementCount ? list : none('Patterns need the same thing on at least three days. They show up here by themselves.'));
+  });
+  add(() => card('When you listen', `Daily average over ${range}`, 'span-12', ...((m.songs ?? []).length ? [
+    clockBars(m.hours ?? Array(24).fill(0), (n) => (n ? `${long(n)} a day on average` : 'nothing'), true),
+    el('p', 'chart-foot', m.skips ? (m.skips === 1 ? '1 skip in this range.' : `${m.skips} skips in this range.`) : 'No skips in this range.'),
   ] : [none('No music seen yet.')])));
-  cards.push(card('Games', a.games.length ? gameList(a.games) : none('No games seen yet.'), ...missing(a.maybe)));
-  cards.push(card('How you talk', ...(a.talk.words ? [
-    el('p', '', `About ${a.talk.pace} words a minute.`), sub('When you talk'), clockBars(a.talk.hours, (n) => (n === 1 ? '1 word' : `${n} words`)),
-    ...(a.talk.phrases.length ? [sub('What you say often'), rank(a.talk.phrases, (x) => x.text, (x) => `${x.count} times`)] : []),
+  add(() => card('Top artists', range, 'span-6', m.artists?.length ? ranked(m.artists, (x) => x.name, (x) => x.ms, (x) => long(x.ms), (x) => (x.plays === 1 ? '1 play' : `${x.plays} plays`)) : none('No artists yet.')));
+  add(() => card('Top songs', range, 'span-6', m.songs?.length ? ranked(m.songs, (x) => x.name, (x) => x.plays, (x) => (x.plays === 1 ? 'once' : `${x.plays} times`)) : none('No songs yet.')));
+  add(() => card('Games', range, 'span-4', a.games?.length ? gameList(a.games) : none('No games seen yet.'), ...missing(a.maybe ?? [])));
+  add(() => card('How you talk', a.talk?.words ? `About ${a.talk.pace} words a minute. Daily average over ${range}` : `Daily average over ${range}`, 'span-8', ...(a.talk?.words ? [
+    clockBars(a.talk.hours ?? Array(24).fill(0), (n) => (n ? `${n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)} words a day on average` : 'nothing')),
+    ...(a.talk.phrases?.length ? [sub('What you say often'), ranked(a.talk.phrases, (x) => x.text, (x) => x.count, (x) => `${x.count} times`)] : []),
   ] : [none('No speech counted yet.')])));
-  cards.push(card('When you type', a.typing.hours.some(Boolean) ? clockBars(a.typing.hours, (n) => (n === 1 ? '1 burst' : `${n} bursts`)) : none('No typing seen yet. What you type is never recorded.')));
-  if (a.facts.length) cards.push(card('Good to know', rank(a.facts.slice(0, 20), (x) => x.text, (x) => dayName(x.day))));
-  const by = new Map();
-  for (const x of [...a.ongoing].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
-  if (by.size) cards.splice(2, 0, card('Ongoing', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])));
-  if (!a.notesOn && !a.facts.length && !by.size) {
+  add(() => card('When you type', `Daily average over ${range}. What you type is never recorded`, 'span-6', a.typing?.hours?.some(Boolean) ? clockBars(a.typing.hours, (n) => (n ? `${n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)} bursts a day on average` : 'nothing')) : none('No typing seen yet.')));
+  add(() => {
+    const lists = a.library?.playlists ?? [];
+    if (!lists.length) return card('Playlists', range, 'span-6', none('No playlists synced yet.'));
+    const shown = allLists ? lists : lists.slice(0, 6);
+    const grid = el('div', 'tiles');
+    grid.append(...shown.map((x) => { const t = el('div', 'tile'); t.append(el('b', '', x.name), el('span', '', x.service || 'playlist')); return t; }));
+    const more = lists.length > 6 ? button(allLists ? 'Show less' : `Show all ${lists.length}`, () => { allLists = !allLists; drawnYou = ''; loadYou().catch(offline); }, 'more') : null;
+    return card('Playlists', `${lists.length} saved`, 'span-6', grid, ...(more ? [more] : []));
+  });
+  add(() => a.facts?.length ? card('Good to know', range, 'span-6', rank(a.facts.slice(0, 12), (x) => x.text, (x) => dayName(x.day))) : null);
+  add(() => {
+    const by = new Map();
+    for (const x of [...(a.ongoing ?? [])].sort((p, q) => !p.project - !q.project)) { const k = x.project ?? 'Everything else'; by.set(k, [...(by.get(k) ?? []), x]); }
+    return by.size ? card('Ongoing', range, 'span-6', ...[...by].flatMap(([name, list]) => [sub(name), rank(list.slice(0, 4), (x) => x.text, (x) => dayName(x.day))])) : null;
+  });
+  add(() => {
+    const r = a.reviews;
+    const seen = r ? r.right + r.fixed + r.wrong : 0;
+    return seen ? card('How often notes are right', 'By your own marks', 'span-6', el('p', '', `${r.right} of ${seen} were right as written.`), rank([['You fixed', r.fixed], ['Wrong', r.wrong], ['Not checked yet', r.left]], (x) => x[0], (x) => `${x[1]}`), ...(a.marks ? marked(a.marks) : [])) : null;
+  });
+  add(() => {
+    if (a.notesOn || a.facts?.length || a.ongoing?.length) return null;
     const box = el('div', 'ask');
     box.append(el('span', '', 'What you are working on and lasting facts come from AI notes. Those are off.'), button('Open Settings', () => view('settings')));
-    cards.push(card('AI notes', box));
-  }
+    return card('AI notes', 'Off', 'span-6', box);
+  });
   $('you').replaceChildren(...cards);
 }
+$('you-range').addEventListener('click', (e) => {
+  const days = Number(e.target.dataset?.days);
+  if (days !== 7 && days !== 30) return;
+  youDays = days;
+  localStorage.setItem('youDays', String(days));
+  drawnYou = '';
+  loadYou().catch(offline);
+});
 
 /* Search */
 const SURE = { yours: ['good', 'You said this is right'], heard: ['', 'Heard near your mic'], read: ['', 'A guess from your screen'] };
@@ -696,6 +796,11 @@ function fill(s) {
   form.elements.quietFrom.value = s.quiet.from;
   form.elements.quietTo.value = s.quiet.to;
   for (const k of ['audio', 'keepScreenshots', 'music', 'tools', 'phone']) if (form.elements[k]) form.elements[k].checked = s[k];
+  form.elements.spotifyClientId.value = s.spotifyClientId ?? '';
+  if (status?.spotify?.redirect) $('spotify-redirect').textContent = status.spotify.redirect;
+  $('spotify-state').textContent = status?.spotify?.connected ? `Spotify is connected.${status.spotify.lastSync ? ` Last sync ${new Date(status.spotify.lastSync).toLocaleString()}.` : ''}` : (status?.spotify?.problem || 'Spotify is not connected.');
+  const last = status?.lastImport;
+  $('import-state').textContent = last ? `Last import: ${last.added} added, ${last.matched} matched live plays, ${last.seen} read.` : '';
   for (const k of ['projectRoots', 'blockedSites', 'blockedWindows', 'agentApps']) form.elements[k].value = text(s[k]);
   form.elements.notesOn.checked = s.notes.on;
   form.elements.notesAt.value = s.notes.at;
@@ -735,7 +840,7 @@ $('phone-get').addEventListener('click', async () => {
   } catch (e) { toast(e.message); }
 });
 $('phone-out').addEventListener('click', () => api('/api/phone/out', {}).then(() => { $('phone-code').hidden = true; toast('Every phone is signed out.'); }).catch((e) => toast(e.message)));
-if (onPhone) $('phone-card').remove();
+if (onPhone) { $('phone-card').remove(); $('music-setup').hidden = true; }
 
 const REMOTE = 'openrouter/';
 function modelHint() {
@@ -772,6 +877,7 @@ function collect() {
     notes: { on: form.elements.notesOn.checked, at: form.elements.notesAt.value, model: form.elements.notesModel.value },
     quiet: { on: form.elements.quietOn.checked, from: form.elements.quietFrom.value, to: form.elements.quietTo.value },
     audio: form.elements.audio.checked, tools: form.elements.tools.checked, ...(onPhone ? {} : { phone: form.elements.phone.checked }), music: form.elements.music.checked, keepScreenshots: form.elements.keepScreenshots.checked,
+    spotifyClientId: form.elements.spotifyClientId.value.trim(),
     projectRoots: read('projectRoots'), blockedSites: read('blockedSites'), blockedWindows: read('blockedWindows'), agentApps: read('agentApps'),
     projects: [...$('project-rows').children].map((r) => {
       const [name, words] = r.querySelectorAll('input');
@@ -805,6 +911,27 @@ form.addEventListener('submit', async (e) => {
 });
 $('undo').addEventListener('click', () => fill(status.settings));
 $('add-project').addEventListener('click', () => { projectRow().querySelector('input').focus(); changed(); });
+$('spotify-login').addEventListener('click', async () => {
+  try {
+    if (form.elements.spotifyClientId.value.trim() !== (status.settings.spotifyClientId ?? '')) await api('/api/settings', collect());
+    const r = await api('/api/spotify/login', {});
+    window.open(r.url, 'spotify-login');
+  } catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('spotify-sync').addEventListener('click', async () => {
+  try { const s = await api('/api/spotify/sync', {}); $('spotify-state').textContent = s.connected ? 'Spotify sync finished.' : 'Spotify is not connected.'; }
+  catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('spotify-off').addEventListener('click', async () => {
+  try { await api('/api/spotify/disconnect', {}); $('spotify-state').textContent = 'Spotify is not connected.'; }
+  catch (err) { $('spotify-state').textContent = err.message; }
+});
+$('import-history').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/import', { path: form.elements.importPath.value.trim() });
+    $('import-state').textContent = `${r.added} added, ${r.matched} matched live plays, ${r.kept} already stored, ${r.seen} read.`;
+  } catch (err) { $('import-state').textContent = err.message; }
+});
 
 /* Frame */
 const VIEWS = ['day', 'search', 'you', 'settings'];
@@ -866,6 +993,13 @@ const theme = (t) => { document.documentElement.dataset.theme = t; localStorage.
 theme(localStorage.getItem('theme') ?? 'dark');
 $('theme').addEventListener('click', () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
-refresh();
+const spotifyBack = new URLSearchParams(location.search);
+refresh().then(() => {
+  if (!spotifyBack.has('spotify') || !status) return;
+  view('settings');
+  fill(status.settings);
+  $('spotify-state').textContent = spotifyBack.get('spotify') === 'ok' ? 'Spotify is connected.' : (spotifyBack.get('why') || 'Spotify was not connected.');
+  history.replaceState(null, '', '/');
+});
 setInterval(() => { if (!document.hidden) refresh(); }, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

@@ -4,9 +4,16 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Model } from '../src/ollama.ts';
 
+/**
+ * Questions worded anew since the answers were written down: [now, then]. The old answers still serve to tune the rules in code.
+ * They can't show what the new words do. Only a paid run can, and its answers take the place of these, with an empty list.
+ */
+const REWORDED: [string, string][] = [
+];
 type Said = Record<string, { media: string; answer: unknown }[]>;
 const sha = (s: string) => createHash('sha256').update(s).digest('base64url').slice(0, 16);
 const keyOf = (q: Parameters<Model['ask']>[0]) => sha(`${q.system}\n${q.prompt}`);
+const oldKeyOf = (q: Parameters<Model['ask']>[0]) => keyOf({ ...q, system: REWORDED.reduce((s, [now, then]) => s.replace(now, then), q.system) });
 const mediaOf = (q: Parameters<Model['ask']>[0]) => (q.media?.length ? sha(q.media.join('\n')) : '');
 
 /** The same model, with every answer written down. */
@@ -27,12 +34,13 @@ export function replaying(path: string): Model & { missed: number } {
   const out = {
     name: model, senses: true, missed: 0, release: async () => {},
     ask: async (q: Parameters<Model['ask']>[0]) => {
-      const list = said[keyOf(q)];
+      const key = said[keyOf(q)] ? keyOf(q) : oldKeyOf(q);
+      const list = said[key];
       if (!list) { out.missed++; throw new Error('this question was never asked'); }
       const exact = list.filter((x) => x.media === mediaOf(q));
       const from = exact.length ? exact : list;
-      const n = next.get(keyOf(q)) ?? 0;
-      next.set(keyOf(q), n + 1);
+      const n = next.get(key) ?? 0;
+      next.set(key, n + 1);
       return from[n % from.length].answer;
     },
   };

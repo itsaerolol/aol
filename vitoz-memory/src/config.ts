@@ -20,6 +20,8 @@ export type Config = {
   audio: boolean;
   /** Writes down which song plays and when, as Windows reports it. */
   music: boolean;
+  /** Client ID of the owner's Spotify developer app. The secret is never stored. */
+  spotifyClientId: string;
   audioEngine: string;
   quiet: QuietHours;
   blockedSites: string[];
@@ -92,6 +94,7 @@ export function defaults(): Config {
     keepScreenshots: false,
     audio: true,
     music: true,
+    spotifyClientId: '',
     audioEngine: '',
     quiet: { on: true, from: '04:00', to: '10:00' },
     blockedSites: [...DEFAULT_BLOCKED_SITES],
@@ -203,6 +206,11 @@ export function applySettings(config: Config, input: any): string | null {
   }
   for (const k of ['keepScreenshots', 'audio', 'music', 'tools', 'phone'] as const) {
     if (k in (input ?? {})) next[k] = !!input[k];
+  }
+  if ('spotifyClientId' in (input ?? {})) {
+    const id = String(input.spotifyClientId ?? '').trim();
+    if (id && !/^[a-z0-9]{16,64}$/i.test(id)) return 'That is not a Spotify client ID.';
+    next.spotifyClientId = id;
   }
   Object.assign(config, next);
   return null;

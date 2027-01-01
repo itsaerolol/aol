@@ -1,5 +1,6 @@
 function Get-StartupLink { Join-Path ([Environment]::GetFolderPath('Startup')) 'Vitoz Memory.lnk' }
 function Get-MenuLink { Join-Path ([Environment]::GetFolderPath('Programs')) 'Vitoz Memory.url' }
+function Get-MenuShortcut { Join-Path ([Environment]::GetFolderPath('Programs')) 'Vitoz Memory.lnk' }
 
 # Ends only our own programs, found by the folder they run from.
 function Stop-Vitoz($base) {

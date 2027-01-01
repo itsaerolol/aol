@@ -54,9 +54,14 @@ On made up days the key is written with the day. On Dec 30 a second judge, also 
 - It found all 119 facts that the text shows. The other 8 are only in pictures or sound, which it did not get.
 - It listed 150 mistakes a careless reader would make. The key would have called 28 of them right, mostly plans told as done. Those patterns are stricter now.
 - It found a few true things the key had left out, such as a class attended or a game played. They count as right now, and never as found.
+- On Jan 1 two true notes became facts of their own: less salt next time, and the agents picking colors for color blind people.
 - It took two voices across the room for the owner. The text alone cannot tell them apart.
 
 On real days the person's own marks are the key. They stay in the database on their PC.
+
+## Tried and taken back
+
+- Jan 1, telling `RULES` that sending work to a client counts as projects. One paid run: the note still landed in life, and there was one more made up note. Chance may explain that one, but the line did not help.
 
 ## Done
 

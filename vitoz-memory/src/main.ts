@@ -12,6 +12,7 @@ import { talk } from './mcp.ts';
 import { NowPlaying } from './nowplaying.ts';
 import { Phone } from './phone.ts';
 import { type App, createApp } from './server.ts';
+import { Spotify } from './spotify.ts';
 import { DAY, HOUR, MIN, SEC } from './time.ts';
 import { Writer } from './writer.ts';
 
@@ -61,6 +62,8 @@ async function serve() {
   app.phone = new Phone(config, log);
   app.writer = new Writer(config, app.ledger, away, log);
   const music = new NowPlaying(config, app.ledger, () => app.supervisor.state === 'recording', log);
+  app.spotify = new Spotify(config, app.ledger, log);
+  app.music = music;
   log(`started, page on port ${config.port}`);
 
   let reading = false;
@@ -108,7 +111,7 @@ async function serve() {
       app.rawLeft = first !== null && Date.now() - first > (config.rawDays + 1) * DAY;
     } catch (e) { log(`old data check failed: ${(e as Error).message}`); }
   };
-  app.onSettings = () => { music.tick(); void read(); void app.writer.look(); };
+  app.onSettings = () => { music.tick(); void app.spotify.tick(); void read(); void app.writer.look(); };
 
   applyGames(app.ledger);
   await tick();
@@ -121,6 +124,8 @@ async function serve() {
   setInterval(tick, 10 * SEC);
   music.tick();
   setInterval(() => music.tick(), MIN);
+  setInterval(() => app.spotify.tick().catch((e) => log(`spotify: ${e.message}`)), MIN);
+  void app.spotify.tick();
   setInterval(read, MIN);
   setInterval(sweep, 30 * SEC);
   old();
@@ -196,4 +201,9 @@ else if (command === 'health') await call('/api/health', undefined);
 else if (command === 'pause') await call('/api/pause', { minutes: arg ? Number(arg) : null });
 else if (command === 'phone') await call('/api/settings', { phone: arg !== 'off' });
 else if (command === 'resume') await call('/api/resume', {});
-else { console.log('Use: guard, serve, status, health, pause [minutes], resume, phone [off], mcp'); process.exit(1); }
+else if (command === 'import') {
+  if (!arg) { console.log('Use: import <folder, zip or json>'); process.exit(1); }
+  await call('/api/import', { path: arg });
+}
+else if (command === 'spotify') await call('/api/spotify/sync', {});
+else { console.log('Use: guard, serve, status, health, pause [minutes], resume, phone [off], mcp, import <path>, spotify'); process.exit(1); }

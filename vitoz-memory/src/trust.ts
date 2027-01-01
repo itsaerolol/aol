@@ -63,10 +63,10 @@ export function howOf(item: Item, quote: string, saw?: { by?: string }): How {
   if (lines.length <= SHORT && [item.title ?? '', lines[0]].some((l) => DONE.test(l)) && !NAMED.test(line)) return 'receipt';
   const talk = isChat(item.app ?? '', item.site) || isCall(item.app ?? '', item.site) || lines.some((l) => YOURS.test(l) && /^you/i.test(l));
   if ((talk || NAMED.test(line)) && !NOT_NAMES.test(line)) return 'told';
-  return item.project || WORK.test(item.app ?? '') ? 'own' : 'page';
+  return item.project || OWN_FILES.test(item.app ?? '') ? 'own' : 'page';
 }
 /** Programs that show your own files. */
-const WORK = /^(word|excel|powerpoint|onenote|vs code|cursor|terminal|windows terminal|powershell|command prompt|notepad|obsidian|figma|lightroom|photoshop|premiere pro|blender)$/i;
+export const OWN_FILES = /^(word|excel|powerpoint|onenote|vs code|cursor|terminal|windows terminal|powershell|command prompt|notepad|obsidian|figma|lightroom|photoshop|premiere pro|blender)$/i;
 
 const SMALL = new Set('a an the and or of to in on at for from with by as is was were be been it its this that your you my me i will would planned decided learned ordered started told agents agent asked agreed made got'.split(' '));
 const content = (s: string) => plain(s).split(' ').filter((w) => w.length > 2 && !SMALL.has(w));
