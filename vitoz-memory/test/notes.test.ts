@@ -6,7 +6,7 @@ import { dayParts, type Item, markGames, scrub, show } from '../src/evidence.ts'
 import { ingest } from '../src/ingest.ts';
 import { Ledger } from '../src/ledger.ts';
 import { isAgent } from '../src/classify.ts';
-import { accept, alike, choose, type Draft, invented, MAY_OR_MUST, readPart, vague } from '../src/notes.ts';
+import { accept, agentOrder, alike, choose, type Draft, invented, MAY_OR_MUST, readPart, vague } from '../src/notes.ts';
 import { type Model, abilities, ollama as address, onCard, NotReady, openModel, place, pull, readJson, wake } from '../src/ollama.ts';
 import { DAY, dayKey, dayRange, HOUR, MIN } from '../src/time.ts';
 import { sense } from '../src/senses.ts';
@@ -607,4 +607,14 @@ test('a refused model waits before it is asked again, and a new key does not hav
     assert.equal(asked, code === 'no-key' ? 2 : 1);
     ledger.close();
   }
+});
+
+test('a spoken order to keep off the work is one you gave an agent', () => {
+  assert.equal(agentOrder("Don't edit the checkout code until I say so."), true);
+  assert.equal(agentOrder('Leave the settings folder alone.'), true);
+  assert.equal(agentOrder('You must not push to the main branch.'), true);
+  // Orders about your life can come from a teacher, a parent or a landlord.
+  assert.equal(agentOrder("Don't touch the thermostat."), false);
+  assert.equal(agentOrder('Leave the spare key alone.'), false);
+  assert.equal(agentOrder('You must hand in the file by Friday.'), false);
 });

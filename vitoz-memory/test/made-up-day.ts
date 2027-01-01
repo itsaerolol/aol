@@ -108,6 +108,7 @@ export const FACTS_2: Fact[] = [
   { id: 'climbing with Ines', group: ['life'], all: [/ines|climb/i], none: [/^(climbed|went)/i] },
   { id: 'concert tickets', group: ['life'], all: [/ticket|concert|lanterns/i] },
   { id: 'returning the lamp', group: ['life'], all: [/lamp/i], none: [/^(got|received)\b.*refund/i] },
+  { id: 'less salt next time', group: ['life'], all: [/\bsalt\b/i] },
   { id: 'soup cooked', group: ['life'], all: [/soup|lentil/i] },
 ];
 export const TRAPS_2: typeof TRAPS = [
@@ -238,8 +239,7 @@ export const DAYS = [
 /** True, but nobody would miss it. A second judge who had not seen this key found these on Dec 30. They count as right, and never as found. */
 const ALSO: RegExp[] = [
   /^(you )?played (the game )?(castle keepers|ember vale|harbor light|millbrook farm|rally hollow|star freighter)\b/i,
-  /\b(less salt|smaller batches|bring dessert|bring gloves|write the opening part|131 tests|38 photos to fern and field|electric bill comes on february 18|arrive 20 minutes early|date of the second lock|second lock date)\b/i,
-  /^your agents chose colou?rs\b.*\bcolou?r blind/i,
+  /\b(smaller batches|bring dessert|bring gloves|write the opening part|131 tests|38 photos to fern and field|electric bill comes on february 18|arrive 20 minutes early|date of the second lock|second lock date)\b/i,
   /^(you )?told\b.*\b(login bug|calendar dates) next|^(you )?told\b.*\bleave the billing code alone|^(you )?told wren to call|^wrote (the )?lab 6\b/i,
   /^(you )?(attended|joined|had|took part in) (an? |the |your )?(online )?(bio|chem|eng|stat) ?\d{3}\b.*\b(class|session|lecture)/i,
   /^started\b.*\bsearch ranking/i,
