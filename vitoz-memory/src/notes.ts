@@ -192,6 +192,10 @@ export const MAY_OR_MUST = /\byou(['’]re| are| were)? (not |no longer |never )
 /** "I have to" is about the one who says it, so nobody needs to ask who "you" is. */
 const ABOUT_ME = /\b(i|me|my|i m|i ve|i ll)\b/;
 const YOUR_LINE = /^you( commented| wrote| replied)?:/i;
+/** Words read with plain(). An order to keep off the work, the way a person talks to an AI agent. */
+const KEEP_OFF = /\b(not|never|don t|can t|cannot|mustn t|shouldn t|no longer)\b.{0,40}\b(touch|edit|change|delete|rewrite|push|merge|deploy|commit)\b|\bleave\b.{0,60}\balone\b/;
+const THE_WORK = /\b(files?|folders?|pages?|code|branch(es)?|repo(sitory)?|database|server|tests?|config)\b/;
+export const agentOrder = (words: string) => KEEP_OFF.test(plain(words)) && THE_WORK.test(plain(words));
 const PLAYED = /^(you )?played\b/i;
 /** A state is not a result. */
 const NO_RESULT = /^(your agents )?(is|are|was|were|has|have|had|needs?|needed|blocked|waiting|waited|handed|passed|sent|received|confirmed|asked|started|marked|learned|analy[sz]ed|reviewed|checked|looked|read|tried|worked|observed|mentioned|reported|showed|stated|nothing|there)\b/i;
@@ -334,6 +338,8 @@ async function borrowed(model: Model, d: Draft, item: Item, media?: Media): Prom
   const q = plain(quote);
   const file = async (get: 'picture' | 'sound', id?: number | null) => { const f = model.senses && media && id ? await media[get](id) : null; return f ? { media: [f.toString('base64')] } : {}; };
   // A permission or an order can be yours to somebody else, however the note words it.
+  // The model can take your own order to an agent for one that was given to you.
+  if (item.source === 'mic' && (HEARD_IT.test(d.text) || MAY_OR_MUST.test(d.text)) && agentOrder(item.text.split('\n').find((l) => plain(l).includes(q)) ?? quote)) return `this is an order to an AI agent, ${NOT_FOR_YOU}`;
   if (item.source === 'mic' && (HEARD_IT.test(d.text) || /^(you )?told to\b/i.test(d.text) || MAY_OR_MUST.test(d.text)) && !(ABOUT_ME.test(q) && !/\byou(r|rs)?\b/.test(q)) && /\byou\b/.test(`${plain(item.text.split('\n').find((l) => plain(l).includes(q)) ?? q)} ${plain(d.text)}`)) {
     const a = await model.ask({ system: TOLD, schema: toldShape, maxTokens: 120, ...await file('sound', clip), prompt: `Record:\n${show(item, 1)}\n\nWords: "${quote}"` });
     return a?.speaker === 'person' ? 'you said this to someone else, so "you" in it is them' : null;
