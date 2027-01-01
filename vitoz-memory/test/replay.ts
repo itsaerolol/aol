@@ -9,7 +9,6 @@ import type { Model } from '../src/ollama.ts';
  * They can't show what the new words do. Only a paid run can, and its answers take the place of these, with an empty list.
  */
 const REWORDED: [string, string][] = [
-  ['and any work for a client, also when you send it to them or bill them for it', 'and any work for a client'],
 ];
 type Said = Record<string, { media: string; answer: unknown }[]>;
 const sha = (s: string) => createHash('sha256').update(s).digest('base64url').slice(0, 16);

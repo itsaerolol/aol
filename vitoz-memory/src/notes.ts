@@ -55,7 +55,7 @@ Speech near your mic can be someone else in the room. Speech by someone else on 
 A plan is not done. Write "Planned to" for plans and "Started" for work with no sign it was finished.
 
 Groups:
-- projects: things you build, design, write or run, including apps, code, creative work, and any work for a client, also when you send it to them or bill them for it
+- projects: things you build, design, write or run, including apps, code, creative work, and any work for a client
 - school: classes, homework, group work for a class, exams, grades, professors, campus. Anything for a class is school, even when you write or build it
 - life: everything else about you, like errands, plans with people, buying, food, exercise, travel, hobbies
 

@@ -59,6 +59,10 @@ On made up days the key is written with the day. On Dec 30 a second judge, also 
 
 On real days the person's own marks are the key. They stay in the database on their PC.
 
+## Tried and taken back
+
+- Jan 1, telling `RULES` that sending work to a client counts as projects. One paid run: the note still landed in life, and there was one more made up note. Chance may explain that one, but the line did not help.
+
 ## Done
 
 Two rounds in a row say `PASS`. That means for each test: nothing made up, 9 of 10 picked notes right, 8 of 10 facts found, 8 of 10 parts right.
