@@ -10,6 +10,7 @@ Check 'starts at sign in' (Test-Path (Get-StartupLink))
 $task = Get-ScheduledTask -TaskName $KeepAlive -ErrorAction SilentlyContinue
 Check 'looks every 5 minutes' ($task -and $task.Triggers[0].Repetition.Interval -eq 'PT5M')
 Check 'in the Start menu' ((Get-Content (Get-MenuLink) -Raw) -match 'http://vitoz\.localhost:3737/\?k=')
+Check 'Start menu shortcut' ((Test-Path (Get-MenuShortcut)) -and ((New-Object -ComObject WScript.Shell).CreateShortcut((Get-MenuShortcut)).Arguments -match 'http://vitoz\.localhost:3737/\?k='))
 
 $file = "$base\config.json"
 $config = Get-Content $file -Raw | ConvertFrom-Json
@@ -60,5 +61,5 @@ Check 'update keeps the pause' ((Get-Content "$base\state.json" -Raw | ConvertFr
 Check 'update keeps the key' ((Get-Content $file -Raw | ConvertFrom-Json).key -eq $config.key)
 
 & "$base\app\windows\uninstall.ps1"
-Check 'app removed' (-not (Get-ScheduledTask -TaskName $KeepAlive -ErrorAction SilentlyContinue) -and -not (Test-Path "$base\app") -and -not (Test-Path (Get-StartupLink)))
+Check 'app removed' (-not (Get-ScheduledTask -TaskName $KeepAlive -ErrorAction SilentlyContinue) -and -not (Test-Path "$base\app") -and -not (Test-Path (Get-StartupLink)) -and -not (Test-Path (Get-MenuLink)) -and -not (Test-Path (Get-MenuShortcut)))
 Check 'data kept' (Test-Path "$base\vitoz.sqlite")

@@ -8,10 +8,11 @@ A private record of your day on your own PC. This folder holds steps 1 to 6 of t
 4. **You have the last word.** Say a note is right, fix its words, turn it down, or forget it for good.
 5. **Ask it things.** Search your days in plain words, on the page or from Claude.
 6. **Patterns.** What you tend to do and when, counted by code. Each one stays a guess until you agree.
+7. **Clean music from Spotify and YouTube Music.** Windows reports what is playing. Spotify can add playlists, liked songs and top lists. Old history comes from the exports you download.
 
 Games, music, talk and typing are counted by code too, with AI notes on or off.
 
-Nothing leaves the PC unless you turn on search for Claude, pick an OpenRouter model, or open the page on your phone. The AI runs in [Ollama](https://ollama.com) on the same PC.
+Nothing leaves the PC unless you turn on search for Claude, pick an OpenRouter model, open the page on your phone, or connect Spotify so this PC can read your own library. The AI runs in [Ollama](https://ollama.com) on the same PC.
 
 ## Set up on Windows
 
@@ -132,6 +133,8 @@ The You tab shows what you tend to do: when you work on a project, which day you
 | Window titles in the day view | `VitozMemory\vitoz.sqlite` | 7 days |
 | Time by app, site and project | Same file | Until you delete it |
 | Notes, each with a short quote as proof | Same file | Until you delete it |
+| Songs, skips, playlists and imported history | Same file | Until you delete it |
+| Spotify tokens | Windows Credential Manager | Until you disconnect |
 
 ## What it does for you
 
@@ -142,6 +145,35 @@ The You tab shows what you tend to do: when you work on a project, which day you
 - **Cleans up for sure.** Once an hour it looks for pictures, sound and video past their 7 days, and deletes what the recorder missed.
 - **Explains gaps.** Paused, quiet hours, locked, asleep, off, restarting, or a blocked window.
 - **Catches up.** It reads one hour at a time and picks up where it stopped.
+
+## Music
+
+Windows is the live source for both Spotify and YouTube Music. It records start, pause, resume, the end of a track, and a skip when the song changes before it finishes, with the place it stopped. The window in front is saved with the play. Screen titles still fill a day that has no Windows or import rows.
+
+Spotify, once connected, adds playlists and their songs, liked songs, top tracks and artists, and recently played. Artist genres are stored when Spotify still returns them. YouTube Music has no official library API. The unofficial route needs browser cookies and breaks often, so it is left out. History still comes from Google Takeout.
+
+### Spotify developer app
+
+1. Open [Spotify for Developers](https://developer.spotify.com/dashboard) and create an app.
+2. Redirect URI: `http://127.0.0.1:3737/spotify/callback`. Use `127.0.0.1`, not `localhost`. If you change the port, use that port.
+3. Tick Web API. Save.
+4. Copy the Client ID into Settings. There is no client secret in Vitoz.
+5. Press Connect Spotify and approve:
+   `user-read-recently-played`, `user-top-read`, `user-library-read`, `playlist-read-private`, `playlist-read-collaborative`.
+6. A new Development Mode app needs Spotify Premium, and only a few people can use it.
+
+Spotify has removed some endpoints for new apps. Playlist items are read from `/playlists/{id}/items`, with the older `/tracks` path as a fallback. If a call is refused, that part is skipped and the rest still syncs.
+
+### History exports
+
+Spotify: [Download your data](https://www.spotify.com/account/privacy/), ask for **Extended streaming history**, wait for the email, then import the folder or zip. Podcasts are left out. The same file can be imported twice.
+
+Google: [Takeout](https://takeout.google.com), deselect all, tick **YouTube and YouTube Music**, set history to JSON, then import `watch-history.json` or the zip. Only YouTube Music rows are kept.
+
+```
+node src/main.ts import "C:\path\to\export"
+node src/main.ts spotify
+```
 
 ## Known limits
 
@@ -159,7 +191,7 @@ The You tab shows what you tend to do: when you work on a project, which day you
 npm test            all checks, with a stand in recorder and a stand in AI
 npm run try-notes   scores a real model on three made up days with an answer key. Add --download to get the model
 npm run try-media   scores it on made up pictures, sound, video and files
-node src/main.ts    status, health, pause [minutes], resume, phone [off], guard, serve, mcp
+node src/main.ts    status, health, pause [minutes], resume, phone [off], guard, serve, mcp, import <path>, spotify
 ```
 
 No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
@@ -181,4 +213,7 @@ No packages to install. Set `VITOZ_HOME` to run a second copy somewhere else.
 - `src/writer.ts` decides when notes are written, and picks up where it stopped
 - `src/ollama.ts` the only place that talks to the AI
 - `src/day.ts` builds the day the page shows
+- `src/session.ts` turns Windows media snapshots into plays and skips
+- `src/spotify.ts` reads your Spotify library with PKCE, no client secret
+- `src/import.ts` reads Spotify and YouTube Music history exports
 - `src/server.ts` the page, open to this PC only and only with its key

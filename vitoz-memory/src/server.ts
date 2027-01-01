@@ -1,10 +1,13 @@
 import { maybeGames, played, sayGame } from './games.ts';
-import { about } from './habits.ts';
+import { about, hourAverage } from './habits.ts';
+import { importHistory } from './import.ts';
 import type { Phone } from './phone.ts';
 import { SUGGESTED } from './openrouter.ts';
+import type { NowPlaying } from './nowplaying.ts';
+import type { Spotify } from './spotify.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFileSync, statfsSync } from 'node:fs';
-import { timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { Media, typeOf } from './media.ts';
 import { applySettings, type Config, DEFAULT_MODEL, saveConfig, SMALL_MODEL } from './config.ts';
@@ -33,8 +36,53 @@ const HEADERS = {
 };
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const OPEN_MS = 2 * 60 * 1000;
 
-export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; phone: Phone; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean; rawLeft?: boolean };
+function mintOpen(ledger: Ledger) {
+  const ticket = randomBytes(16).toString('base64url');
+  ledger.set('vitozOpen', JSON.stringify({ ticket, exp: Date.now() + OPEN_MS }));
+  return ticket;
+}
+
+function takeOpen(ledger: Ledger, ticket: string) {
+  try {
+    const saved = JSON.parse(ledger.get('vitozOpen') || 'null') as { ticket?: string; exp?: number } | null;
+    if (!saved?.ticket || saved.ticket.length !== ticket.length || !same(saved.ticket, ticket) || (saved.exp ?? 0) < Date.now()) return false;
+    ledger.set('vitozOpen', '');
+    return true;
+  } catch { return false; }
+}
+
+export type App = { config: Config; ledger: Ledger; supervisor: Supervisor; writer: Writer; phone: Phone; now: () => number; onSettings?: () => void; ingestError?: string | null; screenshotsLeft?: boolean; rawLeft?: boolean; spotify: Spotify; music?: NowPlaying };
+
+const emptyAbout = () => about([], []);
+const piece = <T>(read: () => T, fallback: T): T => { try { return read(); } catch { return fallback; } };
+
+/** The You page. One bad part is left empty so the rest can still show. */
+export function aboutPayload(app: Pick<App, 'ledger' | 'spotify' | 'now' | 'config'>, days = 30) {
+  const now = app.now();
+  const span = days === 7 ? 7 : 30;
+  const from = now - span * DAY;
+  const core = piece(() => about(app.ledger.habits(dayKey(now - (span - 1) * DAY), dayKey(now)), app.ledger.plays(from, now), piece(() => played(app.ledger, from, now), [])), emptyAbout());
+  return {
+    ...core,
+    music: { ...core.music, hours: hourAverage(core.music.hours, span) },
+    talk: { ...core.talk, hours: hourAverage(core.talk.hours, span) },
+    typing: { ...core.typing, hours: hourAverage(core.typing.hours, span) },
+    range: span,
+    library: piece(() => app.ledger.library(), { playlists: [], liked: 0, tops: [] }),
+    lastImport: piece(() => app.ledger.lastImport(), null),
+    spotify: piece(() => app.spotify.status(), { clientId: false, connected: false, problem: null, lastSync: null, redirect: '', missing: [] }),
+    ongoing: piece(() => app.ledger.recent('ongoing', dayKey(now - (span - 1) * DAY)), []),
+    // What stays true about you does not end with the range.
+    facts: piece(() => app.ledger.recent('about', '0000-00-00'), []),
+    maybe: piece(() => maybeGames(app.ledger, from, now), []),
+    notesOn: piece(() => app.config.notes.on, false),
+    reviews: piece(() => app.ledger.reviews(), { right: 0, fixed: 0, wrong: 0, left: 0 }),
+    marks: piece(() => app.ledger.marks(), null),
+    patterns: piece(() => shown(app.ledger, now), []),
+  };
+}
 
 function status(app: App) {
   const { supervisor: s, config, ledger } = app;
@@ -55,7 +103,9 @@ function status(app: App) {
       quiet: config.quiet, blockedSites: config.blockedSites, blockedWindows: config.blockedWindows,
       projectRoots: config.projectRoots, projects: config.projects, agentApps: config.agentApps, keepScreenshots: config.keepScreenshots,
       audio: config.audio, music: config.music, tools: config.tools, phone: config.phone, command: `node "${join(import.meta.dirname, 'main.ts')}" mcp`, notes: config.notes, rawDir: config.rawDir, rawDays: config.rawDays,
+      spotifyClientId: config.spotifyClientId,
     },
+    spotify: app.spotify.status(), lastImport: ledger.lastImport(),
   };
 }
 
@@ -86,10 +136,38 @@ export function createApp(app: App): Server {
       if (!hosts.includes(host) && !remote) return send(403, { error: 'Wrong address.' });
       const url = new URL(req.url ?? '/', `http://${host}`);
       if (url.pathname === '/ping') return send(200, { app: 'vitoz-memory' });
+      if (req.method === 'GET' && !remote && url.pathname === '/spotify/callback') {
+        const back = new URL(`http://vitoz.localhost:${port}/`);
+        const ours = app.spotify.expects(url.searchParams.get('state'));
+        try {
+          await app.spotify.finish(url.searchParams);
+          back.searchParams.set('spotify', 'ok');
+        } catch (e) {
+          back.searchParams.set('spotify', 'err');
+          back.searchParams.set('why', (e as Error).message.slice(0, 180));
+        }
+        // A one-time ticket opens the UI. The access key stays off this URL and out of Spotify.
+        // Only a login started from the page gets one. Anyone can open this address, and a ticket is as good as the key.
+        if (ours) back.searchParams.set('open', mintOpen(app.ledger));
+        res.writeHead(303, { ...HEADERS, location: back.toString() });
+        return res.end();
+      }
 
+      const cookieHeader = `vitoz=${app.config.key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`;
+      const next = () => {
+        const keep = new URLSearchParams();
+        for (const name of ['spotify', 'why']) if (url.searchParams.get(name)) keep.set(name, url.searchParams.get(name)!);
+        const q = keep.toString();
+        return q ? `/?${q}` : '/';
+      };
       const given = url.searchParams.get('k');
       if (req.method === 'GET' && url.pathname === '/' && !remote && given && same(given, app.config.key)) {
-        res.writeHead(303, { ...HEADERS, location: '/', 'set-cookie': `vitoz=${app.config.key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
+        res.writeHead(303, { ...HEADERS, location: next(), 'set-cookie': cookieHeader });
+        return res.end();
+      }
+      const ticket = url.searchParams.get('open');
+      if (req.method === 'GET' && url.pathname === '/' && !remote && ticket && takeOpen(app.ledger, ticket)) {
+        res.writeHead(303, { ...HEADERS, location: next(), 'set-cookie': cookieHeader });
         return res.end();
       }
       const cookie = /(?:^|;\s*)vitoz=([^;]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '';
@@ -109,7 +187,7 @@ export function createApp(app: App): Server {
           return send(200, {});
         }
       } else if (!same(cookie, app.config.key) && !same(bearer, app.config.key)) {
-        return send(401, 'Open Vitoz Memory from your Start menu.', 'text/plain; charset=utf-8');
+        return send(401, `Open Vitoz Memory from the Start menu. That shortcut includes the key this page needs. A plain address such as http://vitoz.localhost:${port}/ or http://127.0.0.1:${port}/ is not enough.`, 'text/plain; charset=utf-8');
       }
 
       if (req.method === 'GET') {
@@ -122,7 +200,9 @@ export function createApp(app: App): Server {
           const day = url.searchParams.get('d') ?? dayKey(app.now());
           try { dayRange(day); } catch { return send(400, { error: 'That is not a day.' }); }
           const seen = Number(app.ledger.get('ingested')) || app.now();
-          return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day), songs: app.ledger.plays(...dayRange(day)) });
+          const [from, to] = dayRange(day);
+          const songs = app.ledger.plays(from, to).map((s) => ({ ...s, during: s.during || app.ledger.during(s.start) }));
+          return send(200, { ...buildDay(app.ledger, day, Math.min(app.now(), seen)), notes: app.writer.view(day), songs });
         }
         if (url.pathname === '/api/search') return send(200, search(app.ledger, url.searchParams.get('q') ?? '', app.now(), { limit: 40 }));
         // Only what proves a note, by the note's own number. The rest of the recordings can't be asked for.
@@ -134,12 +214,8 @@ export function createApp(app: App): Server {
         }
         if (url.pathname === '/api/models') return send(200, { models: await app.writer.deps.models(), suggested: [DEFAULT_MODEL, SMALL_MODEL, ...SUGGESTED] });
         if (url.pathname === '/api/about') {
-          const now = app.now();
-          return send(200, {
-            ...about(app.ledger.habits(dayKey(now - 29 * DAY), dayKey(now)), app.ledger.plays(now - 30 * DAY, now), played(app.ledger, now - 30 * DAY, now)),
-            maybe: maybeGames(app.ledger, now - 30 * DAY, now), notesOn: app.config.notes.on,
-            ongoing: app.ledger.recent('ongoing', dayKey(now - 13 * DAY)), facts: app.ledger.recent('about', '0000-00-00'), reviews: app.ledger.reviews(), marks: app.ledger.marks(), patterns: shown(app.ledger, now),
-          });
+          const days = Number(url.searchParams.get('days') || 30);
+          return send(200, aboutPayload(app, days === 7 ? 7 : 30));
         }
         return send(404, { error: 'Not found.' });
       }
@@ -191,6 +267,8 @@ export function createApp(app: App): Server {
         if (yes === undefined || typeof input.name !== 'string' || !input.name.trim() || input.name.length > 200) return send(400, { error: 'That is not something a game can do.' });
         return send(200, { was: sayGame(app.ledger, input.name, yes) });
       }
+      // Your accounts and the files on this PC are not for a phone to reach.
+      if (remote && (url.pathname.startsWith('/api/spotify/') || url.pathname === '/api/import')) return send(403, { error: 'Do this on your PC.' });
       // Only this PC lets phones in or out.
       if (url.pathname.startsWith('/api/phone/')) {
         if (remote) return send(403, { error: 'Do this on your PC.' });
@@ -207,6 +285,24 @@ export function createApp(app: App): Server {
       if (url.pathname === '/api/notes/model') {
         void app.writer.getModel();
         return send(200, {});
+      }
+      if (url.pathname === '/api/spotify/login') {
+        try { return send(200, { url: app.spotify.begin() }); }
+        catch (e) { return send(400, { error: (e as Error).message }); }
+      }
+      if (url.pathname === '/api/spotify/sync') {
+        try { await app.spotify.sync(true); return send(200, app.spotify.status()); }
+        catch (e) { return send(400, { error: (e as Error).message }); }
+      }
+      if (url.pathname === '/api/spotify/disconnect') {
+        app.spotify.disconnect();
+        return send(200, app.spotify.status());
+      }
+      if (url.pathname === '/api/import') {
+        const path = String(input.path ?? '').trim();
+        if (!path) return send(400, { error: 'Give the folder, zip or JSON file from the export.' });
+        try { return send(200, importHistory(app.ledger, path, app.now())); }
+        catch (e) { return send(400, { error: (e as Error).message }); }
       }
       if (url.pathname === '/api/settings') {
         const watched = () => JSON.stringify([app.config.blockedSites, app.config.blockedWindows, app.config.audio]);

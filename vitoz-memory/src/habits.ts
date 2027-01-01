@@ -63,14 +63,43 @@ export type DayHabits = { day: string; whole?: boolean; words: number; ms: numbe
 export const keep = (day: string, h: Habits): DayHabits => ({ day,
   words: h.talk.words, ms: h.talk.ms, talk: h.talk.hours, phrases: h.talk.phrases, typing: h.typing.hours, songs: h.plays });
 
-export type About = { days: number; music: { artists: { name: string; plays: number; ms: number }[]; songs: { name: string; plays: number }[]; hours: number[]; ms: number };
+export type About = { days: number; music: { artists: { name: string; plays: number; ms: number }[]; songs: { name: string; plays: number }[]; hours: number[]; ms: number; skips: number };
   games: { name: string; ms: number; days: number; last: number }[]; talk: { pace: number; words: number; hours: number[]; phrases: { text: string; count: number }[] }; typing: { hours: number[] } };
-export type Heard = { start: number; end: number; song: string; artist: string };
-/** Windows' own list is better. Titles from the screen only fill the days it does not cover. */
-export function allPlays(days: DayHabits[], heard: Heard[]): Heard[] {
-  const covered = new Set(heard.map((p) => dayKey(p.start)));
-  return [...heard, ...days.filter((d) => !covered.has(d.day)).flatMap((d) => d.songs.map((s) => { const m = /^(.+?) [-–] (.+)$/.exec(s.song); return { start: s.start, end: s.end, artist: m?.[1] ?? '', song: m?.[2] ?? s.song }; }))];
+export type Heard = { start: number; end: number; song: string; artist: string; ms_played?: number | null; skipped?: number | null };
+export type Listen = { start: number; end: number; song: string; artist: string; ms: number; skipped: boolean };
+/** Clean plays win. Titles from the screen only fill the days those plays do not cover. */
+export function allPlays(days: DayHabits[], heard: Heard[]): Listen[] {
+  const clean = heard.map((p) => ({ start: Number(p.start), end: Number(p.end), song: String(p.song ?? ''), artist: String(p.artist ?? ''), ms: Number(p.ms_played) || Math.max(0, Number(p.end) - Number(p.start)), skipped: !!p.skipped }))
+    .filter((p) => p.song && Number.isFinite(p.start) && Number.isFinite(p.end));
+  const covered = new Set(clean.map((p) => dayKey(p.start)));
+  return [...clean, ...days.filter((d) => !covered.has(d.day)).flatMap((d) => (d.songs ?? []).map((s) => { const m = /^(.+?) [-–] (.+)$/.exec(s.song); return { start: s.start, end: s.end, artist: m?.[1] ?? '', song: m?.[2] ?? s.song, ms: Math.max(0, s.end - s.start), skipped: false }; }))];
 }
+
+/** Puts a stretch into the clock hours it actually covers. A play from 1:30 to 2:30 is half in each hour. */
+export function spreadHours(hours: number[], start: number, end: number, amount: number) {
+  if (!(amount > 0) || !Number.isFinite(start)) return;
+  if (!(end > start)) {
+    const hour = new Date(start).getHours();
+    if (hour >= 0 && hour < 24) hours[hour] += amount;
+    return;
+  }
+  const total = end - start;
+  let t = start;
+  while (t < end) {
+    const d = new Date(t);
+    const next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime();
+    const slice = Math.min(end, next) - t;
+    hours[d.getHours()] += amount * (slice / total);
+    t += slice;
+  }
+}
+
+/** Turns hour totals into a daily average. Empty days in the range still count. */
+export function hourAverage(hours: number[], days: number): number[] {
+  const n = Math.max(1, days);
+  return hours.map((v) => v / n);
+}
+
 /** Adds up the last weeks. */
 export function about(days: DayHabits[], heard: Heard[], stretches: Played[] = []): About {
   const covered = new Set(heard.map((p) => dayKey(p.start)));
@@ -82,23 +111,25 @@ export function about(days: DayHabits[], heard: Heard[], stretches: Played[] = [
   const phrases = new Map<string, { text: string; count: number }>();
   const none = () => Array(24).fill(0) as number[];
   const hours = none();
+  let skips = 0;
   for (const p of plays) {
-    const ms = p.end - p.start;
-    hours[new Date(p.start).getHours()] += ms;
+    const ms = p.ms;
+    spreadHours(hours, p.start, p.start + ms, ms);
+    if (p.skipped) skips++;
     if (p.artist) add(artists, p.artist.toLowerCase(), { name: p.artist, plays: 0, ms: 0 }, (x) => { x.plays++; x.ms += ms; });
     const name = [p.song, p.artist && `by ${p.artist}`].filter(Boolean).join(' ');
     add(songs, name.toLowerCase(), { name, plays: 0 }, (x) => { x.plays++; });
   }
   for (const d of days) {
-    for (const p of d.phrases) add(phrases, p.text, { text: p.text, count: 0 }, (x) => { x.count += p.count; });
+    for (const p of d.phrases ?? []) add(phrases, p.text, { text: p.text, count: 0 }, (x) => { x.count += p.count; });
   }
   for (const g of stretches) add(games, g.name, { name: g.name, ms: 0, days: new Set(), last: 0 }, (x) => { x.ms += g.end - g.start; x.days.add(g.day); x.last = Math.max(x.last, g.end); });
-  const sum = (lists: number[][]) => lists.reduce((a, l) => a.map((n, i) => n + (l[i] ?? 0)), none());
-  const words = days.reduce((n, d) => n + d.words, 0);
-  const ms = days.reduce((n, d) => n + d.ms, 0);
+  const sum = (lists: (number[] | undefined)[]) => lists.reduce<number[]>((a, l) => a.map((n, i) => n + (l?.[i] ?? 0)), none());
+  const words = days.reduce((n, d) => n + (d.words ?? 0), 0);
+  const ms = days.reduce((n, d) => n + (d.ms ?? 0), 0);
   return {
     days: new Set([...days.map((d) => d.day), ...covered, ...stretches.map((g) => g.day)]).size,
-    music: { artists: [...artists.values()].sort((a, b) => b.ms - a.ms).slice(0, 8), songs: [...songs.values()].sort((a, b) => b.plays - a.plays).slice(0, 8), hours, ms: plays.reduce((n, p) => n + p.end - p.start, 0) },
+    music: { artists: [...artists.values()].sort((a, b) => b.ms - a.ms).slice(0, 8), songs: [...songs.values()].sort((a, b) => b.plays - a.plays).slice(0, 8), hours, ms: plays.reduce((n, p) => n + p.ms, 0), skips },
     games: [...games.values()].filter((g) => g.ms >= MIN).sort((a, b) => b.ms - a.ms).slice(0, 8).map((g) => ({ ...g, days: g.days.size })),
     talk: { pace: ms ? Math.round(words / (ms / MIN)) : 0, words, hours: sum(days.map((d) => d.talk)), phrases: [...phrases.values()].sort((a, b) => b.count - a.count).slice(0, 8) },
     typing: { hours: sum(days.map((d) => d.typing)) },
@@ -149,7 +180,7 @@ function read(raw: DatabaseSync, config: Config, from: number, to: number): Habi
   const words = mine.reduce((n, s) => n + s.text.split(' ').length, 0);
   const ms = mine.reduce((n, s) => n + s.end - s.start, 0);
   const hours = Array(24).fill(0) as number[];
-  for (const s of mine) hours[new Date(s.start).getHours()] += s.text.split(' ').length;
+  for (const s of mine) spreadHours(hours, s.start, s.end, s.text.split(' ').length);
   return {
     plays, titles, apps: [...apps.values()].filter((a) => a.ms >= MIN).sort((a, b) => b.ms - a.ms),
     talk: { words, ms, pace: ms ? Math.round(words / (ms / MIN)) : 0, hours, phrases: phrasesOf(mine.map((s) => s.text)) },

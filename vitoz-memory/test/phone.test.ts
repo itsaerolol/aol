@@ -101,6 +101,9 @@ test('the page lets a signed in phone look, and keeps the keys apart', async () 
   assert.match((await call(`/?k=${c.key}`, desk)).text, /id="door"/);
   assert.equal((await call('/api/about', desk, { cookie: `vitoz=${c.key}` })).code, 401);
   assert.equal((await call('/api/about', desk, { bearer: c.key })).code, 401);
+  // Nor is the way back from Spotify, which hands out a ticket for the PC's own page.
+  l.set('vitozOpen', JSON.stringify({ ticket: 't'.repeat(22), exp: Date.now() + 60_000 }));
+  for (const path of ['/spotify/callback?code=a&state=b', `/?open=${'t'.repeat(22)}`]) { const r = await call(path, desk); assert.ok(r.code !== 303 && !r.cookie, path); }
   const { code } = p.newCode()!;
   assert.equal((await call('/api/phone/in', desk, { body: { code } })).code, 403, 'no origin');
   assert.equal((await call('/api/phone/in', desk, { body: { code }, origin: 'http://evil.example' })).code, 403);
@@ -108,6 +111,8 @@ test('the page lets a signed in phone look, and keeps the keys apart', async () 
   const got = await call('/api/phone/in', desk, { body: { code }, origin: from });
   assert.equal(got.code, 200);
   assert.match(got.cookie, /^vitoz_phone=[\w-]{32}; HttpOnly; SameSite=Lax/);
+  const mine = got.cookie.split(';')[0];
+  for (const path of ['/api/spotify/login', '/api/spotify/disconnect', '/api/import']) assert.equal((await call(path, desk, { cookie: mine, origin: from, body: { path: '/etc' } })).code, 403, path);
   const cookie = got.cookie.split(';')[0];
   assert.equal((await call('/api/about', desk, { cookie })).code, 200);
   assert.match((await call('/', desk, { cookie })).text, /view-day/);

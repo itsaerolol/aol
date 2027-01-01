@@ -62,6 +62,12 @@ $start.WorkingDirectory = $app
 $start.Description = 'Starts Vitoz Memory when you sign in'
 $start.Save()
 Set-Content -Path (Get-MenuLink) -Value "[InternetShortcut]`r`nURL=$($info.open)" -Encoding ASCII
+$menu = $shell.CreateShortcut((Get-MenuShortcut))
+$menu.TargetPath = "$env:SystemRoot\explorer.exe"
+$menu.Arguments = "`"$($info.open)`""
+$menu.WorkingDirectory = $app
+$menu.Description = 'Opens Vitoz Memory'
+$menu.Save()
 Step 'It will start when you sign in'
 
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Step 'The recorder will also download ffmpeg on its first start' }

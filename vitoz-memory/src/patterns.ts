@@ -77,7 +77,7 @@ export function patterns(ledger: Ledger, now: number): Pattern[] {
   const usual = total(all).map((x) => x / sum(total(all)));
 
   const habits = ledger.habits(dayKey(from), dayKey(to));
-  const plays = allPlays(habits, ledger.plays(from, to)).filter((p) => p.start >= from && p.start < to);
+  const plays = allPlays(habits, ledger.plays(from, to)).filter((p) => !p.skipped && p.start >= from && p.start < to);
   const music: Use = new Map();
   const artists = new Map<string, Use>();
   for (const p of plays) {

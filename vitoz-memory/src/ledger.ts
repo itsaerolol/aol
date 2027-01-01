@@ -25,8 +25,37 @@ export type Note = { id: number; day: string; group: Group; kind: Kind; text: st
   trust: Trust | null };
 export type NoteDay = { day: string; whole: boolean; upto: number; model: string; made: number; missed: number };
 export type Song = { song: string; artist: string; app: string };
-export type Played = Song & { start: number; end: number };
+export type Played = Song & {
+  id?: number; start: number; end: number; source?: string | null; service?: string | null; album?: string | null;
+  track_id?: string | null; skipped?: number | null; skip_ms?: number | null; skip_pct?: number | null;
+  duration_ms?: number | null; ms_played?: number | null; foreground_app?: string | null; foreground_title?: string | null;
+  during?: string | null; reason_start?: string | null; reason_end?: string | null; shuffle?: number | null;
+};
 export type Talk = { start: number; end: number; source: 'mic' | 'pc' };
+export type PlayOpen = {
+  start: number; song: string; artist: string; app: string; service: string; album: string | null;
+  durationMs: number | null; foregroundApp: string | null; foregroundTitle: string | null; during: string | null;
+};
+export type PlayTouch = {
+  end: number; msPlayed: number; durationMs: number | null; positionMs: number;
+  foregroundApp: string | null; foregroundTitle: string | null; during: string | null;
+};
+export type PlayClose = {
+  end: number; msPlayed: number; durationMs: number | null; skipped: number; skipMs: number | null; skipPct: number | null; reasonEnd: string;
+};
+export type PlayEvent = {
+  t: number; kind: string; play: number | null; song: string; artist: string; app: string; service: string;
+  positionMs: number; durationMs: number; foregroundApp: string | null; foregroundTitle: string | null;
+};
+export type IncomingPlay = {
+  start: number; end: number; song: string; artist: string; app: string; source: string; service: string;
+  album?: string | null; trackId?: string | null; skipped?: number | null; skipMs?: number | null; skipPct?: number | null;
+  durationMs?: number | null; msPlayed?: number | null; reasonStart?: string | null; reasonEnd?: string | null;
+  shuffle?: number | null; importKey: string;
+};
+export type PlaylistRow = { id: string; service: string; name: string; owner: string | null; snapshot: string | null; synced: number };
+export type TrackRow = { playlist: string; pos: number; track_id: string | null; song: string; artist: string; album: string | null; duration_ms: number | null; genres: string | null };
+export type TopRow = { span: string; kind: string; rank: number; item_id: string | null; name: string; artist: string | null; genres: string | null; synced: number };
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -58,6 +87,39 @@ CREATE TABLE IF NOT EXISTS forgotten (id INTEGER PRIMARY KEY, day TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS habits (day TEXT PRIMARY KEY, data TEXT NOT NULL);
 `;
 
+const PLAY_COLUMNS: [string, string][] = [
+  ['source', 'TEXT'], ['service', 'TEXT'], ['album', 'TEXT'], ['track_id', 'TEXT'], ['skipped', 'INTEGER'],
+  ['skip_ms', 'INTEGER'], ['skip_pct', 'REAL'], ['duration_ms', 'INTEGER'], ['ms_played', 'INTEGER'],
+  ['foreground_app', 'TEXT'], ['foreground_title', 'TEXT'], ['during', 'TEXT'], ['reason_start', 'TEXT'],
+  ['reason_end', 'TEXT'], ['shuffle', 'INTEGER'], ['import_key', 'TEXT'],
+];
+
+const MUSIC_SCHEMA = `
+CREATE TABLE IF NOT EXISTS play_events (
+  id INTEGER PRIMARY KEY, t INTEGER NOT NULL, kind TEXT NOT NULL, play INTEGER, song TEXT, artist TEXT, app TEXT, service TEXT,
+  position_ms INTEGER, duration_ms INTEGER, foreground_app TEXT, foreground_title TEXT);
+CREATE INDEX IF NOT EXISTS play_events_t ON play_events(t);
+CREATE TABLE IF NOT EXISTS playlists (
+  id TEXT PRIMARY KEY, service TEXT NOT NULL, name TEXT NOT NULL, owner TEXT, snapshot TEXT, synced INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS playlist_tracks (
+  playlist TEXT NOT NULL, pos INTEGER NOT NULL, track_id TEXT, song TEXT NOT NULL, artist TEXT NOT NULL,
+  album TEXT, duration_ms INTEGER, genres TEXT, PRIMARY KEY (playlist, pos));
+CREATE TABLE IF NOT EXISTS liked (
+  service TEXT NOT NULL, track_id TEXT NOT NULL, song TEXT NOT NULL, artist TEXT NOT NULL, album TEXT,
+  duration_ms INTEGER, added INTEGER, genres TEXT, PRIMARY KEY (service, track_id));
+CREATE TABLE IF NOT EXISTS tops (
+  span TEXT NOT NULL, kind TEXT NOT NULL, rank INTEGER NOT NULL, item_id TEXT, name TEXT NOT NULL, artist TEXT,
+  genres TEXT, synced INTEGER NOT NULL, PRIMARY KEY (span, kind, rank));
+CREATE TABLE IF NOT EXISTS artists (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, genres TEXT, synced INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS recent (
+  played_at INTEGER NOT NULL, track_id TEXT, song TEXT NOT NULL, artist TEXT NOT NULL, album TEXT, ms INTEGER,
+  PRIMARY KEY (played_at, song, artist));
+CREATE TABLE IF NOT EXISTS import_runs (
+  id INTEGER PRIMARY KEY, t INTEGER NOT NULL, kind TEXT NOT NULL, files INTEGER NOT NULL, seen INTEGER NOT NULL,
+  added INTEGER NOT NULL, matched INTEGER NOT NULL, skipped INTEGER NOT NULL, note TEXT);
+`;
+
 /** The small lasting record. Raw data goes after a week, this stays. */
 export class Ledger {
   db: DatabaseSync;
@@ -87,6 +149,16 @@ export class Ledger {
     const has = (this.db.prepare('PRAGMA table_info(proofs)').all() as any[]).map((c) => c.name);
     for (const c of ['frame', 'clip', 'saw']) if (!has.includes(c)) this.db.exec(`ALTER TABLE proofs ADD COLUMN ${c} INTEGER`);
     if (!has.includes('how')) this.db.exec('ALTER TABLE proofs ADD COLUMN how TEXT');
+    this.migrateMusic();
+  }
+
+  /** Adds music columns and tables. Old play rows stay, with the new fields empty. */
+  private migrateMusic() {
+    const have = new Set((this.db.prepare('PRAGMA table_info(plays)').all() as any[]).map((c) => c.name));
+    for (const [name, type] of PLAY_COLUMNS) if (!have.has(name)) this.db.exec(`ALTER TABLE plays ADD COLUMN ${name} ${type}`);
+    this.db.exec(MUSIC_SCHEMA);
+    this.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS plays_import ON plays(import_key) WHERE import_key IS NOT NULL');
+    if (!this.get('schema')) this.set('schema', '2');
   }
 
   close() { this.db.close(); }
@@ -348,7 +420,122 @@ export class Ledger {
   }
 
   plays(from: number, to: number): Played[] {
-    return this.db.prepare('SELECT start,end,song,artist,app FROM plays WHERE end>? AND start<? ORDER BY start').all(from, to) as any;
+    return this.db.prepare(`SELECT id,start,end,song,artist,app,source,service,album,track_id,skipped,skip_ms,skip_pct,duration_ms,ms_played,
+      foreground_app,foreground_title,during,reason_start,reason_end,shuffle FROM plays WHERE end>? AND start<? ORDER BY start`).all(from, to) as any;
+  }
+
+  openPlay(p: PlayOpen): number {
+    return Number(this.db.prepare(`INSERT INTO plays(start,end,song,artist,app,source,service,album,duration_ms,ms_played,foreground_app,foreground_title,during)
+      VALUES(?,?,?,?,?,'session',?,?,?,0,?,?,?)`).run(p.start, p.start, p.song, p.artist, p.app, p.service, p.album, p.durationMs, p.foregroundApp, p.foregroundTitle, p.during).lastInsertRowid);
+  }
+
+  touchPlay(id: number, p: PlayTouch) {
+    this.db.prepare(`UPDATE plays SET end=?, ms_played=?, duration_ms=COALESCE(?, duration_ms), skip_ms=?, foreground_app=COALESCE(?, foreground_app),
+      foreground_title=COALESCE(?, foreground_title), during=COALESCE(?, during) WHERE id=?`)
+      .run(p.end, p.msPlayed, p.durationMs, p.positionMs, p.foregroundApp, p.foregroundTitle, p.during, id);
+  }
+
+  closePlay(id: number, p: PlayClose) {
+    this.db.prepare(`UPDATE plays SET end=?, ms_played=?, duration_ms=COALESCE(?, duration_ms), skipped=?, skip_ms=?, skip_pct=?, reason_end=? WHERE id=?`)
+      .run(p.end, p.msPlayed, p.durationMs, p.skipped, p.skipMs, p.skipPct, p.reasonEnd, id);
+  }
+
+  addEvent(e: PlayEvent) {
+    this.db.prepare(`INSERT INTO play_events(t,kind,play,song,artist,app,service,position_ms,duration_ms,foreground_app,foreground_title)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(e.t, e.kind, e.play, e.song, e.artist, e.app, e.service, e.positionMs, e.durationMs, e.foregroundApp, e.foregroundTitle);
+  }
+
+  /** Apps that were in front while this stretch ran, from the day already saved. */
+  during(t: number): string | null {
+    const rows = this.db.prepare(`SELECT DISTINCT COALESCE(site, app) AS name FROM blocks WHERE kind='active' AND start<=? AND end>=?`).all(t, t) as { name: string }[];
+    return rows.map((r) => r.name).filter(Boolean).slice(0, 6).join(', ') || null;
+  }
+
+  findPlay(p: { start: number; end: number; song: string; artist: string; trackId?: string | null; service?: string | null }): Played | null {
+    if (p.trackId) {
+      const hit = this.db.prepare(`SELECT * FROM plays WHERE track_id=? AND start<? AND end>? ORDER BY ABS(start-?) LIMIT 1`)
+        .get(p.trackId, p.end + 180_000, p.start - 180_000, p.start) as Played | undefined;
+      if (hit) return hit;
+    }
+    return (this.db.prepare(`SELECT * FROM plays WHERE song=? AND artist=? AND start<? AND end>? ORDER BY ABS(start-?) LIMIT 1`)
+      .get(p.song, p.artist, p.end + 180_000, p.start - 180_000, p.start) as Played | undefined) ?? null;
+  }
+
+  /** Inserts a play from Spotify, an export, or recently played. A live row for the same listen is kept and filled in. */
+  takePlay(p: IncomingPlay): 'added' | 'matched' | 'kept' {
+    if (this.db.prepare('SELECT 1 FROM plays WHERE import_key=?').get(p.importKey)) return 'kept';
+    const hit = this.findPlay({ start: p.start, end: p.end, song: p.song, artist: p.artist, trackId: p.trackId, service: p.service });
+    if (hit?.id) {
+      this.db.prepare(`UPDATE plays SET track_id=COALESCE(track_id, ?), album=COALESCE(album, ?), duration_ms=COALESCE(duration_ms, ?),
+        ms_played=COALESCE(ms_played, ?), skipped=COALESCE(skipped, ?), skip_ms=COALESCE(skip_ms, ?), skip_pct=COALESCE(skip_pct, ?),
+        reason_start=COALESCE(reason_start, ?), reason_end=COALESCE(reason_end, ?), shuffle=COALESCE(shuffle, ?),
+        service=COALESCE(service, ?), import_key=COALESCE(import_key, ?) WHERE id=?`)
+        .run(p.trackId ?? null, p.album ?? null, p.durationMs ?? null, p.msPlayed ?? null, p.skipped ?? null, p.skipMs ?? null, p.skipPct ?? null,
+          p.reasonStart ?? null, p.reasonEnd ?? null, p.shuffle ?? null, p.service, p.importKey, hit.id);
+      return 'matched';
+    }
+    this.db.prepare(`INSERT INTO plays(start,end,song,artist,app,source,service,album,track_id,skipped,skip_ms,skip_pct,duration_ms,ms_played,
+      reason_start,reason_end,shuffle,import_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(p.start, p.end, p.song, p.artist, p.app, p.source, p.service, p.album ?? null, p.trackId ?? null, p.skipped ?? null, p.skipMs ?? null,
+        p.skipPct ?? null, p.durationMs ?? null, p.msPlayed ?? null, p.reasonStart ?? null, p.reasonEnd ?? null, p.shuffle ?? null, p.importKey);
+    return 'added';
+  }
+
+  savePlaylist(p: PlaylistRow, tracks: TrackRow[]) {
+    this.tx(() => {
+      this.db.prepare('INSERT OR REPLACE INTO playlists(id,service,name,owner,snapshot,synced) VALUES(?,?,?,?,?,?)')
+        .run(p.id, p.service, p.name, p.owner, p.snapshot, p.synced);
+      this.db.prepare('DELETE FROM playlist_tracks WHERE playlist=?').run(p.id);
+      const add = this.db.prepare('INSERT INTO playlist_tracks(playlist,pos,track_id,song,artist,album,duration_ms,genres) VALUES(?,?,?,?,?,?,?,?)');
+      for (const t of tracks) add.run(t.playlist, t.pos, t.track_id, t.song, t.artist, t.album, t.duration_ms, t.genres);
+    });
+  }
+
+  saveLiked(rows: { service: string; track_id: string; song: string; artist: string; album: string | null; duration_ms: number | null; added: number | null; genres: string | null }[]) {
+    this.tx(() => {
+      this.db.prepare('DELETE FROM liked WHERE service=?').run(rows[0]?.service ?? 'spotify');
+      const add = this.db.prepare('INSERT OR REPLACE INTO liked(service,track_id,song,artist,album,duration_ms,added,genres) VALUES(?,?,?,?,?,?,?,?)');
+      for (const r of rows) add.run(r.service, r.track_id, r.song, r.artist, r.album, r.duration_ms, r.added, r.genres);
+    });
+  }
+
+  saveTops(rows: TopRow[]) {
+    this.tx(() => {
+      if (rows[0]) this.db.prepare('DELETE FROM tops WHERE span=? AND kind=?').run(rows[0].span, rows[0].kind);
+      const add = this.db.prepare('INSERT OR REPLACE INTO tops(span,kind,rank,item_id,name,artist,genres,synced) VALUES(?,?,?,?,?,?,?,?)');
+      for (const r of rows) add.run(r.span, r.kind, r.rank, r.item_id, r.name, r.artist, r.genres, r.synced);
+    });
+  }
+
+  saveArtist(id: string, name: string, genres: string[] | null, synced: number) {
+    this.db.prepare('INSERT OR REPLACE INTO artists(id,name,genres,synced) VALUES(?,?,?,?)').run(id, name, genres ? JSON.stringify(genres) : null, synced);
+  }
+
+  artist(id: string): { id: string; name: string; genres: string[] | null } | null {
+    const r = this.db.prepare('SELECT id,name,genres FROM artists WHERE id=?').get(id) as any;
+    return r ? { id: r.id, name: r.name, genres: r.genres ? JSON.parse(r.genres) : null } : null;
+  }
+
+  saveRecent(rows: { played_at: number; track_id: string | null; song: string; artist: string; album: string | null; ms: number | null }[]) {
+    const add = this.db.prepare('INSERT OR REPLACE INTO recent(played_at,track_id,song,artist,album,ms) VALUES(?,?,?,?,?,?)');
+    for (const r of rows) add.run(r.played_at, r.track_id, r.song, r.artist, r.album, r.ms);
+  }
+
+  saveImport(run: { t: number; kind: string; files: number; seen: number; added: number; matched: number; skipped: number; note: string | null }) {
+    this.db.prepare('INSERT INTO import_runs(t,kind,files,seen,added,matched,skipped,note) VALUES(?,?,?,?,?,?,?,?)')
+      .run(run.t, run.kind, run.files, run.seen, run.added, run.matched, run.skipped, run.note);
+  }
+
+  lastImport(): { t: number; kind: string; files: number; seen: number; added: number; matched: number; skipped: number; note: string | null } | null {
+    return (this.db.prepare('SELECT t,kind,files,seen,added,matched,skipped,note FROM import_runs ORDER BY id DESC LIMIT 1').get() as any) ?? null;
+  }
+
+  library() {
+    return {
+      playlists: this.db.prepare('SELECT id,service,name,owner,synced FROM playlists ORDER BY name').all(),
+      liked: Number((this.db.prepare('SELECT COUNT(*) AS n FROM liked').get() as any).n) || 0,
+      tops: this.db.prepare('SELECT span,kind,rank,name,artist,genres FROM tops ORDER BY kind, span, rank').all(),
+    };
   }
 
   /** Counts for one day, kept after the raw data is gone. */
@@ -357,13 +544,17 @@ export class Ledger {
   }
 
   habits(from: string, to: string): DayHabits[] {
-    return (this.db.prepare('SELECT data FROM habits WHERE day>=? AND day<=? ORDER BY day').all(from, to) as any[]).map((r) => JSON.parse(r.data));
+    return (this.db.prepare('SELECT data FROM habits WHERE day>=? AND day<=? ORDER BY day').all(from, to) as any[]).flatMap((r) => {
+      try { return [JSON.parse(r.data)]; } catch { return []; }
+    });
   }
 
   /** Window titles can hold private words, so they leave with the raw data. */
   forgetTitles(now: number, days: number) {
     const titles = this.db.prepare('UPDATE blocks SET title=NULL WHERE title IS NOT NULL AND end<?').run(now - days * DAY).changes;
     const parts = this.db.prepare('DELETE FROM note_parts WHERE day<?').run(dayKey(now - (days + 1) * DAY)).changes;
-    if (titles || parts) this.flush();
+    const seen = Number(this.db.prepare('UPDATE plays SET foreground_title=NULL WHERE foreground_title IS NOT NULL AND end<?').run(now - days * DAY).changes)
+      + Number(this.db.prepare('UPDATE play_events SET foreground_title=NULL WHERE foreground_title IS NOT NULL AND t<?').run(now - days * DAY).changes);
+    if (titles || parts || seen) this.flush();
   }
 }
