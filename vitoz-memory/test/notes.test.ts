@@ -189,6 +189,11 @@ test('a plan that an agent or a document wrote is not your plan', async () => {
   const open = await read(rules, 'The pool closes at nine on weekdays', learned, { reader: 'anyone' });
   assert.deepEqual([open.kept, open.asked.includes('mend')], [[], false], 'a page for anyone is not news for you, and it is not reworded');
   assert.equal((await read(rules, 'The pool closes at nine on weekdays', learned, { reader: 'you' })).kept.length, 1);
+  const draft = item('Lighthouse report, second draft\nThe lamp part still needs two photos', { app: 'Word' });
+  const mine = await read(draft, 'The lamp part still needs two photos', 'Noted that the lamp part still needs two photos.', { reader: 'anyone' });
+  assert.deepEqual([mine.kept.length, mine.asked.length], [1, 2], 'what your own draft still needs is your work, so nobody asks who it is for');
+  const guide = item('Every report needs two photos', { app: 'Word' });
+  assert.deepEqual((await read(guide, 'Every report needs two photos', 'Learned that every report needs two photos.', { reader: 'anyone' })).kept, [], 'a rule in a file is still for anyone');
   const bots = item('shipbot: Merged pull request 12, the menu opens again', { app: 'Discord' });
   assert.deepEqual((await read(bots, 'Merged pull request 12, the menu opens again', 'Merged pull request 12 for the menu.')).kept, []);
   const posted = item('Merged pull request 12, the menu opens again', { app: 'Discord' });

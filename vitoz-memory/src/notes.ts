@@ -4,7 +4,7 @@ import type { Media } from './media.ts';
 import type { Parts } from './parts.ts';
 import { isChat } from './classify.ts';
 import type { Model } from './ollama.ts';
-import { type How, howOf, type Trust } from './trust.ts';
+import { type How, howOf, OWN_FILES, type Trust } from './trust.ts';
 
 export const GROUPS = ['projects', 'life', 'school'] as const;
 export type Group = typeof GROUPS[number];
@@ -55,7 +55,7 @@ Speech near your mic can be someone else in the room. Speech by someone else on 
 A plan is not done. Write "Planned to" for plans and "Started" for work with no sign it was finished.
 
 Groups:
-- projects: things you build, design, write or run, including apps, code, creative work, and any work for a client
+- projects: things you build, design, write or run, including apps, code, creative work, and any work for a client, also when you send it to them or bill them for it
 - school: classes, homework, group work for a class, exams, grades, professors, campus. Anything for a class is school, even when you write or build it
 - life: everything else about you, like errands, plans with people, buying, food, exercise, travel, hobbies
 
@@ -203,6 +203,8 @@ const YOUR_LINE = /^you( commented| wrote| replied)?:/i;
 const KEEP_OFF = /\b(not|never|don t|can t|cannot|mustn t|shouldn t|no longer)\b.{0,40}\b(touch|edit|change|delete|rewrite|push|merge|deploy|commit)\b|\bleave\b.{0,60}\balone\b/;
 const THE_WORK = /\b(files?|folders?|pages?|code|branch(es)?|repo(sitory)?|database|server|tests?|config)\b/;
 export const agentOrder = (words: string) => KEEP_OFF.test(plain(words)) && THE_WORK.test(plain(words));
+/** What a writer leaves in a draft for later. */
+export const UNDONE = /\b(to ?do|tbd|still needs?|needs? (\w+ ){0,2}more|not (yet )?(written|finished|done)|(written|finished|done) yet)\b/i;
 const PLAYED = /^(you )?played\b/i;
 /** A state is not a result. */
 const NO_RESULT = /^(your agents )?(is|are|was|were|has|have|had|needs?|needed|blocked|waiting|waited|handed|passed|sent|received|confirmed|asked|started|marked|learned|analy[sz]ed|reviewed|checked|looked|read|tried|worked|observed|mentioned|reported|showed|stated|nothing|there)\b/i;
@@ -369,6 +371,8 @@ async function borrowed(model: Model, d: Draft, item: Item, media?: Media): Prom
   if (MAY_OR_MUST.test(d.text) && (item.agent || chat) && !ABOUT_ME.test(q) && (YOUR_LINE.test(line) || (item.agent && await who() === 'person'))) return `you wrote this to someone else, ${NOT_FOR_YOU}`;
   // "Read that" is the same news in other words.
   if ((HEARD_IT.test(d.text) || /^(you )?(read|noted)\b/i.test(d.text)) && !item.agent) {
+    // A draft in your own writing program that says what it still needs is your own work, not something to read.
+    if (OWN_FILES.test(item.app ?? '') && UNDONE.test(quote)) return null;
     // In a chat, what the other one writes is meant for you.
     if (lines.some((l) => YOUR_LINE.test(l))) return null;
     const a = await model.ask({ system: FOR, schema: forShape, maxTokens: 120, ...await file('picture', frame), prompt: `Record:\n${show(item, 1)}\n\nWords: "${quote}"` });
